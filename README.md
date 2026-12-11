@@ -1,0 +1,41 @@
+# Wafari
+
+Navigateur léger pour Windows, avec une interface inspirée de Safari et des protections actives par défaut.
+
+## Fonctions
+
+- Barre unifiée, onglets, barre latérale, page de départ avec favoris
+- Historique et signets conservés localement
+- Navigation privée (fenêtre dédiée, données effacées à la fermeture)
+- Bouclier de protections : blocage des traqueurs et des publicités, compteur en direct, HTTPS privilégié, paramètres de suivi retirés des adresses
+- Mode lecture, recherche instantanée, raccourcis clavier complets
+- Interface claire ou sombre selon le système
+
+## Moteur
+
+Wafari s'appuie sur WebView2, le moteur déjà présent dans Windows 10 et 11 : le paquet reste sous les 2 Mo et démarre immédiatement.
+
+## Installation
+
+Télécharger le dernier installeur : [Releases](../../releases/latest)
+
+L'installation se fait pour l'utilisateur courant, sans droits administrateur.
+
+## Compilation
+
+```bash
+npm install
+npm run tauri build
+```
+
+L'installeur est produit dans `src-tauri/target/release/bundle/nsis/`.
+
+## Structure
+
+- `dist/` : interface (HTML, CSS, JavaScript)
+- `src-tauri/` : application Rust, configuration, icônes
+- `src-tauri/src/blocker.js` : filtre anti-publicités injecté avant chaque page
+
+## Licence
+
+GNU General Public License v3.0, voir [LICENSE](LICENSE).
