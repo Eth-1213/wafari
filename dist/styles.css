@@ -84,3 +84,9 @@ html[data-theme="light"]{--bg:#f6f6f7;--chrome:rgba(236,236,238,.86);--chrome2:#
 #sheet .acts button{flex:1;font:inherit;padding:7px;border-radius:8px;border:1px solid var(--line);background:var(--chrome2);color:var(--txt);cursor:pointer}
 #sheet .acts .pri{background:#0a84ff;border-color:#0a84ff;color:#fff}
 #sheet .note{color:var(--dim);font-size:11px;text-align:center;margin:10px 0 2px}
+
+.start .hero{margin-bottom:18px}
+.start .hero h1{font-size:26px;font-weight:600;letter-spacing:-.4px;margin-bottom:2px}
+.start .hero p{color:var(--dim);font-size:12px;margin-bottom:14px;text-transform:capitalize}
+.start #q{width:min(520px,86vw);padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:14px/1.4 -apple-system,"Segoe UI",system-ui,sans-serif;outline:none;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.start #q:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(10,132,255,.18)}
