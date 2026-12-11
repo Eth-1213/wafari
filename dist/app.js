@@ -31,12 +31,17 @@ function toggleBm(){
  save(); show();
 }
 function updateStar(){var s=document.getElementById("star");if(!s)return;var t=tab();var on=t.url&&isBm(t.url)>=0;s.innerHTML=on?"★":"☆";s.style.color=on?"var(--acc)":"";s.title=on?"Retirer des signets":"Ajouter aux signets"}
+function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
 function renderTabs(){
  var t=document.getElementById("tabs"); t.innerHTML="";
  state.tabs.forEach(function(x,n){
   var d=document.createElement("div"); d.className="tab"+(n===state.i?" on":"");
   d.innerHTML='<b></b><span></span><u>×</u>';
   d.querySelector("span").textContent=x.title;
+  var hst=""; try{ hst=new URL(x.url||"about:blank").hostname }catch(e){}
+  var b0=d.querySelector("b");
+  if(x.url&&hst){ b0.textContent=(hst.replace(/^www\./,"")[0]||"?").toUpperCase(); b0.style.background="hsl("+hue(hst)+",62%,52%)"; b0.style.color="#fff"; }
+  else { b0.style.background="transparent"; }
   d.onclick=function(e){ if(e.target.tagName==="U"){closeTab(n)} else {state.i=n;show()} };
   t.appendChild(d);
  });
