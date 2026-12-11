@@ -2,6 +2,8 @@
 var LS=window.localStorage;
 var FAVS=[["Hub des jeux","https://gmo657.github.io/","#0a84ff","G"],["Neon Rift","https://gmo657.github.io/neon-rift/","#ff375f","N"],["Sky Hopper","https://gmo657.github.io/sky-hopper-3d/","#30d158","S"],["HTML Front","https://gmo657.github.io/html-front/","#ff9f0a","F"],["Quiz","https://gmo657.github.io/quiz-conjugaison/","#bf5af2","Q"],["Banc d'essai","https://gmo657.github.io/bench-langages/","#64d2ff","B"]];
 var TRACK=["doubleclick.net","google-analytics.com","googletagmanager.com","facebook.net","hotjar.com","scorecardresearch.com","adservice","taboola","outbrain","criteo"];
+var SET=(function(){var d={engine:"ddg",theme:"auto"};try{var s=JSON.parse(LS.getItem("nav.set")||"{}");for(var k in s)d[k]=s[k]}catch(e){}return d})();
+function applyTheme(){document.documentElement.setAttribute("data-theme",SET.theme||"auto")}
 var state={tabs:[],i:0,priv:false,blocked:0,hist:JSON.parse(LS.getItem("nav.hist")||"[]"),bm:JSON.parse(LS.getItem("nav.bm")||"[]")};
 function track(host){for(var k=0;k<TRACK.length;k++)if(host.indexOf(TRACK[k])>=0)return true;return false}
 function clean(u){var p=u.split("?");if(p.length<2)return u;var keep=p[1].split("&").filter(function(x){return !/^(utm_|fbclid|gclid|mc_|ref=|igshid)/.test(x)});return keep.length?p[0]+"?"+keep.join("&"):p[0]}
@@ -9,10 +11,12 @@ function parse(v){
  v=v.trim(); if(!v) return "";
  if(/^https?:\/\//i.test(v)) return v;
  if(/^[\w-]+(\.[\w-]+)+(\/|$)/.test(v)) return "https://"+v;
- return "https://duckduckgo.com/?q="+encodeURIComponent(v);
+ var E={ddg:"https://duckduckgo.com/?q=",google:"https://www.google.com/search?q=",bing:"https://www.bing.com/search?q=",start:"https://www.startpage.com/sp/search?query="};
+ return (E[SET.engine]||E.ddg)+encodeURIComponent(v);
 }
 function tab(){return state.tabs[state.i]||{title:"Nouvel onglet",url:"",hist:[],h:-1}}
 function save(){LS.setItem("nav.hist",JSON.stringify(state.hist.slice(0,60)));LS.setItem("nav.bm",JSON.stringify(state.bm))}
+function saveSet(){try{LS.setItem("nav.set",JSON.stringify(SET))}catch(e){}}
 function saveTabs(){
  if(state.priv) return;
  try { LS.setItem("nav.tabs", JSON.stringify(state.tabs.filter(function(t){return t.url}).map(function(t){return {title:t.title,url:t.url,hist:t.hist,h:t.h}}))); } catch(e){}
@@ -106,7 +110,7 @@ document.getElementById("fwd").onclick=function(){var t=tab();if(t.h<t.hist.leng
 document.getElementById("sideBtn").onclick=function(){document.getElementById("side").classList.toggle("open")};
 document.getElementById("shield").onclick=panel;
 document.getElementById("star").onclick=toggleBm;
-document.getElementById("menu").onclick=function(){state.priv=!state.priv;state.blocked=0;show();panel()};
+document.getElementById("menu").onclick=settings;
 document.getElementById("reader").onclick=function(){document.documentElement.classList.toggle("reader")};
 document.getElementById("dl").onclick=function(){alert("Aucun téléchargement en cours.")};
 document.getElementById("openExt").onclick=function(){window.open(tab().url,"_blank")};
@@ -132,3 +136,30 @@ renderTiles();
  show();
 })();
 setInterval(updateShield, 1200);
+
+function settings(){
+ var old=document.getElementById("sheet"); if(old) old.remove();
+ var d=document.createElement("div"); d.id="sheet";
+ d.innerHTML='<div class="sheet"><h3>Reglages</h3>'+
+  '<label class="fld"><span>Moteur de recherche</span><select id="sEngine">'+
+   '<option value="ddg">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option><option value="start">Startpage</option></select></label>'+
+  '<label class="fld"><span>Apparence</span><select id="sTheme">'+
+   '<option value="auto">Automatique</option><option value="light">Clair</option><option value="dark">Sombre</option></select></label>'+
+  '<div class="fld"><span>Navigation privee</span><button id="sPriv" class="sw"></button></div>'+
+  '<div class="fld"><span>Protections</span><b id="sShield">0</b></div>'+
+  '<div class="acts"><button id="sClear">Effacer mes donnees</button><button id="sClose" class="pri">Termine</button></div>'+
+  '<p class="note">Wafari - glissez la fenetre par la barre du haut.</p></div>';
+ document.body.appendChild(d);
+ var eS=d.querySelector("#sEngine"), tS=d.querySelector("#sTheme"), pB=d.querySelector("#sPriv");
+ eS.value=SET.engine; tS.value=SET.theme;
+ function paintPriv(){pB.textContent=state.priv?"Activee":"Desactivee";pB.className="sw"+(state.priv?" on":"")}
+ paintPriv();
+ d.querySelector("#sShield").textContent=(state.blocked+liveBlocked())+" bloques";
+ eS.onchange=function(){SET.engine=eS.value;saveSet()};
+ tS.onchange=function(){SET.theme=tS.value;saveSet();applyTheme()};
+ pB.onclick=function(){state.priv=!state.priv;state.blocked=0;paintPriv();show()};
+ d.querySelector("#sClear").onclick=function(){clearData();d.remove();};
+ d.querySelector("#sClose").onclick=function(){d.remove()};
+ d.onclick=function(ev){if(ev.target===d)d.remove()};
+}
+applyTheme();
