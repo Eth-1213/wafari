@@ -64,3 +64,8 @@ body.priv{--acc:#8e44ff}
 body.priv .bar{background:rgba(226,214,244,.9)}
 @media (prefers-color-scheme:dark){body.priv .bar{background:rgba(58,42,82,.9)}}
 @media(max-width:640px){.lights{display:none}.toolbar{gap:2px}button.i{width:32px;height:32px}.start h1{font-size:22px}}
+
+.side a.bm{color:var(--txt)}
+.side a.bm:before{content:"★ ";color:var(--acc)}
+.side .empty{font-size:11px;color:var(--dim);padding:2px 8px}
+#star{font-size:15px}
