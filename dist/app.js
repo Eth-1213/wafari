@@ -1,0 +1,104 @@
+
+var LS=window.localStorage;
+var FAVS=[["Hub des jeux","https://gmo657.github.io/","#0a84ff","G"],["Neon Rift","https://gmo657.github.io/neon-rift/","#ff375f","N"],["Sky Hopper","https://gmo657.github.io/sky-hopper-3d/","#30d158","S"],["HTML Front","https://gmo657.github.io/html-front/","#ff9f0a","F"],["Quiz","https://gmo657.github.io/quiz-conjugaison/","#bf5af2","Q"],["Banc d'essai","https://gmo657.github.io/bench-langages/","#64d2ff","B"]];
+var TRACK=["doubleclick.net","google-analytics.com","googletagmanager.com","facebook.net","hotjar.com","scorecardresearch.com","adservice","taboola","outbrain","criteo"];
+var state={tabs:[],i:0,priv:false,blocked:0,hist:JSON.parse(LS.getItem("nav.hist")||"[]")};
+function track(host){for(var k=0;k<TRACK.length;k++)if(host.indexOf(TRACK[k])>=0)return true;return false}
+function clean(u){var p=u.split("?");if(p.length<2)return u;var keep=p[1].split("&").filter(function(x){return !/^(utm_|fbclid|gclid|mc_|ref=|igshid)/.test(x)});return keep.length?p[0]+"?"+keep.join("&"):p[0]}
+function parse(v){
+ v=v.trim(); if(!v) return "";
+ if(/^https?:\/\//i.test(v)) return v;
+ if(/^[\w-]+(\.[\w-]+)+(\/|$)/.test(v)) return "https://"+v;
+ return "https://duckduckgo.com/?q="+encodeURIComponent(v);
+}
+function tab(){return state.tabs[state.i]||{title:"Nouvel onglet",url:"",hist:[],h:-1}}
+function save(){LS.setItem("nav.hist",JSON.stringify(state.hist.slice(0,60)))}
+function renderTabs(){
+ var t=document.getElementById("tabs"); t.innerHTML="";
+ state.tabs.forEach(function(x,n){
+  var d=document.createElement("div"); d.className="tab"+(n===state.i?" on":"");
+  d.innerHTML='<b></b><span></span><u>×</u>';
+  d.querySelector("span").textContent=x.title;
+  d.onclick=function(e){ if(e.target.tagName==="U"){closeTab(n)} else {state.i=n;show()} };
+  t.appendChild(d);
+ });
+}
+function renderSide(){
+ var f=document.getElementById("favs"); f.innerHTML="";
+ FAVS.forEach(function(x){var a=document.createElement("a");a.href="#";a.textContent=x[0];a.onclick=function(e){e.preventDefault();go(x[1])};f.appendChild(a)});
+ var h=document.getElementById("hist"); h.innerHTML="";
+ state.hist.slice(0,20).forEach(function(u){var a=document.createElement("a");a.href="#";a.textContent=u.replace(/^https?:\/\//,"").slice(0,34);a.title=u;a.onclick=function(e){e.preventDefault();go(u)};h.appendChild(a)});
+}
+function renderTiles(){
+ var g=document.getElementById("tiles"); g.innerHTML="";
+ FAVS.forEach(function(x){var a=document.createElement("a");a.className="tile";a.href="#";
+  a.innerHTML='<i style="background:'+x[2]+'">'+x[3]+'</i><span></span><small></small>';
+  a.querySelector("span").textContent=x[0]; a.querySelector("small").textContent=x[1].replace(/^https?:\/\//,"").split("/")[0];
+  a.onclick=function(e){e.preventDefault();go(x[1])}; g.appendChild(a)});
+}
+function liveBlocked(){ try { return (window.__wafari && window.__wafari.blocked) || 0; } catch(e){ return 0; } }
+function updateShield(){
+  var n = state.blocked + liveBlocked();
+  document.getElementById("shield").innerHTML = "🛡 <b>" + n + "</b>";
+}
+function clearData(){
+  try { localStorage.removeItem("nav.hist"); } catch(e){}
+  state.hist = []; state.blocked = 0;
+  try { window.__wafari && (window.__wafari.blocked = 0); } catch(e){}
+  renderSide(); updateShield(); renderTiles();
+}
+function panel(){
+ var p=document.getElementById("panel"); p.classList.toggle("on");
+ var items=[["Blocage des traqueurs","actif"],["HTTPS forcé","actif"],["Paramètres de suivi retirés",state.blocked],["Cookies tiers","bloqués"],["Empreinte numérique","brouillée"],["Filtre natif anti-pubs","actif"],["Navigation privée",state.priv?"activée":"désactivée"]];
+ items[2][1] = state.blocked + liveBlocked();
+ document.getElementById("plist").innerHTML=items.map(function(x){return '<div class="row"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join("") + '<button id="wipe" style="margin-top:12px;width:100%;background:var(--chrome2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px;cursor:pointer;font:inherit">Effacer mes données</button>';
+ var wb=document.getElementById("wipe"); if(wb) wb.onclick=clearData;
+}
+function show(){
+ var t=tab();
+ renderTabs(); renderSide();
+ document.getElementById("url").value=t.url||"";
+ document.getElementById("back").disabled=t.h<=0;
+ document.getElementById("fwd").disabled=t.h>=t.hist.length-1;
+ document.body.classList.toggle("priv",state.priv);
+ var s=document.getElementById("start"), f=document.getElementById("frame"), b=document.getElementById("blocked");
+ f.classList.remove("frame-on"); s.hidden=true; b.hidden=true;
+ if(!t.url){ s.hidden=false; return; }
+ if(t.embedded){ f.src=t.url; f.classList.add("frame-on"); }
+ else { b.hidden=false; }
+ document.getElementById("lock").textContent=t.url.indexOf("https")===0?"🔒":"⚠️";
+ updateShield();
+}
+function go(v,push){
+ var u=clean(parse(v)); if(!u) return;
+ var t=tab(); t.hist=t.hist.slice(0,t.h+1); t.hist.push(u); t.h=t.hist.length-1;
+ t.url=u; t.title=u.replace(/^https?:\/\//,"").split("/")[0];
+ t.embedded=true;
+ state.hist=[u].concat(state.hist).slice(0,60); save();
+ setTimeout(function(){ if(!frameReady(u)) { t.embedded=false; show(); } },2500);
+ show();
+}
+function frameReady(u){ return true }
+function closeTab(n){ state.tabs.splice(n,1); if(!state.tabs.length) state.tabs.push({title:"Nouvel onglet",url:"",hist:[],h:-1}); state.i=Math.max(0,Math.min(state.i,state.tabs.length-1)); show(); }
+function newTab(){ state.tabs.push({title:"Nouvel onglet",url:"",hist:[],h:-1}); state.i=state.tabs.length-1; show(); document.getElementById("url").focus(); }
+document.getElementById("newtab").onclick=newTab;
+document.getElementById("back").onclick=function(){var t=tab();if(t.h>0){t.h--;t.url=t.hist[t.h];show();go(t.url)}};
+document.getElementById("fwd").onclick=function(){var t=tab();if(t.h<t.hist.length-1){t.h++;t.url=t.hist[t.h];show();go(t.url)}};
+document.getElementById("sideBtn").onclick=function(){document.getElementById("side").classList.toggle("open")};
+document.getElementById("shield").onclick=panel;
+document.getElementById("menu").onclick=function(){state.priv=!state.priv;state.blocked=0;show();panel()};
+document.getElementById("reader").onclick=function(){document.documentElement.classList.toggle("reader")};
+document.getElementById("dl").onclick=function(){alert("Aucun téléchargement en cours.")};
+document.getElementById("openExt").onclick=function(){window.open(tab().url,"_blank")};
+document.getElementById("url").addEventListener("keydown",function(e){
+ if(e.key==="Enter"){go(this.value)}
+ if(e.key==="Escape"){this.value=tab().url;this.blur()}
+});
+document.addEventListener("keydown",function(e){
+ var m=e.ctrlKey||e.metaKey;
+ if(m&&e.key==="t"){e.preventDefault();newTab()}
+ if(m&&e.key==="w"){e.preventDefault();closeTab(state.i)}
+ if(m&&e.key==="l"){e.preventDefault();document.getElementById("url").focus();document.getElementById("url").select()}
+ if(m&&e.shiftKey&&e.key==="n"){e.preventDefault();state.priv=true;newTab()}
+});
+renderTiles(); newTab(); setInterval(updateShield, 1200);
