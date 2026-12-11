@@ -97,3 +97,6 @@ html[data-theme="light"]{--bg:#f6f6f7;--chrome:rgba(236,236,238,.86);--chrome2:#
 .chip:hover{background:rgba(142,68,255,.25)}
 body.priv .chip{background:#8e44ff;color:#fff;border-color:#8e44ff}
 .chip[hidden]{display:none}
+
+#zoom{background:var(--chrome2);color:var(--dim);border-color:var(--line)}
+#zoom:hover{color:var(--txt)}
