@@ -9,7 +9,7 @@
 - [ ] Mode lecture
 - [ ] Gestion des telechargements
 - [ ] Recherche dans la page
-- [ ] Raccourcis clavier complets
+- [x] Raccourcis clavier complets
 - [x] Themes clair et sombre automatiques
 - [ ] Icones de sites et apercus
 - [ ] Mots de passe et remplissage
