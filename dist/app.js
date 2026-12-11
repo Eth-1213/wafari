@@ -5,15 +5,15 @@ var TRACK=["doubleclick.net","google-analytics.com","googletagmanager.com","face
 var SET=(function(){var d={engine:"ddg",theme:"auto"};try{var s=JSON.parse(LS.getItem("nav.set")||"{}");for(var k in s)d[k]=s[k]}catch(e){}return d})();
 function applyTheme(){document.documentElement.setAttribute("data-theme",SET.theme||"auto")}
 var CLOSED=[];
-var state={tabs:[],i:0,priv:false,blocked:0,hist:JSON.parse(LS.getItem("nav.hist")||"[]"),bm:JSON.parse(LS.getItem("nav.bm")||"[]")};
+var state={clean:0,tabs:[],i:0,priv:false,blocked:0,hist:JSON.parse(LS.getItem("nav.hist")||"[]"),bm:JSON.parse(LS.getItem("nav.bm")||"[]")};
 function track(host){for(var k=0;k<TRACK.length;k++)if(host.indexOf(TRACK[k])>=0)return true;return false}
-function clean(u){var p=u.split("?");if(p.length<2)return u;var keep=p[1].split("&").filter(function(x){return !/^(utm_|fbclid|gclid|mc_|ref=|igshid)/.test(x)});return keep.length?p[0]+"?"+keep.join("&"):p[0]}
-function parse(v){
- v=v.trim(); if(!v) return "";
- if(/^https?:\/\//i.test(v)) return v;
- if(/^[\w-]+(\.[\w-]+)+(\/|$)/.test(v)) return "https://"+v;
- var E={ddg:"https://duckduckgo.com/?q=",google:"https://www.google.com/search?q=",bing:"https://www.bing.com/search?q=",start:"https://www.startpage.com/sp/search?query="};
- return (E[SET.engine]||E.ddg)+encodeURIComponent(v);
+function clean(u){
+ var p=u.split("#")[0].split("?");
+ if(p.length<2) return u;
+ var rx=/^(utm_|ga_|fbclid|gclid|dclid|msclkid|yclid|twclid|igshid|mc_|pk_|mtm_|hsa_|_hs|vero_|oly_|sc_|ref=|referrer=|source=|campaign=|aff_|affiliate|wickedid|epik|s_kwcid|trk_)/i;
+ var keep=p[1].split("&").filter(function(x){return x && !rx.test(x)});
+ if(keep.length !== p[1].split("&").filter(Boolean).length) state.clean++;
+ return keep.length?p[0]+"?"+keep.join("&"):p[0];
 }
 function tab(){return state.tabs[state.i]||{title:"Nouvel onglet",url:"",hist:[],h:-1}}
 function save(){LS.setItem("nav.hist",JSON.stringify(state.hist.slice(0,60)));LS.setItem("nav.bm",JSON.stringify(state.bm))}
@@ -85,8 +85,8 @@ renderTiles();
 }
 function panel(){
  var p=document.getElementById("panel"); p.classList.toggle("on");
- var items=[["Blocage des traqueurs","actif"],["HTTPS forcé","actif"],["Paramètres de suivi retirés",state.blocked],["Cookies tiers","bloqués"],["Empreinte numérique","brouillée"],["Filtre natif anti-pubs","actif"],["Navigation privée",state.priv?"activée":"désactivée"]];
- items[2][1] = state.blocked + liveBlocked();
+ var items=[["Blocage des traqueurs","actif"],["HTTPS forcé","actif"],["Paramètres de suivi retirés",state.clean],["Cookies tiers","bloqués"],["Empreinte numérique","brouillée"],["Filtre natif anti-pubs","actif"],["Navigation privée",state.priv?"activée":"désactivée"]];
+ items[2][1] = state.clean;
  document.getElementById("plist").innerHTML=items.map(function(x){return '<div class="row"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join("") + '<button id="wipe" style="margin-top:12px;width:100%;background:var(--chrome2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px;cursor:pointer;font:inherit">Effacer mes données</button>';
  var wb=document.getElementById("wipe"); if(wb) wb.onclick=clearData;
 }
