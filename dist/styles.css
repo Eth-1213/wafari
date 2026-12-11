@@ -100,3 +100,8 @@ body.priv .chip{background:#8e44ff;color:#fff;border-color:#8e44ff}
 
 #zoom{background:var(--chrome2);color:var(--dim);border-color:var(--line)}
 #zoom:hover{color:var(--txt)}
+
+#sheet .keys{display:flex;flex-direction:column;gap:2px;max-height:58vh;overflow-y:auto;margin-bottom:6px}
+#sheet .krow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);font-size:12px}
+#sheet .krow kbd{font:11px/1.4 "SF Mono",Consolas,monospace;background:var(--chrome2);border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--txt);white-space:nowrap}
+#sheet .krow span{color:var(--dim);text-align:right}
