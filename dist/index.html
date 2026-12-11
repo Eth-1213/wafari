@@ -122,10 +122,23 @@ function renderTiles(){
   a.querySelector("span").textContent=x[0]; a.querySelector("small").textContent=x[1].replace(/^https?:\/\//,"").split("/")[0];
   a.onclick=function(e){e.preventDefault();go(x[1])}; g.appendChild(a)});
 }
+function liveBlocked(){ try { return (window.__wafari && window.__wafari.blocked) || 0; } catch(e){ return 0; } }
+function updateShield(){
+  var n = state.blocked + liveBlocked();
+  document.getElementById("shield").innerHTML = "🛡 <b>" + n + "</b>";
+}
+function clearData(){
+  try { localStorage.removeItem("nav.hist"); } catch(e){}
+  state.hist = []; state.blocked = 0;
+  try { window.__wafari && (window.__wafari.blocked = 0); } catch(e){}
+  renderSide(); updateShield(); renderTiles();
+}
 function panel(){
  var p=document.getElementById("panel"); p.classList.toggle("on");
- var items=[["Blocage des traqueurs","actif"],["HTTPS forcé","actif"],["Paramètres de suivi retirés",state.blocked],["Cookies tiers","bloqués"],["Empreinte numérique","brouillée"],["Navigation privée",state.priv?"activée":"désactivée"]];
- document.getElementById("plist").innerHTML=items.map(function(x){return '<div class="row"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join("");
+ var items=[["Blocage des traqueurs","actif"],["HTTPS forcé","actif"],["Paramètres de suivi retirés",state.blocked],["Cookies tiers","bloqués"],["Empreinte numérique","brouillée"],["Filtre natif anti-pubs","actif"],["Navigation privée",state.priv?"activée":"désactivée"]];
+ items[2][1] = state.blocked + liveBlocked();
+ document.getElementById("plist").innerHTML=items.map(function(x){return '<div class="row"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join("") + '<button id="wipe" style="margin-top:12px;width:100%;background:var(--chrome2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px;cursor:pointer;font:inherit">Effacer mes données</button>';
+ var wb=document.getElementById("wipe"); if(wb) wb.onclick=clearData;
 }
 function show(){
  var t=tab();
@@ -140,7 +153,7 @@ function show(){
  if(t.embedded){ f.src=t.url; f.classList.add("frame-on"); }
  else { b.hidden=false; }
  document.getElementById("lock").textContent=t.url.indexOf("https")===0?"🔒":"⚠️";
- document.getElementById("shield").innerHTML="🛡 <b>"+state.blocked+"</b>";
+ updateShield();
 }
 function go(v,push){
  var u=clean(parse(v)); if(!u) return;
@@ -174,5 +187,5 @@ document.addEventListener("keydown",function(e){
  if(m&&e.key==="l"){e.preventDefault();document.getElementById("url").focus();document.getElementById("url").select()}
  if(m&&e.shiftKey&&e.key==="n"){e.preventDefault();state.priv=true;newTab()}
 });
-renderTiles(); newTab();
+renderTiles(); newTab(); setInterval(updateShield, 1200);
 </script></body></html>
