@@ -162,6 +162,10 @@ document.getElementById("url").addEventListener("keydown",function(e){
 });
 document.addEventListener("keydown",function(e){
  var m=e.ctrlKey||e.metaKey, k=(e.key||"").toLowerCase();
+ if(m&&e.key==="/"){e.preventDefault();help();return;}
+ if(e.key==="F6"){e.preventDefault();var ub=document.getElementById("url");ub.focus();ub.select();return;}
+ if(e.altKey&&e.key==="Home"){e.preventDefault();newTab();return;}
+ if(m&&e.shiftKey&&k==="r"){e.preventDefault();reload();return;}
  if(m&&(k==="+"||k==="=")){e.preventDefault();setZoom(ZOOM+0.1);return;}
  if(m&&(k==="-"||k==="_")){e.preventDefault();setZoom(ZOOM-0.1);return;}
  if(m&&k==="0"){e.preventDefault();setZoom(1);return;}
@@ -190,6 +194,23 @@ renderTiles();
  show();
 })();
 setInterval(updateShield, 1200);
+
+function help(){
+ var old=document.getElementById("sheet"); if(old) old.remove();
+ var rows=[["Ctrl+T","Nouvel onglet"],["Ctrl+W","Fermer l'onglet"],["Ctrl+Maj+T","Rouvrir l'onglet ferme"],
+  ["Ctrl+Tab / Ctrl+Maj+Tab","Onglet suivant / precedent"],["Ctrl+1 a Ctrl+9","Aller a l'onglet"],
+  ["Ctrl+L ou F6","Barre d'adresse"],["Ctrl+D","Ajouter aux signets"],["Ctrl+R ou F5","Recharger"],
+  ["Ctrl+Maj+R","Rechargement complet"],["Ctrl+Maj+N","Navigation privee"],["Ctrl++ / Ctrl+- / Ctrl+0","Zoom de page"],
+  ["Alt+Gauche / Alt+Droite","Precedent / suivant"],["Alt+Accueil","Page de depart"],
+  ["Ctrl+Maj+Suppr","Effacer mes donnees"],["Ctrl+/","Cette liste"],["Echap","Fermer"]];
+ var d=document.createElement("div"); d.id="sheet";
+ d.innerHTML='<div class="sheet"><h3>Raccourcis clavier</h3><div class="keys">'+
+  rows.map(function(r){return '<div class="krow"><kbd>'+r[0]+'</kbd><span>'+r[1]+'</span></div>'}).join("")+
+  '</div><div class="acts"><button id="sClose" class="pri">Termine</button></div></div>';
+ document.body.appendChild(d);
+ d.querySelector("#sClose").onclick=function(){d.remove()};
+ d.onclick=function(ev){if(ev.target===d)d.remove()};
+}
 
 function settings(){
  var old=document.getElementById("sheet"); if(old) old.remove();
