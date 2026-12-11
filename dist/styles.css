@@ -90,3 +90,5 @@ html[data-theme="light"]{--bg:#f6f6f7;--chrome:rgba(236,236,238,.86);--chrome2:#
 .start .hero p{color:var(--dim);font-size:12px;margin-bottom:14px;text-transform:capitalize}
 .start #q{width:min(520px,86vw);padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:14px/1.4 -apple-system,"Segoe UI",system-ui,sans-serif;outline:none;box-shadow:0 6px 20px rgba(0,0,0,.08)}
 .start #q:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(10,132,255,.18)}
+
+.tab b{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;font-size:9px;font-weight:700;margin-right:5px;flex:0 0 auto}
