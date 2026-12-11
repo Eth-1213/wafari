@@ -186,7 +186,7 @@ document.addEventListener("keydown",function(e){
 renderTiles();
 (function boot(){
  var saved=null;
- try { saved=JSON.parse(LS.getItem("nav.tabs")||"null"); } catch(e){}
+ try { if(SET.restore!==false) saved=JSON.parse(LS.getItem("nav.tabs")||"null"); } catch(e){}
  if(saved && saved.length){
   state.tabs=saved.map(function(t){var hh=(t.hist&&t.hist.length)?t.hist:[t.url];return {title:t.title||"Onglet",url:t.url,hist:hh,h:(typeof t.h==="number"&&t.h>=0&&t.h<hh.length)?t.h:hh.length-1,embedded:true}});
   state.i=0;
@@ -221,6 +221,9 @@ function settings(){
   '<label class="fld"><span>Apparence</span><select id="sTheme">'+
    '<option value="auto">Automatique</option><option value="light">Clair</option><option value="dark">Sombre</option></select></label>'+
   '<div class="fld"><span>Navigation privee</span><button id="sPriv" class="sw"></button></div>'+
+  '<div class="fld"><span>Restaurer les onglets</span><button id="sRestore" class="sw"></button></div>'+
+  '<div class="fld"><span>Zoom de la page</span><span class="zctl"><button id="zOut">-</button><b id="zVal">100%</b><button id="zIn">+</button></span></div>'+
+  '<div class="fld"><span>Raccourcis claviers</span><button id="sKeys" class="sw">Voir</button></div>'+
   '<div class="fld"><span>Protections</span><b id="sShield">0</b></div>'+
   '<div class="acts"><button id="sClear">Effacer mes donnees</button><button id="sClose" class="pri">Termine</button></div>'+
   '<p class="note">Wafari - glissez la fenetre par la barre du haut.</p></div>';
@@ -230,6 +233,14 @@ function settings(){
  function paintPriv(){pB.textContent=state.priv?"Activee":"Desactivee";pB.className="sw"+(state.priv?" on":"")}
  paintPriv();
  d.querySelector("#sShield").textContent=(state.blocked+liveBlocked())+" bloques";
+ var rB=d.querySelector("#sRestore"), zV=d.querySelector("#zVal");
+ function paintRestore(){rB.textContent=(SET.restore!==false)?"Activee":"Desactivee";rB.className="sw"+((SET.restore!==false)?" on":"")}
+ function paintZoom(){zV.textContent=Math.round(ZOOM*100)+"%"}
+ paintRestore(); paintZoom();
+ rB.onclick=function(){SET.restore=(SET.restore===false);saveSet();paintRestore()};
+ d.querySelector("#zOut").onclick=function(){setZoom(ZOOM-0.1);paintZoom()};
+ d.querySelector("#zIn").onclick=function(){setZoom(ZOOM+0.1);paintZoom()};
+ d.querySelector("#sKeys").onclick=function(){d.remove();help()};
  eS.onchange=function(){SET.engine=eS.value;saveSet()};
  tS.onchange=function(){SET.theme=tS.value;saveSet();applyTheme()};
  pB.onclick=function(){setPriv(!state.priv);paintPriv();};
