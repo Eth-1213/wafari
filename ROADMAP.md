@@ -16,5 +16,5 @@
 - [x] Filtre anti-pubs natif et listes locales
 - [ ] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
-- [ ] Ecran de reglages complet
+- [x] Ecran de reglages complet
 - [ ] Onglets restaures au demarrage
