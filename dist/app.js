@@ -69,7 +69,19 @@ function clearData(){
   try { localStorage.removeItem("nav.hist"); } catch(e){}
   state.hist = []; state.blocked = 0;
   try { window.__wafari && (window.__wafari.blocked = 0); } catch(e){}
-  renderSide(); updateShield(); renderTiles();
+  renderSide(); updateShield(); function clock(){
+ var e=document.getElementById("clock"); if(!e) return;
+ var d=new Date(); var h=d.getHours();
+ var g=h<6?"Bonne nuit":h<12?"Bonjour":h<18?"Bon après-midi":"Bonsoir";
+ var hh=document.getElementById("hello"); if(hh) hh.textContent=g;
+ e.textContent=d.toLocaleDateString("fr-CH",{weekday:"long",day:"numeric",month:"long"})+" · "+d.toLocaleTimeString("fr-CH",{hour:"2-digit",minute:"2-digit"});
+}
+function bindSearch(){
+ var q=document.getElementById("q"); if(!q) return;
+ q.addEventListener("keydown",function(ev){ if(ev.key==="Enter"){ go(this.value); this.value=""; } });
+}
+clock(); setInterval(clock,30000); bindSearch();
+renderTiles();
 }
 function panel(){
  var p=document.getElementById("panel"); p.classList.toggle("on");
