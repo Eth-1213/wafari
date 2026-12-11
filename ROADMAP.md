@@ -4,7 +4,7 @@
 - [x] Interface facon Safari : barre unifiee, onglets, barre laterale
 - [x] Page de depart avec favoris en grille
 - [x] Historique et signets persistants
-- [ ] Mode navigation privee
+- [x] Mode navigation privee
 - [x] Panneau de protections et compteur
 - [ ] Mode lecture
 - [ ] Gestion des telechargements
