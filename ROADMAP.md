@@ -13,6 +13,7 @@
 - [x] Effets visuels et finitions Apple
 - [x] Mention projet independant (non affilie a Apple)
 - [x] Barre de progression de chargement
+- [x] Filtre de la barre laterale
 - [ ] Mode lecture
 - [x] Gestion des telechargements
 - [x] Suggestions de saisie dans la barre d adresse
