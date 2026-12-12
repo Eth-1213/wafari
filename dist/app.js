@@ -19,7 +19,8 @@ var ICONS={
  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
  shield:'<path d="M12 3l7 3v6c0 4.4-2.9 7.4-7 9-4.1-1.6-7-4.6-7-9z"/>',
  close:'<path d="M6 6l12 12M18 6L6 18"/>',
- search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.7-3.7"/>'
+ search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.7-3.7"/>',
+ key:'<circle cx="8" cy="15" r="3.6"/><path d="M10.6 12.4L19 4M16 4l3 3M13.5 6.5l2.5 2.5"/>'
 };
 function ico(n){ return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[n]||"")+'</svg>' }
 var CLOSED=[];
@@ -328,6 +329,49 @@ function palRender(){
  if(!PALROWS.length){ var e=document.createElement("div"); e.className="palempty"; e.textContent="Aucun resultat"; l.appendChild(e); }
  palPaint();
 }
+var VAULT=(function(){try{return JSON.parse(LS.getItem("nav.vault")||"[]")}catch(e){return []}})();
+function saveVault(){ try{ LS.setItem("nav.vault",JSON.stringify(VAULT.slice(0,200))) }catch(e){} }
+function genPw(n){ var a="abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*+-",o=""; n=n||18; for(var i=0;i<n;i++) o+=a.charAt(Math.floor(Math.random()*a.length)); return o }
+function vaultSite(){ var t=tab(); try{ return new URL(t.url||"").hostname.replace(/^www\./,"") }catch(e){ return "" } }
+function vaultView(pre){
+ var old=document.getElementById("sheet"); if(old) old.remove();
+ var d=document.createElement("div"); d.id="sheet";
+ d.innerHTML='<div class="sheet wide"><h3>Mots de passe</h3>'+'<p class="note small">Enregistres sur cet ordinateur uniquement. Aucune synchronisation, aucun envoi.</p>'+'<input id="vq" placeholder="Rechercher un site" spellcheck="false">'+'<div class="vlist" id="vlist"></div>'+'<div class="vadd"><input id="vs" placeholder="Site, ex. lemonde.fr"><input id="vu" placeholder="Identifiant"><input id="vp" placeholder="Mot de passe"><button id="vg">Suggerer</button><button id="va" class="pri">Enregistrer</button></div>'+'<div class="acts"><button id="vClose" class="pri">Termine</button></div></div>';
+ document.body.appendChild(d);
+ var q=d.querySelector("#vq"), vs=d.querySelector("#vs"), vu=d.querySelector("#vu"), vp=d.querySelector("#vp");
+ q.value=pre||""; vs.value=pre||"";
+ function paint(){
+  var t=(q.value||"").trim().toLowerCase(), l=d.querySelector("#vlist"); l.innerHTML="";
+  var rows=VAULT.filter(function(x){ return !t || (x.s||"").toLowerCase().indexOf(t)>=0 || (x.u||"").toLowerCase().indexOf(t)>=0 });
+  if(!rows.length){ var e=document.createElement("div"); e.className="vempty"; e.textContent="Aucun mot de passe enregistre"; l.appendChild(e); return }
+  rows.forEach(function(x){
+   var r=document.createElement("div"); r.className="vrow";
+   r.innerHTML='<div class="vinfo"><b></b><small></small><em></em></div><div class="vact"><button data-a="show">Voir</button><button data-a="user">Copier l identifiant</button><button data-a="pass">Copier</button><button data-a="del">Supprimer</button></div>';
+   r.querySelector("b").textContent=x.s; r.querySelector("small").textContent=x.u||"sans identifiant";
+   var em=r.querySelector("em"); em.textContent="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022";
+   r.querySelectorAll("button").forEach(function(b){
+    b.onclick=function(){
+     var a=b.getAttribute("data-a");
+     if(a==="show"){ em.textContent=(em.textContent.indexOf("\u2022")===0)?x.p:"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"; return }
+     if(a==="user"){ try{ navigator.clipboard.writeText(x.u||""); toast("Identifiant copie") }catch(e){} return }
+     if(a==="pass"){ try{ navigator.clipboard.writeText(x.p||""); toast("Mot de passe copie") }catch(e){} return }
+     if(a==="del"){ VAULT=VAULT.filter(function(y){ return y!==x }); saveVault(); paint(); toast("Supprime") }
+    };
+   });
+   l.appendChild(r);
+  });
+ }
+ paint();
+ q.oninput=paint;
+ d.querySelector("#vg").onclick=function(){ vp.value=genPw(18); vp.focus() };
+ d.querySelector("#va").onclick=function(){
+  if(!vs.value.trim()){ toast("Indique le site"); return }
+  VAULT.unshift({s:vs.value.trim().replace(/^https?:\/\//,""),u:vu.value.trim(),p:vp.value,t:Date.now()});
+  saveVault(); vs.value=vaultSite(); vu.value=""; vp.value=""; paint(); toast("Mot de passe enregistre");
+ };
+ d.querySelector("#vClose").onclick=function(){ d.remove() };
+ d.onclick=function(ev){ if(ev.target===d) d.remove() };
+}
 function startClock(){ clock(); bindSearch(); setInterval(clock,30000); }
 function panel(){
  var p=document.getElementById("panel"); p.classList.toggle("on");
@@ -400,7 +444,7 @@ function pageMenu(){
  d.innerHTML='<div class="zrow"><button id="zm">\u2212</button><b id="zv">'+Math.round(ZOOM*100)+'%</b><button id="zp">+</button></div>'+
   '<button class="mi" id="mr">Recharger la page</button>'+
   '<button class="mi" id="mc">Copier l\'adresse</button>'+
-  '<button class="mi" id="mw">Ouvrir dans une fenêtre</button>';
+  '<button class="mi" id="mw">Ouvrir dans une fenêtre</button>'+'<button class="mi" id="mpw"></button>';
  document.body.appendChild(d);
  var r=b.getBoundingClientRect();
  d.style.left=Math.round(Math.min(r.left, innerWidth-220))+"px"; d.style.top=Math.round(r.bottom+8)+"px";
@@ -409,6 +453,7 @@ function pageMenu(){
  d.querySelector("#mr").onclick=function(){ var t=tab(); if(t&&t.url){ document.getElementById("frame").src=t.url } d.remove(); };
  d.querySelector("#mc").onclick=function(){ var t=tab(); if(t&&t.url){ try{ navigator.clipboard.writeText(t.url); toast("Adresse copiée") }catch(e){} } d.remove(); };
  d.querySelector("#mw").onclick=function(){ var t=tab(); if(t&&t.url){ try{ window.open(t.url,"_blank") }catch(e){} } d.remove(); };
+ var mpw=d.querySelector("#mpw"); if(mpw){ var hs=vaultSite(); mpw.textContent=hs?"Mots de passe pour "+hs:"Mots de passe enregistres"; mpw.onclick=function(){ d.remove(); vaultView(hs) }; }
  setTimeout(function(){ document.addEventListener("mousedown",function h(ev){ if(!d.contains(ev.target)&&ev.target!==b){ d.remove(); document.removeEventListener("mousedown",h); } }); },0);
 }
 function applyZoom(){
@@ -697,7 +742,7 @@ function settings(){
   '<div class="fld"><span>Zoom de la page</span><span class="zctl"><button id="zOut">-</button><b id="zVal">100%</b><button id="zIn">+</button></span></div>'+
   '<div class="fld"><span>Raccourcis claviers</span><button id="sKeys" class="sw">Voir</button></div>'+
   '<div class="fld"><span>Signets</span><span class="zctl"><button id="sExport">Exporter</button><button id="sImport">Importer</button></span></div>'+
-  '<div class="fld"><span>Protections</span><b id="sShield">0</b></div>'+
+  '<div class="fld"><span>Protections</span><b id="sShield">0</b></div>'+'<div class="fld"><span>Mots de passe</span><button id="sVault" class="sw">Gerer</button></div>'+
   '<div class="acts"><button id="sClear">Effacer mes donnees</button><button id="sClose" class="pri">Termine</button></div>'+
   '<p class="note">Wafari - glissez la fenetre par la barre du haut.</p>'+'<p class="note small">Projet independant, non affilie a Apple.</p></div>';
  document.body.appendChild(d);
@@ -706,6 +751,7 @@ function settings(){
  function paintPriv(){pB.textContent=state.priv?"Activee":"Desactivee";pB.className="sw"+(state.priv?" on":"")}
  paintPriv();
  d.querySelector("#sShield").textContent=(state.blocked+liveBlocked())+" bloques";
+ var sV=d.querySelector("#sVault"); if(sV) sV.onclick=function(){ d.remove(); vaultView("") };
  var xE=d.querySelector("#sExport"), xI=d.querySelector("#sImport");
  if(xE) xE.onclick=bkExport;
  if(xI) xI.onclick=bkImport;
