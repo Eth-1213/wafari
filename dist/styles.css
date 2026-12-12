@@ -432,3 +432,15 @@ body.dark .block .errico{background:#3a3a3c;color:#a1a1a6}
 body.dark .block .err p{color:#a1a1a6}
 body.dark .block .errbtns button{background:#3a3a3c;color:#e5e5ea}
 body.dark .block .errbtns button:first-child{background:#2f7cf6;color:#fff}
+
+/* rapport de confidentialite par site */
+.srep{margin:0 0 12px}
+.srhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.srhead b{font-size:13px;letter-spacing:-.01em}
+.srhead span{font-size:10px;color:#8a8a90}
+.srg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.srg div{background:#f4f4f7;border-radius:8px;padding:6px 8px}
+.srg i{display:block;font-style:normal;font-size:9.5px;color:#8a8a90}
+.srg b{font-size:12px}
+body.dark .srg div{background:#2c2c2e}
+body.dark .srhead span{color:#98989d}
