@@ -1,0 +1,139 @@
+"""Test de bout en bout sous Windows : vraie application, vraies frappes clavier.
+
+L'application est pilotée au clavier par l'API Windows ; le protocole DevTools de WebView2
+ne sert qu'à observer son état."""
+import ctypes, http.server, os, subprocess, sys, threading, time
+from ctypes import wintypes
+from playwright.sync_api import sync_playwright
+
+user32 = ctypes.windll.user32
+VK = {"ctrl": 0x11, "shift": 0x10, "enter": 0x0D, "t": 0x54, "w": 0x57, "v": 0x56, "l": 0x4C}
+PAGE = b"""<!doctype html><title>Page test</title><body style="margin:0">
+<input id="champ" style="position:fixed;left:0;top:0;width:100%;height:120px">
+<div style="height:600px"></div>
+<img src="http://doubleclick.net/pixel.gif"><script src="http://google-analytics.com/a.js"></script>"""
+
+
+class Site(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(PAGE)
+
+    def log_message(self, *args):
+        pass
+
+
+def press(*keys):
+    for k in keys:
+        user32.keybd_event(VK[k], 0, 0, 0)
+    for k in reversed(keys):
+        user32.keybd_event(VK[k], 0, 2, 0)
+    time.sleep(1.2)
+
+
+def click(hwnd, x, y):
+    point = wintypes.POINT(x, y)
+    user32.ClientToScreen(hwnd, ctypes.byref(point))
+    user32.SetCursorPos(point.x, point.y)
+    user32.mouse_event(2, 0, 0, 0, 0)
+    user32.mouse_event(4, 0, 0, 0, 0)
+    time.sleep(0.8)
+
+
+def clipboard(text):
+    subprocess.run(["powershell", "-NoProfile", "-Command", f"Set-Clipboard -Value '{text}'"], check=True)
+
+
+failures = []
+
+
+def check(name, ok, detail=""):
+    print(f"::{'notice' if ok else 'error'}::{'ok' if ok else 'ECHEC'} {name} {detail}", flush=True)
+    if not ok:
+        failures.append(name)
+
+
+def main(exe):
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), Site)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    env = dict(os.environ, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222")
+    app = subprocess.Popen([exe], env=env)
+    try:
+        with sync_playwright() as p:
+            for _ in range(60):
+                try:
+                    browser = p.chromium.connect_over_cdp("http://127.0.0.1:9222")
+                    break
+                except Exception:
+                    time.sleep(1)
+            else:
+                raise RuntimeError("DevTools injoignable")
+            pages = lambda: [pg for c in browser.contexts for pg in c.pages]
+            time.sleep(5)
+            ui = next(pg for pg in pages() if "tauri" in pg.url)
+            tabs = lambda: ui.evaluate("document.querySelectorAll('#tabs .tab').length")
+            focus = lambda: ui.evaluate("document.hasFocus()")
+            hwnd = user32.FindWindowW(None, "Wafari")
+            user32.MoveWindow(hwnd, 0, 0, 1000, 720, True)
+            user32.SetForegroundWindow(hwnd)
+            time.sleep(1)
+
+            n = tabs()
+            press("ctrl", "t")
+            check("Ctrl+T au démarrage, sans clic", tabs() == n + 1, f"({n} -> {tabs()}, focus={focus()})")
+            click(hwnd, 150, 63)
+            n = tabs()
+            press("ctrl", "t")
+            check("Ctrl+T après un clic dans l'interface", tabs() == n + 1, f"({n} -> {tabs()}, focus={focus()})")
+            n = tabs()
+            press("ctrl", "w")
+            check("Ctrl+W dans l'interface", tabs() == n - 1, f"({n} -> {tabs()})")
+
+            clipboard("http://127.0.0.1:8765/")
+            click(hwnd, 150, 63)
+            press("ctrl", "l")
+            press("ctrl", "v")
+            typed = ui.evaluate("document.getElementById('url').value")
+            check("Ctrl+V dans la barre d'adresse", "127.0.0.1" in typed, repr(typed))
+            if "127.0.0.1" not in typed:
+                ui.fill("#url", "http://127.0.0.1:8765/")
+                ui.press("#url", "Enter")
+            else:
+                press("enter")
+            time.sleep(5)
+            site = next((pg for pg in pages() if "127.0.0.1" in pg.url), None)
+            check("la page s'ouvre", site is not None)
+
+            clipboard("collage")
+            click(hwnd, 600, 160)
+            press("ctrl", "v")
+            value = site.evaluate("document.getElementById('champ').value") if site else ""
+            check("Ctrl+V dans une page", value == "collage", repr(value))
+
+            n = tabs()
+            press("ctrl", "t")
+            check("Ctrl+T avec le focus dans la page", tabs() == n + 1, f"({n} -> {tabs()})")
+            n = tabs()
+            press("ctrl", "w")
+            check("Ctrl+W juste après, sans clic", tabs() == n - 1, f"({n} -> {tabs()}, focus={focus()})")
+
+            click(hwnd, 600, 450)
+            n = tabs()
+            press("ctrl", "w")
+            check("Ctrl+W ferme l'onglet de la page", tabs() == max(1, n - 1), f"({n} -> {tabs()})")
+            n = tabs()
+            press("ctrl", "t")
+            check("Ctrl+T après fermeture d'une page", tabs() == n + 1, f"({n} -> {tabs()}, focus={focus()})")
+
+            blocked = ui.evaluate("state.blocked")
+            check("publicités bloquées", blocked >= 2, f"({blocked})")
+    finally:
+        app.kill()
+        server.shutdown()
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

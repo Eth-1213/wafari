@@ -27,6 +27,11 @@ jobs:
             foreach ($e in $errors) { $m = ($e.ToString() -replace "%", "%25" -replace "`r", "" -replace "`n", "%0A"); Write-Host "::error::$m" }
             exit 1
           }
+      - name: Test de bout en bout
+        shell: pwsh
+        run: |
+          pip install playwright
+          python tests/e2e_windows.py src-tauri/target/release/wafari.exe
       - uses: actions/upload-artifact@v4
         with:
           name: installateur-test
