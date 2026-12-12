@@ -61,6 +61,7 @@
 - [x] Etat bloque masque et fond de depart sans bande blanche
 - [x] Fiche Reglages opaque et barre laterale sans chevauchement
 - [x] Tuiles de depart : libelles contenus, aucun debordement
+- [x] Pastille d onglet de la barre laterale a la bonne taille
 - [x] Filtre anti-pubs natif et listes locales
 - [x] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
