@@ -23,7 +23,7 @@
 - [x] Icones vectorielles fines et effets de verre
 - [x] Menu de page aA (zoom par site, copier, ouvrir ailleurs)
 - [x] Mode lecture (extraction cote Rust, typographie reglable)
-- [ ] Recherche dans la page
+- [x] Recherche rapide (Ctrl+K) : onglets, signets, historique
 - [x] Gestion des telechargements
 - [x] Suggestions de saisie dans la barre d adresse
 - [ ] Recherche dans la page
