@@ -410,3 +410,10 @@ button.i:active{transform:scale(.92)}
 .tab.pin u{display:none}
 .tab.pin.on{width:34px}
 .tab.pin b{width:15px;height:15px;border-radius:5px}
+
+/* vue d ensemble : vignettes colorees */
+.ov .card{position:relative}
+.thumb{position:relative;display:flex;align-items:center;justify-content:center;border-radius:10px;overflow:hidden}
+.thumb .tt{font-size:26px;font-weight:700;color:rgba(255,255,255,.92);letter-spacing:.01em}
+.thumb .x{position:absolute;top:4px;right:6px;width:16px;height:16px;border-radius:50%;background:rgba(0,0,0,.28);color:#fff;font-size:11px;line-height:16px;text-align:center;cursor:pointer;opacity:0;transition:opacity .12s}
+.card:hover .thumb .x{opacity:1}
