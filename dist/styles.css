@@ -228,3 +228,6 @@ button.i:active{transform:scale(.92)}
 :focus-visible{outline:none;box-shadow:var(--glow);border-radius:8px}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.fine{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:var(--dim);font-size:11px;letter-spacing:.02em;pointer-events:none}
+.note.small{font-size:11px;opacity:.75;margin-top:4px}
