@@ -18,10 +18,19 @@ jobs:
           $v = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           "VERSION=$v" >> $env:GITHUB_ENV
       - run: npm install
-      - run: npm run tauri build
+      - name: Build
+        shell: pwsh
+        run: |
+          $out = (npm run tauri build 2>&1 | Out-String)
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) {
+            $tail = ($out -split "`n") | Where-Object { $_.Trim() -ne "" } | Select-Object -Last 20
+            foreach ($l in $tail) { Write-Host "::error::$($l.Trim())" }
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         with:
-          name: installeur
+          name: installateur
           path: src-tauri/target/release/bundle/nsis/*.exe
       - uses: softprops/action-gh-release@v2
         with:
