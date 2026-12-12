@@ -334,3 +334,11 @@ button.i:active{transform:scale(.92)}
 .start.wall-dark .hero h1,.start.wall-grad .hero h1,.start.wall-dark .tile span,.start.wall-grad .tile span{color:#fff}
 .start.wall-dark .hero p,.start.wall-grad .hero p,.start.wall-dark .sect,.start.wall-grad .sect,.start.wall-dark .tile small,.start.wall-grad .tile small{color:rgba(255,255,255,.66)}
 .start.wall-dark .hero input,.start.wall-grad .hero input{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2);color:#fff}
+
+.aA{width:24px;height:20px;font-size:11px;font-weight:600;letter-spacing:-.2px;opacity:.62;border-radius:5px}
+.pmenu{position:fixed;z-index:90;background:var(--chrome);backdrop-filter:saturate(180%) blur(20px);border:1px solid var(--line);border-radius:11px;padding:6px;min-width:200px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.pmenu .zrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:5px}
+.pmenu .zrow button{width:26px;height:22px;border-radius:6px;border:0;background:var(--chrome2);color:var(--txt);cursor:pointer;font-size:13px;line-height:1}
+.pmenu .zrow b{font-size:12px;font-variant-numeric:tabular-nums}
+.pmenu .mi{display:block;width:100%;text-align:left;background:none;border:0;color:var(--txt);font:inherit;font-size:12.5px;padding:7px 8px;border-radius:6px;cursor:pointer}
+.pmenu .mi:hover{background:var(--chrome2)}
