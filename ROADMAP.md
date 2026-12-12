@@ -55,6 +55,7 @@
 - [x] Barre d adresse centree qui s elargit
 - [x] Boutons des reglages sans chevauchement
 - [x] Page de depart : typographie et tuiles affinees
+- [x] Barre laterale et panneau protections redessines
 - [x] Filtre anti-pubs natif et listes locales
 - [x] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
