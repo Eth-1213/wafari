@@ -8,6 +8,7 @@
 - [x] Panneau de protections et compteur
 - [x] Effacement selectif des donnees
 - [x] Menu contextuel des onglets
+- [x] Fenetre sans bordure avec pastilles macOS
 - [ ] Mode lecture
 - [x] Gestion des telechargements
 - [x] Suggestions de saisie dans la barre d adresse
