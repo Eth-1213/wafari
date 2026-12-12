@@ -514,3 +514,8 @@ body.dark .stabit:hover{background:rgba(255,255,255,.08)}
 .tab{flex:0 1 200px;min-width:52px;max-width:200px}
 .tab.on{flex:0 1 200px}
 .tab.pin{flex:0 0 34px;max-width:34px}
+
+/* page de depart : tout tient dans la fenetre, mention en bas du flux */
+.start{overflow-y:auto;overflow-x:hidden;padding:22px 20px 12px}
+.start .hero{margin-bottom:14px}
+.fine{position:static;left:auto;right:auto;bottom:auto;margin:16px auto 2px;padding:0 12px;line-height:1.35}
