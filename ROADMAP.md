@@ -52,6 +52,7 @@
 - [x] Barre d outils convertie en icones vectorielles
 - [x] Ecran d erreur et tuiles : etats forces
 - [x] Reglages lisibles, verre liquide renforce
+- [x] Barre d adresse centree qui s elargit
 - [x] Filtre anti-pubs natif et listes locales
 - [x] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
