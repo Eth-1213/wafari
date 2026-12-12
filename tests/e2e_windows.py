@@ -136,7 +136,13 @@ def main(exe):
             else:
                 press("enter")
             time.sleep(5)
-            site = next((pg for pg in pages() if "127.0.0.1" in pg.url), None)
+            site = None
+            for _ in range(10):
+                again = p.chromium.connect_over_cdp("http://127.0.0.1:9222")
+                site = next((pg for c in again.contexts for pg in c.pages if "127.0.0.1" in pg.url), None)
+                if site:
+                    break
+                time.sleep(1)
             check("la page s'ouvre", site is not None)
 
             clipboard("collage")
@@ -162,6 +168,51 @@ def main(exe):
 
             blocked = ui.evaluate("state.blocked")
             check("publicités bloquées", blocked >= 2, f"({blocked})")
+
+            def shortcut_opens_tab(name):
+                before = tabs()
+                press("ctrl", "t")
+                check(name, tabs() == before + 1, f"({before} -> {tabs()}, focus interface={focus()})")
+
+            def away_and_back():
+                other = subprocess.Popen(["notepad.exe"])
+                time.sleep(3)
+                user32.SetForegroundWindow(user32.GetForegroundWindow())
+                other.kill()
+                time.sleep(1)
+                user32.SetForegroundWindow(hwnd)
+                time.sleep(1.5)
+
+            away_and_back()
+            shortcut_opens_tab("Ctrl+T au retour d'une autre fenêtre (page de départ)")
+            user32.ShowWindow(hwnd, 6)
+            time.sleep(1.5)
+            user32.ShowWindow(hwnd, 9)
+            user32.SetForegroundWindow(hwnd)
+            time.sleep(1.5)
+            shortcut_opens_tab("Ctrl+T après réduction de la fenêtre")
+
+            ui.fill("#url", "http://127.0.0.1:8765/")
+            ui.press("#url", "Enter")
+            time.sleep(5)
+            click(hwnd, 600, 450)
+            away_and_back()
+            shortcut_opens_tab("Ctrl+T au retour d'une autre fenêtre (page web)")
+
+            ui.fill("#url", "http://127.0.0.1:8765/")
+            ui.press("#url", "Enter")
+            time.sleep(5)
+            app.kill()
+            app.wait()
+            time.sleep(2)
+            app = subprocess.Popen([exe])
+            time.sleep(12)
+            browser = p.chromium.connect_over_cdp("http://127.0.0.1:9222")
+            ui = next(pg for pg in pages() if "tauri" in pg.url)
+            hwnd = user32.FindWindowW(None, "Wafari")
+            user32.SetForegroundWindow(hwnd)
+            time.sleep(1.5)
+            shortcut_opens_tab("Ctrl+T après relance avec un onglet restauré")
     finally:
         app.kill()
         server.shutdown()
