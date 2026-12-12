@@ -831,6 +831,8 @@ try{var _rl=document.getElementById("rl"); if(_rl) _rl.onclick=function(){ var t
 try{var _ob=document.getElementById("ovBtn"); if(_ob) _ob.onclick=overview; var _ov=document.getElementById("ov"); if(_ov) _ov.onclick=function(e){ if(e.target.id==="ov") closeOv(); };}catch(e){}
 addEventListener("keydown",function(e){ if(e.key==="Escape") closeOv(); if(e.ctrlKey&&e.shiftKey&&(e.key==="O"||e.key==="o")){ e.preventDefault(); overview(); }
  if((e.ctrlKey||e.metaKey)&&(e.key==="k"||e.key==="K")){ e.preventDefault(); palOpen(); }
+ if((e.ctrlKey||e.metaKey)&&(e.key==="f"||e.key==="F")){ e.preventDefault(); palOpen(); }
+ if((e.ctrlKey||e.metaKey)&&e.shiftKey&&(e.key==="e"||e.key==="E")){ e.preventDefault(); vaultView(""); }
  if(e.key==="Escape") palClose(); });
 try{var _f=document.getElementById("frame");if(_f)_f.addEventListener("load",function(){if(_f.classList.contains("frame-on")){progEnd();var _t=tab();if(_t){_t.loading=false;renderTabs();}}});}catch(e){}
 applyZoom();
