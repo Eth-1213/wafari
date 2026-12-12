@@ -444,3 +444,39 @@ body.dark .block .errbtns button:first-child{background:#2f7cf6;color:#fff}
 .srg b{font-size:12px}
 body.dark .srg div{background:#2c2c2e}
 body.dark .srhead span{color:#98989d}
+
+/* passe de finition graphique : centrage et debordements */
+button.i,.bgbtn,.errbtns button,#sheet button,.sheet button{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  font-family:inherit;line-height:1;padding:0;text-align:center}
+button.i svg{width:17px;height:17px;display:block}
+.tab{padding-right:6px}
+.tab span,.stabit span,.row span,.tile span,.srg i,.srhead b{min-width:0}
+.tab span{line-height:1.2}
+.tab u,.stabit u{display:flex;align-items:center;justify-content:center;flex:0 0 14px;height:14px;line-height:1}
+.toolbar{flex-wrap:nowrap}
+.addr{min-width:0;overflow:hidden}
+.addr input{min-width:0}
+.row{align-items:center}
+.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row b{flex:0 0 auto;text-align:right;white-space:nowrap}
+.tile{min-width:0}
+.tile span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srg div{min-width:0;overflow:hidden}
+.srg b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srhead{flex-wrap:wrap}
+.srhead span{flex:0 0 auto}
+.panel{max-height:calc(100% - 40px);overflow-y:auto}
+.errbtns{flex-wrap:wrap}
+.start{padding-bottom:64px}
+.start .priv{margin-bottom:34px}
+.fine{bottom:10px;padding:0 12px;line-height:1.3}
+.bgbtn{bottom:44px;right:18px;font-size:15px;line-height:1}
+.hero h1,.start h1{line-height:1.2}
+.hero input,.start #q{min-height:32px;line-height:1.35}
+.hero{display:flex;flex-direction:column;align-items:center}
+.hero input{max-width:520px}
+.sect{align-self:stretch}
+.stabit{padding-right:4px}
+.stabit u{flex:0 0 14px;height:14px}
+body.dark .stabit:hover{background:rgba(255,255,255,.08)}
