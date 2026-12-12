@@ -658,3 +658,24 @@ body:has(#frame.frame-on) #start{display:none!important}
 #sheet .acts button{white-space:nowrap;font-size:12.5px;padding:8px 10px}
 #sheet select{max-width:180px}
 #sheet .sheet{width:480px}
+
+/* ---- 1.0.62 : typographie et composition de la page de depart ---- */
+#hello{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1}
+#clock{font-size:12.5px;color:var(--dim);letter-spacing:.01em;margin-top:4px}
+#q{height:46px;border-radius:23px;padding:0 18px 0 44px;
+  background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.66));
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:inset 0 1px 2px rgba(20,30,60,.07),0 6px 18px rgba(20,30,60,.10);
+  font-size:14px}
+#q:focus{box-shadow:inset 0 1px 2px rgba(20,30,60,.06),0 0 0 3px rgba(10,132,255,.22),0 8px 22px rgba(20,30,60,.12)}
+#start .hero{position:relative}
+#start .hero::after{content:"";position:absolute;left:50%;transform:translateX(-50%);top:26px;width:16px;height:16px;
+  background:no-repeat center/16px url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386868b' stroke-width='1.8' stroke-linecap='round'><circle cx='10.8' cy='10.8' r='6.4'/><path d='m15.6 15.6 4 4'/></svg>");
+  opacity:.9;pointer-events:none;display:none}
+#freq .hd,#disc .hd,#pico .hd,.sect{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+#tiles{gap:16px 18px}
+.tile{width:98px;padding:12px 8px 10px;border-radius:20px}
+.tile i,.tile b{width:44px;height:44px;border-radius:13px;font-size:16px}
+.tile span{font-size:12.5px;font-weight:600;margin-top:7px}
+.tile small{font-size:10.5px;color:var(--dim);margin-top:1px}
+.tile:hover{transform:translateY(-3px) scale(1.015)}
