@@ -243,3 +243,6 @@ button.i:active{transform:scale(.92)}
 .tab.pin{min-width:104px;max-width:160px;background:var(--chrome2)}
 .tab.pin u{opacity:0;pointer-events:none}
 .tab.pin span::before{content:"\1F4CC ";font-size:9px;opacity:.75}
+
+.tab b.spin{background:transparent!important;border:1.6px solid var(--dim);border-top-color:var(--acc);animation:wspin .7s linear infinite}
+@keyframes wspin{to{transform:rotate(360deg)}}
