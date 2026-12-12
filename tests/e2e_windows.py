@@ -11,7 +11,7 @@ VK = {"ctrl": 0x11, "shift": 0x10, "enter": 0x0D, "t": 0x54, "w": 0x57, "v": 0x5
 PAGE = b"""<!doctype html><title>Page test</title><body style="margin:0">
 <input id="champ" style="position:fixed;left:0;top:0;width:100%;height:120px">
 <div style="height:600px"></div>
-<img src="http://doubleclick.net/pixel.gif"><script src="http://google-analytics.com/a.js"></script>"""
+<img src="http://doubleclick.net/pixel.gif"><script src="http://www.google-analytics.com/analytics.js"></script>"""
 
 
 class Site(http.server.BaseHTTPRequestHandler):
@@ -69,6 +69,25 @@ def screenshot(label):
     data = io.BytesIO()
     image.convert("RGB").save(data, "JPEG", quality=55)
     print(f"IMAGE {label} {base64.b64encode(data.getvalue()).decode()}", flush=True)
+
+
+def stack(parent, depth=0):
+    """Fenêtres enfants, de la plus haute à la plus basse."""
+    for f in (user32.GetWindow,):
+        f.restype = wintypes.HWND
+        f.argtypes = [wintypes.HWND, ctypes.c_uint]
+    child, rows = user32.GetWindow(parent, 5), []
+    while child:
+        name = ctypes.create_unicode_buffer(100)
+        rect = wintypes.RECT()
+        user32.GetClassNameW(wintypes.HWND(child), name, 100)
+        user32.GetWindowRect(wintypes.HWND(child), ctypes.byref(rect))
+        style = user32.GetWindowLongW(wintypes.HWND(child), -16) & 0xFFFFFFFF
+        rows.append(f"{'  ' * depth}{child}:{name.value} [{rect.left},{rect.top},{rect.right},{rect.bottom}] style={style:08x}")
+        if depth < 1:
+            rows += stack(child, depth + 1)
+        child = user32.GetWindow(child, 2)
+    return rows
 
 
 def check(name, ok, detail=""):
@@ -162,6 +181,7 @@ def main(exe):
             clipboard("collage")
             if site:
                 site.evaluate("window.__j=[];for(const t of ['mousedown','keydown','paste'])addEventListener(t,e=>__j.push(t+':'+(e.key||e.clientY)),true)")
+            print("EMPILEMENT", " | ".join(stack(hwnd)), flush=True)
             click(hwnd, 600, 160)
             press("ctrl", "v")
             value = site.evaluate("document.getElementById('champ').value") if site else ""

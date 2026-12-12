@@ -186,6 +186,7 @@ unsafe fn install(
             args.Request()?.Uri(&mut uri)?;
             let uri = take_pwstr(uri);
             let page = source(&core)?;
+            eprintln!("DEBUG requete {uri} page {page} -> {}", filters::should_block(&page, &uri, resource_kind(context)));
             if app.state::<Shield>().allows(&page)
                 || !filters::should_block(&page, &uri, resource_kind(context))
             {
@@ -238,7 +239,9 @@ pub fn action(webview: &Webview, action: &'static str) -> tauri::Result<()> {
 pub fn raise(webview: &Webview) -> tauri::Result<()> {
     webview.with_webview(|platform| unsafe {
         let mut container = HWND::default();
-        if platform.controller().ParentWindow(&mut container).is_ok() {
+        let parent = platform.controller().ParentWindow(&mut container);
+        eprintln!("DEBUG raise {parent:?} {container:?}");
+        if parent.is_ok() {
             let _ = SetWindowPos(
                 container,
                 Some(HWND_TOP),
