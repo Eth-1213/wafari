@@ -11,6 +11,7 @@
 - [x] Fenetre sans bordure avec pastilles macOS
 - [x] Export et import des signets
 - [x] Effets visuels et finitions Apple
+- [x] Mention projet independant (non affilie a Apple)
 - [ ] Mode lecture
 - [x] Gestion des telechargements
 - [x] Suggestions de saisie dans la barre d adresse
