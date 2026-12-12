@@ -33,6 +33,7 @@
 - [x] Icones de sites (favicons)
 - [ ] Apercus de pages
 - [x] Gestionnaire de mots de passe local (coffre, generateur)
+- [x] Mode nuit par site (inversion des couleurs reversible)
 - [x] Filtre anti-pubs natif et listes locales
 - [x] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
