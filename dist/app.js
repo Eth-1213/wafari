@@ -301,6 +301,13 @@ document.addEventListener("keydown",function(e){
  if(e.altKey&&e.key==="ArrowRight"){e.preventDefault();var t2=tab();if(t2.h<t2.hist.length-1){t2.h++;t2.url=t2.hist[t2.h];show();go(t2.url)}return;}
 });
 renderTiles();
+document.addEventListener("mousemove",function(e){
+ var a=e.target&&e.target.closest?e.target.closest(".grid a"):null;
+ if(!a) return;
+ var r=a.getBoundingClientRect();
+ a.style.setProperty("--mx",(e.clientX-r.left)+"px");
+ a.style.setProperty("--my",(e.clientY-r.top)+"px");
+});
 function winCtl(a){ try{ var W=window.__TAURI__&&window.__TAURI__.window; if(!W) return; var w=W.getCurrentWindow(); if(a==="close") w.close(); else if(a==="min") w.minimize(); else if(a==="max") w.toggleMaximize(); }catch(e){} }
 (function traffic(){
  var c=document.getElementById("lClose"), m=document.getElementById("lMin"), x=document.getElementById("lMax");
