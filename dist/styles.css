@@ -480,3 +480,24 @@ button.i svg{width:17px;height:17px;display:block}
 .stabit{padding-right:4px}
 .stabit u{flex:0 0 14px;height:14px}
 body.dark .stabit:hover{background:rgba(255,255,255,.08)}
+
+/* finition 2 : panneaux, palette, coffre */
+.palrow input{min-width:0}
+.palit{min-width:0}
+.palit .pk{flex:0 0 auto}
+.palit .pl{min-width:0}
+.palit small{flex:0 0 auto;max-width:40%}
+.palbox{max-height:78vh;display:flex;flex-direction:column}
+.pallist{flex:1 1 auto;min-height:0}
+.vlist{overflow-x:hidden}
+.vrow{min-width:0}
+.vact{flex:0 0 auto;max-width:46%}
+.vact button{white-space:nowrap}
+#sheet .sheet{max-height:86vh;overflow-y:auto}
+#sheet .fld{min-width:0;gap:12px}
+#sheet .fld span{flex:0 0 auto;white-space:nowrap}
+.ov .card{min-width:0}
+.ovg{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.ov h3{letter-spacing:-.01em}
+.panel .row span{font-size:12px}
+.srg i{line-height:1.35}
