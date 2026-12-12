@@ -236,10 +236,10 @@ function renderSide(){
   st.innerHTML="";
   state.tabs.forEach(function(x,n){
    var a=document.createElement("a"); a.className="stabit"+(n===state.i?" on":""); a.href="#";
-   a.innerHTML='<i></i><span></span><u>\u00d7</u>';
+   a.innerHTML='<b class="dot"></b><span></span><u>\u00d7</u>';
    a.querySelector("span").textContent=x.title||x.url||"Nouvel onglet";
    var hh=""; try{ hh=new URL(x.url||"about:blank").hostname }catch(e){}
-   a.querySelector("i").style.background=hh?"hsl("+hue(hh)+",62%,52%)":"#c7c7cc";
+   a.querySelector(".dot").style.background=hh?"hsl("+hue(hh)+",62%,52%)":"#c7c7cc";
    a.onclick=function(e){ e.preventDefault(); state.i=n; show(); };
    a.querySelector("u").onclick=function(e){ e.preventDefault(); e.stopPropagation(); closeTab(n); };
    st.appendChild(a);
