@@ -9,6 +9,7 @@
 - [x] Effacement selectif des donnees
 - [x] Menu contextuel des onglets
 - [x] Fenetre sans bordure avec pastilles macOS
+- [x] Export et import des signets
 - [ ] Mode lecture
 - [x] Gestion des telechargements
 - [x] Suggestions de saisie dans la barre d adresse
