@@ -68,6 +68,29 @@ function renderTabs(){
   t.appendChild(d);
  });
 }
+function overview(){
+ var o=document.getElementById("ov"); if(!o) return;
+ var g=document.getElementById("ovg"); g.innerHTML="";
+ state.tabs.forEach(function(x,n){
+  var c=document.createElement("div"); c.className="card"+(n===state.i?" on":"");
+  var th=document.createElement("div"); th.className="thumb";
+  var hst=""; try{ hst=new URL(x.url||"about:blank").hostname }catch(e){}
+  th.textContent=(hst?(hst.replace(/^www\./,"")[0]||"?"):"W").toUpperCase();
+  var b1=document.createElement("b"); b1.textContent=(x.title||"Page de depart").slice(0,48);
+  var i1=document.createElement("i"); i1.textContent=hst||"page de depart";
+  c.appendChild(th); c.appendChild(b1); c.appendChild(i1);
+  c.onclick=function(){ state.i=n; o.classList.remove("on"); show(); };
+  g.appendChild(c);
+ });
+ var add=document.createElement("div"); add.className="card add";
+ var th2=document.createElement("div"); th2.className="thumb"; th2.textContent="+";
+ var b2=document.createElement("b"); b2.textContent="Nouvel onglet";
+ add.appendChild(th2); add.appendChild(b2);
+ add.onclick=function(){ o.classList.remove("on"); var nb=document.getElementById("newtab"); if(nb) nb.click(); };
+ g.appendChild(add);
+ o.classList.add("on");
+}
+function closeOv(){ var o=document.getElementById("ov"); if(o) o.classList.remove("on"); }
 function closeTabMenu(){ var m=document.getElementById("tabmenu"); if(m) m.remove(); }
 function tabMenu(x,y,n){
  closeTabMenu();
@@ -524,6 +547,9 @@ function settings(){
  d.onclick=function(ev){if(ev.target===d)d.remove()};
 }
 startClock();
+try{var _rl=document.getElementById("rl"); if(_rl) _rl.onclick=function(){ var t=tab(); if(t&&t.url){ var f2=document.getElementById("frame"); f2.src=t.url; } };}catch(e){}
+try{var _ob=document.getElementById("ovBtn"); if(_ob) _ob.onclick=overview; var _ov=document.getElementById("ov"); if(_ov) _ov.onclick=function(e){ if(e.target.id==="ov") closeOv(); };}catch(e){}
+addEventListener("keydown",function(e){ if(e.key==="Escape") closeOv(); if(e.ctrlKey&&e.shiftKey&&(e.key==="O"||e.key==="o")){ e.preventDefault(); overview(); } });
 try{var _f=document.getElementById("frame");if(_f)_f.addEventListener("load",function(){if(_f.classList.contains("frame-on")){progEnd();var _t=tab();if(_t){_t.loading=false;renderTabs();}}});}catch(e){}
 applyZoom();
 applyTheme();
