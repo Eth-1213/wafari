@@ -7,6 +7,7 @@
 - [x] Mode navigation privee
 - [x] Panneau de protections et compteur
 - [x] Effacement selectif des donnees
+- [x] Menu contextuel des onglets
 - [ ] Mode lecture
 - [ ] Gestion des telechargements
 - [x] Suggestions de saisie dans la barre d adresse
