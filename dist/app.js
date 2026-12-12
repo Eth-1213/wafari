@@ -182,8 +182,11 @@ function go(v,push){
  t.embedded=true;
  if(!state.priv){ state.hist=[u].concat(state.hist).slice(0,60); save(); } saveTabs();
  setTimeout(function(){ if(!frameReady(u)) { t.embedded=false; show(); } },2500);
- show();
+ show(); progStart();
 }
+var PROGT=null;
+function progStart(){var p=document.getElementById("prog");if(!p)return;var b=p.querySelector("i");if(!b)return;clearInterval(PROGT);p.classList.add("on");b.style.width="8%";var w=8;PROGT=setInterval(function(){w+=(88-w)*0.12;b.style.width=w+"%";},160);}
+function progEnd(){var p=document.getElementById("prog");if(!p)return;var b=p.querySelector("i");if(!b)return;clearInterval(PROGT);b.style.width="100%";setTimeout(function(){p.classList.remove("on");setTimeout(function(){b.style.width="0"},240)},260);}
 function frameReady(u){ return true }
 function closeTab(n){ var t0=state.tabs[n]; if(t0&&t0.url) CLOSED.push(t0); state.tabs.splice(n,1); saveTabs(); if(!state.tabs.length) state.tabs.push({title:"Nouvel onglet",url:"",hist:[],h:-1}); state.i=Math.max(0,Math.min(state.i,state.tabs.length-1)); show(); }
 function reopenTab(){
@@ -513,5 +516,6 @@ function settings(){
  d.onclick=function(ev){if(ev.target===d)d.remove()};
 }
 startClock();
+try{var _f=document.getElementById("frame");if(_f)_f.addEventListener("load",function(){if(_f.classList.contains("frame-on"))progEnd();});}catch(e){}
 applyZoom();
 applyTheme();
