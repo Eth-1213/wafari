@@ -824,7 +824,9 @@ function settings(){
   '<div class="fld"><span>Signets</span><span class="zctl"><button id="sExport">Exporter</button><button id="sImport">Importer</button></span></div>'+
   '<div class="fld"><span>Protections</span><b id="sShield">0</b></div>'+'<div class="fld"><span>Mots de passe</span><button id="sVault" class="sw">Gerer</button></div>'+
   '<div class="acts"><button id="sClear">Effacer mes donnees</button><button id="sClose" class="pri">Termine</button></div>'+
-  '<p class="note">Wafari - glissez la fenetre par la barre du haut.</p>'+'<p class="note small">Projet independant, non affilie a Apple.</p></div>';
+  '<p class="note">Wafari - glissez la fenetre par la barre du haut.</p>'+'<div class="credits"><b>Cr&eacute;dits</b>'+
+   '<p>Wafari est un projet ind&eacute;pendant, non affili&eacute; &agrave; Apple ni &agrave; Safari.</p>'+
+   '<p>Interface et code : Gabriel. Moteur de rendu : WebView2 (Microsoft).</p></div></div>';
  document.body.appendChild(d);
  var eS=d.querySelector("#sEngine"), tS=d.querySelector("#sTheme"), pB=d.querySelector("#sPriv");
  eS.value=SET.engine; tS.value=SET.theme;
