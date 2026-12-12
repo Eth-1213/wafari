@@ -6,9 +6,9 @@ Navigateur léger pour Windows, avec une interface inspirée de Safari et des pr
 
 - Barre unifiée, onglets, barre latérale, page de départ avec favoris
 - Historique et signets conservés localement
-- Navigation privée (fenêtre dédiée, données effacées à la fermeture)
-- Bouclier de protections : blocage des traqueurs et des publicités, compteur en direct, HTTPS privilégié, paramètres de suivi retirés des adresses
-- Mode lecture, recherche instantanée, raccourcis clavier complets
+- Navigation privée par onglet (session InPrivate, rien n'est enregistré)
+- Bouclier de protections : blocage réseau des traqueurs et des publicités (désactivable par site), compteur en direct, HTTPS par défaut, paramètres de suivi retirés des adresses
+- Mode lecture, recherche dans la page, recherche instantanée, raccourcis clavier (actifs aussi quand la page a le focus)
 - Interface claire ou sombre selon le système
 
 ## Moteur
@@ -36,7 +36,9 @@ L'installeur est produit dans `src-tauri/target/release/bundle/nsis/`.
 
 - `dist/` : interface (HTML, CSS, JavaScript)
 - `src-tauri/` : application Rust, configuration, icônes
-- `src-tauri/src/blocker.js` : filtre anti-publicités injecté avant chaque page
+- `src-tauri/src/blocker.rs` : liste et règles de blocage réseau
+- `src-tauri/src/blocker.js` : masquage des emplacements publicitaires
+- `src-tauri/src/native.rs` : intégration WebView2 (historique, raccourcis, blocage)
 
 ## Licence
 

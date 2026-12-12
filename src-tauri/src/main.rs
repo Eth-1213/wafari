@@ -1,23 +1,76 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod blocker;
+#[cfg(windows)]
+mod native;
+
+use std::sync::Mutex;
 use tauri::{
-    webview::{PageLoadEvent, WebviewBuilder},
-    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder,
+    webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder},
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, State, WebviewUrl,
+    WebviewWindowBuilder,
 };
 
 const BLOCKER: &str = include_str!("blocker.js");
 
 #[derive(Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-struct SiteNavigation {
-    tab_id: String,
-    url: String,
+pub struct SiteState {
+    pub tab_id: String,
+    pub url: String,
+    pub can_back: bool,
+    pub can_forward: bool,
 }
 
 #[derive(Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-struct SiteLoaded {
-    tab_id: String,
+pub struct SiteLoading {
+    pub tab_id: String,
+    pub loading: bool,
+}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SiteText {
+    pub tab_id: String,
+    pub text: String,
+}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SiteBlocked {
+    pub tab_id: String,
+}
+
+#[derive(Clone, serde::Serialize)]
+pub struct SiteShortcut {
+    pub key: String,
+    pub ctrl: bool,
+    pub shift: bool,
+    pub alt: bool,
+}
+
+/// Réglages du bouclier, transmis par l'interface.
+#[derive(Default)]
+pub struct Shield(Mutex<(bool, Vec<String>)>);
+
+impl Shield {
+    /// Vrai si rien ne doit être bloqué sur cette page.
+    pub fn allows(&self, page: &str) -> bool {
+        let Ok(state) = self.0.lock() else {
+            return false;
+        };
+        let host = blocker::host_of(page).unwrap_or_default();
+        let host = host.strip_prefix("www.").unwrap_or(&host);
+        state.0 || state.1.iter().any(|h| h == host)
+    }
+}
+
+#[tauri::command]
+fn set_shield(shield: State<Shield>, enabled: bool, allowed: Vec<String>) {
+    if let Ok(mut state) = shield.0.lock() {
+        *state = (!enabled, allowed);
+    }
 }
 
 fn site_label(tab_id: &str) -> Result<String, String> {
@@ -47,70 +100,118 @@ fn site_bounds(
     ))
 }
 
+// Commande asynchrone : sous Windows, créer un WebView depuis une commande synchrone bloque l'application.
 #[tauri::command]
-fn open_site(
+async fn open_site(
     app: AppHandle,
     window: tauri::Window,
     tab_id: String,
     url: String,
+    private: bool,
     x: f64,
     y: f64,
     width: f64,
     height: f64,
 ) -> Result<(), String> {
     let label = site_label(&tab_id)?;
-    let url = url
-        .parse::<tauri::Url>()
-        .map_err(|_| "adresse de site invalide".to_string())?;
-    if !matches!(url.scheme(), "http" | "https") {
-        return Err("seules les adresses HTTP et HTTPS sont prises en charge".into());
-    }
+    let url = web_url(&url)?;
     let (position, size) = site_bounds(x, y, width, height)?;
 
     if let Some(webview) = app.get_webview(&label) {
-        webview
-            .set_position(position)
-            .and_then(|_| webview.set_size(size))
-            .and_then(|_| webview.show())
-            .and_then(|_| webview.navigate(url))
-            .map_err(|e| e.to_string())?;
-        return Ok(());
+        return webview.navigate(url).map_err(|e| e.to_string());
     }
 
-    let navigation_app = app.clone();
-    let navigation_tab_id = tab_id.clone();
-    let loaded_app = app;
-    let loaded_tab_id = tab_id;
+    let loading_app = app.clone();
+    let loading_id = tab_id.clone();
+    let title_app = app.clone();
+    let title_id = tab_id.clone();
+    let popup_app = app.clone();
+    let popup_id = tab_id.clone();
     let builder = WebviewBuilder::new(label, WebviewUrl::External(url))
         .initialization_script(BLOCKER)
-        .on_navigation(move |url| {
-            let allowed = matches!(url.scheme(), "http" | "https");
-            if allowed {
-                let _ = navigation_app.emit(
-                    "wafari-site-navigation",
-                    SiteNavigation {
-                        tab_id: navigation_tab_id.clone(),
-                        url: url.to_string(),
-                    },
-                );
-            }
-            allowed
-        })
+        .incognito(private)
+        .on_navigation(|url| matches!(url.scheme(), "http" | "https" | "about" | "blob" | "data"))
         .on_page_load(move |_, payload| {
-            if matches!(payload.event(), PageLoadEvent::Finished) {
-                let _ = loaded_app.emit(
-                    "wafari-site-loaded",
-                    SiteLoaded {
-                        tab_id: loaded_tab_id.clone(),
+            let _ = loading_app.emit(
+                "wafari-site-loading",
+                SiteLoading {
+                    tab_id: loading_id.clone(),
+                    loading: matches!(payload.event(), PageLoadEvent::Started),
+                },
+            );
+        })
+        .on_document_title_changed(move |_, title| {
+            let _ = title_app.emit(
+                "wafari-site-title",
+                SiteText {
+                    tab_id: title_id.clone(),
+                    text: title,
+                },
+            );
+        })
+        .on_new_window(move |url, features| {
+            // Une fenêtre dimensionnée (connexion Google, paiement) garde son lien avec la page.
+            if features.size().is_some() {
+                return NewWindowResponse::Allow;
+            }
+            if matches!(url.scheme(), "http" | "https") {
+                let _ = popup_app.emit(
+                    "wafari-new-tab",
+                    SiteText {
+                        tab_id: popup_id.clone(),
+                        text: url.to_string(),
                     },
                 );
             }
+            NewWindowResponse::Deny
         });
 
     let webview = window
         .add_child(builder, position, size)
         .map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    native::attach(app, tab_id, &webview).map_err(|e| e.to_string())?;
     webview.show().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn site_action(app: AppHandle, tab_id: String, action: String) -> Result<(), String> {
+    let Some(webview) = app.get_webview(&site_label(&tab_id)?) else {
+        return Ok(());
+    };
+    let action = match action.as_str() {
+        "back" => "back",
+        "forward" => "forward",
+        "stop" => "stop",
+        "reload" => "reload",
+        _ => return Err("action inconnue".into()),
+    };
+    #[cfg(windows)]
+    let result = native::action(&webview, action);
+    #[cfg(not(windows))]
+    let result = webview.eval(match action {
+        "back" => "history.back()",
+        "forward" => "history.forward()",
+        "stop" => "window.stop()",
+        _ => "location.reload()",
+    });
+    result.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn find_in_page(
+    app: AppHandle,
+    tab_id: String,
+    query: String,
+    backwards: bool,
+) -> Result<(), String> {
+    let Some(webview) = app.get_webview(&site_label(&tab_id)?) else {
+        return Ok(());
+    };
+    let query = serde_json::to_string(&query).map_err(|e| e.to_string())?;
+    webview
+        .eval(&format!("window.find({query},false,{backwards},true)"))
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -153,17 +254,19 @@ fn site_appearance(app: AppHandle, tab_id: String, zoom: f64, dark: bool) -> Res
     let Some(webview) = app.get_webview(&site_label(&tab_id)?) else {
         return Ok(());
     };
-    let zoom = zoom.clamp(0.5, 2.5);
+    webview
+        .set_zoom(zoom.clamp(0.5, 2.5))
+        .map_err(|e| e.to_string())?;
     let filter = if dark {
         "invert(1) hue-rotate(180deg) contrast(.92)"
     } else {
-        "none"
+        ""
     };
-    let script = format!(
-        "document.documentElement.style.zoom='{}';document.documentElement.style.filter='{}';",
-        zoom, filter
-    );
-    webview.eval(&script).map_err(|e| e.to_string())
+    webview
+        .eval(&format!(
+            "document.documentElement.style.filter='{filter}';"
+        ))
+        .map_err(|e| e.to_string())
 }
 
 fn human(size: u64) -> String {
@@ -245,22 +348,37 @@ fn import_bookmarks() -> String {
     std::fs::read_to_string(dir.join("wafari-signets.json")).unwrap_or_default()
 }
 
-#[tauri::command]
-fn read_page(url: String) -> Result<String, String> {
-    if !url.starts_with("http://") && !url.starts_with("https://") {
-        return Err("adresse invalide".into());
+fn web_url(url: &str) -> Result<tauri::Url, String> {
+    let url = url
+        .parse::<tauri::Url>()
+        .map_err(|_| "adresse de site invalide".to_string())?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return Err("seules les adresses HTTP et HTTPS sont prises en charge".into());
     }
-    let ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 Wafari";
-    let resp = ureq::get(&url)
-        .set("User-Agent", ua)
-        .set("Accept", "text/html,application/xhtml+xml")
-        .call()
-        .map_err(|e| e.to_string())?;
-    resp.into_string().map_err(|e| e.to_string())
+    Ok(url)
+}
+
+#[tauri::command]
+async fn read_page(url: String) -> Result<String, String> {
+    let url = web_url(&url)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
+        ureq::get(url.as_str())
+            .timeout(std::time::Duration::from_secs(20))
+            .set("User-Agent", ua)
+            .set("Accept", "text/html,application/xhtml+xml")
+            .call()
+            .map_err(|e| e.to_string())?
+            .into_string()
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 fn main() {
     tauri::Builder::default()
+        .manage(Shield::default())
         .invoke_handler(tauri::generate_handler![
             recents,
             export_bookmarks,
@@ -268,6 +386,9 @@ fn main() {
             read_page,
             open_site,
             set_site_state,
+            set_shield,
+            site_action,
+            find_in_page,
             close_site,
             site_appearance
         ])
@@ -278,7 +399,6 @@ fn main() {
                 .min_inner_size(960.0, 640.0)
                 .center()
                 .decorations(false)
-                .initialization_script(BLOCKER)
                 .build()?;
             Ok(())
         })

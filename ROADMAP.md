@@ -26,7 +26,7 @@
 - [x] Recherche rapide (Ctrl+K) : onglets, signets, historique
 - [x] Gestion des telechargements
 - [x] Suggestions de saisie dans la barre d adresse
-- [ ] Recherche dans la page
+- [x] Recherche dans la page
 - [x] Raccourcis clavier complets
 - [x] Themes clair et sombre automatiques
 - [x] Favoris personnalises (ajout et retrait)

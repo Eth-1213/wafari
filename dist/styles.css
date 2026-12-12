@@ -806,3 +806,14 @@ html[data-theme="dark"] .palbox{background:linear-gradient(180deg,rgba(42,42,48,
 .palit.on,.palit:hover{background:rgba(10,132,255,.10)}
 .palfoot{padding:8px 14px 10px;font-size:11px;color:var(--dim);border-top:1px solid rgba(127,127,127,.14)}
 .ov{background:rgba(16,22,32,.34);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
+
+/* Hors de la zone de page : un WebView natif la recouvre entièrement. */
+body>.prog{flex:0 0 2px;height:2px;opacity:0;transition:opacity .2s}
+body>.prog.on{opacity:1}
+body>.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0a84ff,#34c759);transition:width .16s linear}
+#toast{top:6px;bottom:auto;z-index:200}
+.findbar{display:flex;justify-content:flex-end;gap:6px;padding:5px 12px;border-bottom:1px solid var(--line)}
+.findbar[hidden]{display:none}
+.findbar input{width:240px;border:1px solid var(--line);border-radius:7px;background:var(--chrome2);color:var(--txt);font:inherit;padding:4px 8px}
+.findbar button{width:28px;border:0;border-radius:6px;background:var(--chrome2);color:var(--txt);cursor:pointer}
+#lock.insecure{color:#d93025}
