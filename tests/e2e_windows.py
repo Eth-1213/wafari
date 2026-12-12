@@ -2,7 +2,7 @@
 
 L'application est pilotée au clavier par l'API Windows ; le protocole DevTools de WebView2
 ne sert qu'à observer son état."""
-import ctypes, http.server, os, subprocess, sys, threading, time
+import ctypes, http.server, os, subprocess, sys, threading, time, winreg
 from ctypes import wintypes
 from playwright.sync_api import sync_playwright
 
@@ -49,6 +49,14 @@ def clipboard(text):
 failures = []
 
 
+def enable_devtools(exe_name):
+    """Règle WebView2 officielle, posée sur la machine de test uniquement."""
+    key = r"Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        with winreg.CreateKey(hive, key) as handle:
+            winreg.SetValueEx(handle, exe_name, 0, winreg.REG_SZ, "--remote-debugging-port=9222")
+
+
 def check(name, ok, detail=""):
     print(f"::{'notice' if ok else 'error'}::{'ok' if ok else 'ECHEC'} {name} {detail}", flush=True)
     if not ok:
@@ -58,8 +66,8 @@ def check(name, ok, detail=""):
 def main(exe):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), Site)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    env = dict(os.environ, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222")
-    app = subprocess.Popen([exe], env=env)
+    enable_devtools(os.path.basename(exe))
+    app = subprocess.Popen([exe])
     try:
         with sync_playwright() as p:
             for _ in range(60):
@@ -69,7 +77,7 @@ def main(exe):
                 except Exception:
                     time.sleep(1)
             else:
-                raise RuntimeError("DevTools injoignable")
+                raise RuntimeError(f"DevTools injoignable (application arrêtée : {app.poll()})")
             pages = lambda: [pg for c in browser.contexts for pg in c.pages]
             time.sleep(5)
             ui = next(pg for pg in pages() if "tauri" in pg.url)
