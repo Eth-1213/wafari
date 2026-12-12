@@ -63,6 +63,7 @@
 - [x] Tuiles de depart : libelles contenus, aucun debordement
 - [x] Pastille d onglet de la barre laterale a la bonne taille
 - [x] Ligne d onglet de la barre laterale reconstruite sans rognage
+- [x] Panneau Protections opaque, plus de transparence genante
 - [x] Filtre anti-pubs natif et listes locales
 - [x] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
