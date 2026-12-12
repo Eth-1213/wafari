@@ -62,8 +62,32 @@ function renderTabs(){
   if(x.url&&hst){ paintIcon(b0,hst,(hst.replace(/^www\./,"")[0]||"?").toUpperCase()); }
   else { b0.style.background="transparent"; }
   d.onclick=function(e){ if(e.target.tagName==="U"){closeTab(n)} else {state.i=n;show()} };
+  d.oncontextmenu=function(e){ e.preventDefault(); tabMenu(e.clientX,e.clientY,n); };
   t.appendChild(d);
  });
+}
+function closeTabMenu(){ var m=document.getElementById("tabmenu"); if(m) m.remove(); }
+function tabMenu(x,y,n){
+ closeTabMenu();
+ var t=state.tabs[n]; if(!t) return;
+ var m=document.createElement("div"); m.id="tabmenu";
+ var items=[
+  ["Dupliquer l'onglet",function(){ var c={title:t.title,url:t.url,hist:(t.hist||[]).slice(),h:t.h,embedded:t.embedded}; state.tabs.splice(n+1,0,c); state.i=n+1; show(); }],
+  ["Recharger",function(){ state.i=n; show(); reload(); }],
+  ["Fermer l'onglet",function(){ closeTab(n); }],
+  ["Fermer les autres",function(){ state.tabs=[state.tabs[n]]; state.i=0; show(); }],
+  ["Fermer ceux à droite",function(){ state.tabs=state.tabs.slice(0,n+1); state.i=Math.min(state.i,n); show(); }]
+ ];
+ items.forEach(function(it){
+  var b=document.createElement("button"); b.textContent=it[0];
+  b.onclick=function(){ closeTabMenu(); it[1](); };
+  m.appendChild(b);
+ });
+ document.body.appendChild(m);
+ var w=m.offsetWidth, h=m.offsetHeight;
+ m.style.left=Math.min(x,window.innerWidth-w-8)+"px";
+ m.style.top=Math.min(y,window.innerHeight-h-8)+"px";
+ setTimeout(function(){ document.addEventListener("mousedown",closeTabMenu,{once:true}); },0);
 }
 function renderSide(){
  var m=document.getElementById("bms"); if(m){ m.innerHTML=""; if(!state.bm.length){ var e=document.createElement("div"); e.className="empty"; e.textContent="Aucun signet"; m.appendChild(e); } }
@@ -272,6 +296,7 @@ document.addEventListener("keydown",function(e){
  if(m&&e.key==="Tab"){e.preventDefault();cycleTab(e.shiftKey?-1:1);return;}
  if(m&&/^[1-9]$/.test(e.key)){e.preventDefault();var n=parseInt(e.key,10)-1;if(n<state.tabs.length){state.i=n;show()}return;}
  if(m&&e.shiftKey&&(k==="delete"||k==="backspace")){e.preventDefault();clearDialog();return;}
+ if(e.key==="Escape"){closeTabMenu();}
  if(e.altKey&&e.key==="ArrowLeft"){e.preventDefault();var t1=tab();if(t1.h>0){t1.h--;t1.url=t1.hist[t1.h];show();go(t1.url)}return;}
  if(e.altKey&&e.key==="ArrowRight"){e.preventDefault();var t2=tab();if(t2.h<t2.hist.length-1){t2.h++;t2.url=t2.hist[t2.h];show();go(t2.url)}return;}
 });
