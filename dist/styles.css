@@ -140,3 +140,7 @@ body.priv .chip{background:#8e44ff;color:#fff;border-color:#8e44ff}
 #sugg .sg small{color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sugg .sg.on{background:var(--acc)}
 #sugg .sg.on b,#sugg .sg.on small{color:#fff}
+#sheet .chk{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px;cursor:pointer}
+#sheet .chk input{accent-color:var(--acc);width:15px;height:15px}
+#sheet .chk span{flex:1;color:var(--txt)}
+#sheet .chk b{color:var(--dim);font-weight:500;font-size:11.5px}
