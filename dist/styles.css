@@ -246,3 +246,50 @@ button.i:active{transform:scale(.92)}
 
 .tab b.spin{background:transparent!important;border:1.6px solid var(--dim);border-top-color:var(--acc);animation:wspin .7s linear infinite}
 @keyframes wspin{to{transform:rotate(360deg)}}
+
+.ov{position:fixed;inset:0;z-index:70;background:var(--chrome);backdrop-filter:blur(26px);display:none;padding:34px 28px;overflow:auto}
+.ov.on{display:block}
+.ov h3{font-size:15px;margin:0 0 16px 2px}
+.ovg{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:14px}
+.ov .card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:9px;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+.ov .card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.16)}
+.ov .card.on{outline:2px solid var(--acc)}
+.ov .card .thumb{height:92px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:26px;color:#fff;background:linear-gradient(160deg,#63b3ff,#0a84ff)}
+.ov .card b{display:block;font-size:11.5px;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov .card i{display:block;font-style:normal;font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov .card.add .thumb{background:var(--chrome2);color:var(--dim);font-size:22px}
+
+/* ---- Habillage Safari ---- */
+.bar{position:relative;height:42px;padding:0 10px 0 84px;gap:6px;background:var(--chrome);border-bottom:0}
+.lights{position:absolute;left:14px;top:15px;gap:8px;padding:0;margin:0}
+.lights i{width:12px;height:12px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14)}
+.toolbar{height:44px;padding:0 10px;background:var(--chrome);border-bottom:1px solid var(--line);gap:6px}
+.tabs{height:100%;align-items:center;gap:3px;padding:0}
+.tab{height:27px;min-width:0;max-width:200px;padding:0 9px;border-radius:7px;font-size:12px;color:var(--txt);opacity:.72;background:transparent;gap:6px}
+.tab:hover{background:rgba(120,120,128,.16);opacity:1}
+.tab.on{background:var(--bg);opacity:1;box-shadow:0 0 0 .5px rgba(0,0,0,.07),0 1px 3px rgba(0,0,0,.14)}
+.tab b{width:14px;height:14px;border-radius:3px;font-size:8px}
+.tab u{font-style:normal;text-decoration:none;opacity:.35;width:15px;text-align:center;border-radius:4px}
+.tab u:hover{background:rgba(120,120,128,.3);opacity:.85}
+.addr{max-width:600px;margin:0 auto;height:28px;border-radius:8px;background:var(--chrome2);border:0;padding:0 8px;gap:6px}
+.addr:focus-within{background:var(--bg);box-shadow:0 0 0 3.5px rgba(10,132,255,.28)}
+.addr input{text-align:left;font-size:12.5px}
+.i{width:27px;height:26px;font-size:14px;opacity:.62;border-radius:6px}
+.i:hover{background:rgba(120,120,128,.16);opacity:1}
+.i:disabled{opacity:.26}
+.radr{width:20px;height:20px;font-size:12px;opacity:.5}
+#shield{opacity:.72;font-size:11px}
+.start{padding:34px 24px 24px}
+.hero{margin:0 auto 22px;max-width:640px;text-align:center}
+.hero h1{font-size:20px;font-weight:600;letter-spacing:-.2px}
+.hero p{font-size:12px;color:var(--dim);margin-bottom:14px}
+.hero input{height:32px;width:100%;border-radius:9px;background:var(--card);border:1px solid var(--line);padding:0 12px;font:inherit;color:var(--txt);outline:none}
+.hero input:focus{box-shadow:0 0 0 3.5px rgba(10,132,255,.22);border-color:transparent}
+.grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px 6px;max-width:700px}
+.tile{background:none;border:0;border-radius:10px;padding:8px 4px;backdrop-filter:none}
+.tile:hover{transform:none;background:rgba(120,120,128,.12)}
+.tile small{font-size:10px;color:var(--dim)}
+@media (prefers-color-scheme:dark){
+ .tab:hover,.i:hover,.tile:hover{background:rgba(255,255,255,.1)}
+ .tab.on{background:#3f3f43;box-shadow:0 0 0 .5px rgba(255,255,255,.08)}
+}
