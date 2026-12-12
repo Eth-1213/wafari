@@ -214,6 +214,20 @@ function renderFreq(){
  });
 }
 function renderSide(){
+ var st=document.getElementById("stab");
+ if(st){
+  st.innerHTML="";
+  state.tabs.forEach(function(x,n){
+   var a=document.createElement("a"); a.className="stabit"+(n===state.i?" on":""); a.href="#";
+   a.innerHTML='<i></i><span></span><u>\u00d7</u>';
+   a.querySelector("span").textContent=x.title||x.url||"Nouvel onglet";
+   var hh=""; try{ hh=new URL(x.url||"about:blank").hostname }catch(e){}
+   a.querySelector("i").style.background=hh?"hsl("+hue(hh)+",62%,52%)":"#c7c7cc";
+   a.onclick=function(e){ e.preventDefault(); state.i=n; show(); };
+   a.querySelector("u").onclick=function(e){ e.preventDefault(); e.stopPropagation(); closeTab(n); };
+   st.appendChild(a);
+  });
+ }
  var m=document.getElementById("bms"); if(m){ m.innerHTML=""; if(!state.bm.length){ var e=document.createElement("div"); e.className="empty"; e.textContent="Aucun signet"; m.appendChild(e); } }
  (state.bm||[]).filter(function(x){return sideMatch(x.t)}).slice(0,12).forEach(function(x){var a=document.createElement("a");a.className="bm";a.href="#";a.textContent=x.t;a.title=x.u;a.onclick=function(e){e.preventDefault();go(x.u)};m.appendChild(a)});
  var f=document.getElementById("favs"); f.innerHTML="";
