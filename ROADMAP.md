@@ -8,6 +8,7 @@
 - [x] Panneau de protections et compteur
 - [ ] Mode lecture
 - [ ] Gestion des telechargements
+- [x] Suggestions de saisie dans la barre d adresse
 - [ ] Recherche dans la page
 - [x] Raccourcis clavier complets
 - [x] Themes clair et sombre automatiques
