@@ -130,3 +130,5 @@ body.priv .chip{background:#8e44ff;color:#fff;border-color:#8e44ff}
 .side a.addfav{color:var(--acc)}
 #sheet .fld input{flex:1;font:inherit;padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:var(--chrome2);color:var(--txt);outline:none;min-width:0}
 #sheet .fld input:focus{border-color:var(--acc)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,14px);background:rgba(28,28,30,.92);color:#fff;font-size:12px;padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60;backdrop-filter:blur(12px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
