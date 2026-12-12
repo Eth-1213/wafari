@@ -14,7 +14,8 @@
 - [x] Raccourcis clavier complets
 - [x] Themes clair et sombre automatiques
 - [x] Favoris personnalises (ajout et retrait)
-- [ ] Icones de sites et apercus
+- [x] Icones de sites (favicons)
+- [ ] Apercus de pages
 - [ ] Mots de passe et remplissage
 - [x] Filtre anti-pubs natif et listes locales
 - [x] Nettoyage des parametres de suivi
