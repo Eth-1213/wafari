@@ -94,7 +94,11 @@ function overview(){
   var c=document.createElement("div"); c.className="card"+(n===state.i?" on":"");
   var th=document.createElement("div"); th.className="thumb";
   var hst=""; try{ hst=new URL(x.url||"about:blank").hostname }catch(e){}
-  th.textContent=(hst?(hst.replace(/^www\./,"")[0]||"?"):"W").toUpperCase();
+  var hh=hue(hst||"wafari");
+  th.style.background="linear-gradient(150deg, hsl("+hh+",66%,72%), hsl("+((hh+38)%360)+",62%,54%))";
+  th.innerHTML='<span class="tt"></span><span class="x">\u00d7</span>';
+  th.querySelector(".tt").textContent=(hst?(hst.replace(/^www\./,"")[0]||"?"):"W").toUpperCase();
+  th.querySelector(".x").onclick=function(ev){ ev.stopPropagation(); closeTab(n); overview(); };
   var b1=document.createElement("b"); b1.textContent=(x.title||"Page de depart").slice(0,48);
   var i1=document.createElement("i"); i1.textContent=hst||"page de depart";
   c.appendChild(th); c.appendChild(b1); c.appendChild(i1);
