@@ -122,3 +122,11 @@ body.priv .chip{background:#8e44ff;color:#fff;border-color:#8e44ff}
 #sheet .hrow button{background:none;border:0;color:var(--dim);cursor:pointer;font-size:13px;width:22px;height:22px;border-radius:5px}
 #sheet .hrow button:hover{background:var(--chrome2);color:var(--txt)}
 #sheet .hempty{color:var(--dim);font-size:12px;padding:14px 2px;text-align:center}
+.tile{position:relative}
+.tile .del{position:absolute;top:5px;right:6px;font-size:12px;color:var(--dim);opacity:0;font-weight:400}
+.tile:hover .del{opacity:1}
+.tile.add i{background:var(--chrome2);color:var(--dim);box-shadow:none;font-weight:400;font-size:22px}
+.tile.add:hover i{color:var(--acc)}
+.side a.addfav{color:var(--acc)}
+#sheet .fld input{flex:1;font:inherit;padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:var(--chrome2);color:var(--txt);outline:none;min-width:0}
+#sheet .fld input:focus{border-color:var(--acc)}
