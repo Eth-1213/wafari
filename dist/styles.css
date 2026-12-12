@@ -702,3 +702,16 @@ body:has(#frame.frame-on) #start{display:none!important}
 .panel .row b{font-weight:600}
 .panel .srhead{padding-bottom:10px;margin-bottom:6px;border-bottom:1px solid rgba(127,127,127,.18)}
 .panel .srep{padding:9px 0;border-bottom:1px solid rgba(127,127,127,.14)}
+
+/* ---- 1.0.64 : vue d ensemble, menus et notifications ---- */
+#ov{background:rgba(20,26,38,.42);-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%)}
+#ovg a,#ovg .ovc{border-radius:16px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.72));
+  border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 34px rgba(10,20,40,.28);
+  transition:transform .22s var(--spring),box-shadow .22s ease}
+#ovg a:hover,#ovg .ovc:hover{transform:translateY(-3px) scale(1.01);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 20px 44px rgba(10,20,40,.34)}
+#ovg a span,#ovg .ovc span{font-size:11.5px;font-weight:600}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(12px);padding:9px 16px;border-radius:13px;
+  background:rgba(28,32,42,.86);color:#fff;font-size:12.5px;opacity:0;pointer-events:none;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 12px 30px rgba(0,0,0,.3);transition:opacity .2s,transform .24s var(--spring);z-index:80}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.palbox,#sheet .pal{box-shadow:0 24px 60px rgba(10,20,40,.30)}
