@@ -15,7 +15,7 @@
 - [ ] Icones de sites et apercus
 - [ ] Mots de passe et remplissage
 - [x] Filtre anti-pubs natif et listes locales
-- [ ] Nettoyage des parametres de suivi
+- [x] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
 - [x] Ecran de reglages complet
 - [x] Onglets restaures au demarrage
