@@ -649,3 +649,12 @@ body:has(#frame.frame-on) #start{display:none!important}
 .toolbar .addr input{text-align:left}
 .toolbar .addr input:placeholder-shown{text-align:center}
 .toolbar{gap:4px}
+
+/* ---- 1.0.61 : boutons des reglages sans chevauchement ---- */
+#sheet .zctl{gap:8px}
+#sheet .zctl button{width:auto;min-width:0;padding:5px 11px;height:28px;line-height:1;white-space:nowrap}
+#sheet #zOut,#sheet #zIn{width:26px;padding:0;text-align:center}
+#sheet .fld>span:first-child{max-width:56%}
+#sheet .acts button{white-space:nowrap;font-size:12.5px;padding:8px 10px}
+#sheet select{max-width:180px}
+#sheet .sheet{width:480px}
