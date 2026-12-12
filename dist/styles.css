@@ -146,3 +146,7 @@ body.priv .chip{background:#8e44ff;color:#fff;border-color:#8e44ff}
 #sheet .chk b{color:var(--dim);font-weight:500;font-size:11.5px}
 .tab b img,.tile i img{width:100%;height:100%;object-fit:contain;border-radius:3px;display:block}
 .tile i img{width:26px;height:26px;margin:9px auto}
+
+#tabmenu{position:fixed;z-index:70;min-width:186px;background:var(--card);backdrop-filter:blur(24px);border:1px solid var(--line);border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.24);padding:4px}
+#tabmenu button{display:block;width:100%;text-align:left;font:inherit;font-size:12.5px;color:var(--txt);background:none;border:0;border-radius:6px;padding:6px 10px;cursor:pointer}
+#tabmenu button:hover{background:var(--acc);color:#fff}
