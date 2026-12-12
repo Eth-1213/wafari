@@ -116,7 +116,7 @@ function panel(){
  var items=[["Blocage des traqueurs","actif"],["HTTPS forcé","actif"],["Paramètres de suivi retirés",state.clean+(LASTCLEAN?" ("+LASTCLEAN.host+")":"")],["Cookies tiers","bloqués"],["Empreinte numérique","brouillée"],["Filtre natif anti-pubs","actif"],["Navigation privée",state.priv?"activée":"désactivée"]];
  items[2][1] = state.clean;
  document.getElementById("plist").innerHTML=items.map(function(x){return '<div class="row"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join("") + '<button id="wipe" style="margin-top:12px;width:100%;background:var(--chrome2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px;cursor:pointer;font:inherit">Effacer mes données</button>';
- var wb=document.getElementById("wipe"); if(wb) wb.onclick=clearData;
+ var wb=document.getElementById("wipe"); if(wb) wb.onclick=clearDialog;
 }
 function show(){
  var t=tab();
@@ -260,7 +260,7 @@ document.addEventListener("keydown",function(e){
  if(m&&k==="n"&&e.shiftKey){e.preventDefault();setPriv(true);newTab();return;}
  if(m&&e.key==="Tab"){e.preventDefault();cycleTab(e.shiftKey?-1:1);return;}
  if(m&&/^[1-9]$/.test(e.key)){e.preventDefault();var n=parseInt(e.key,10)-1;if(n<state.tabs.length){state.i=n;show()}return;}
- if(m&&e.shiftKey&&(k==="delete"||k==="backspace")){e.preventDefault();clearData();return;}
+ if(m&&e.shiftKey&&(k==="delete"||k==="backspace")){e.preventDefault();clearDialog();return;}
  if(e.altKey&&e.key==="ArrowLeft"){e.preventDefault();var t1=tab();if(t1.h>0){t1.h--;t1.url=t1.hist[t1.h];show();go(t1.url)}return;}
  if(e.altKey&&e.key==="ArrowRight"){e.preventDefault();var t2=tab();if(t2.h<t2.hist.length-1){t2.h++;t2.url=t2.hist[t2.h];show();go(t2.url)}return;}
 });
@@ -275,6 +275,32 @@ renderTiles();
  show();
 })();
 setInterval(updateShield, 1200);
+
+function clearDialog(){
+ var old=document.getElementById("sheet"); if(old) old.remove();
+ var d=document.createElement("div"); d.id="sheet";
+ d.innerHTML='<div class="sheet"><h3>Effacer mes données</h3>'+
+  '<label class="chk"><input type="checkbox" id="cH" checked><span>Historique</span><b>'+state.hist.length+'</b></label>'+
+  '<label class="chk"><input type="checkbox" id="cB"><span>Signets</span><b>'+(state.bm||[]).length+'</b></label>'+
+  '<label class="chk"><input type="checkbox" id="cF"><span>Favoris ajoutés</span><b>'+(CUSTOM||[]).length+'</b></label>'+
+  '<label class="chk"><input type="checkbox" id="cT"><span>Onglets enregistrés</span><b>—</b></label>'+
+  '<label class="chk"><input type="checkbox" id="cS"><span>Réglages (moteur, thème, zoom)</span><b>—</b></label>'+
+  '<div class="acts"><button id="dCancel">Annuler</button><button id="dOk" class="pri">Effacer</button></div></div>';
+ document.body.appendChild(d);
+ d.querySelector("#dCancel").onclick=function(){d.remove()};
+ d.onclick=function(ev){if(ev.target===d)d.remove()};
+ d.querySelector("#dOk").onclick=function(){
+  var picked=[];
+  if(d.querySelector("#cH").checked){ state.hist=[]; try{LS.removeItem("nav.hist")}catch(e){} picked.push("historique"); }
+  if(d.querySelector("#cB").checked){ state.bm=[]; try{LS.removeItem("nav.bm")}catch(e){} picked.push("signets"); }
+  if(d.querySelector("#cF").checked){ CUSTOM=[]; saveFavs(); picked.push("favoris"); }
+  if(d.querySelector("#cT").checked){ try{LS.removeItem("nav.tabs")}catch(e){} picked.push("onglets"); }
+  if(d.querySelector("#cS").checked){ try{LS.removeItem("nav.set")}catch(e){} SET.engine="ddg"; SET.theme="auto"; SET.restore=true; ZOOM=1; applyZoom(); applyTheme(); picked.push("réglages"); }
+  state.blocked=0; try{ window.__wafari && (window.__wafari.blocked=0); }catch(e){}
+  d.remove(); renderSide(); renderTiles(); updateShield(); updateStar();
+  toast(picked.length?"Effacé : "+picked.join(", "):"Rien de sélectionné");
+ };
+}
 
 function addFav(){
  var old=document.getElementById("sheet"); if(old) old.remove();
@@ -377,7 +403,7 @@ function settings(){
  eS.onchange=function(){SET.engine=eS.value;saveSet()};
  tS.onchange=function(){SET.theme=tS.value;saveSet();applyTheme()};
  pB.onclick=function(){setPriv(!state.priv);paintPriv();};
- d.querySelector("#sClear").onclick=function(){clearData();d.remove();};
+ d.querySelector("#sClear").onclick=function(){d.remove();clearDialog()};
  d.querySelector("#sClose").onclick=function(){d.remove()};
  d.onclick=function(ev){if(ev.target===d)d.remove()};
 }
