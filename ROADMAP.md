@@ -18,6 +18,9 @@
 - [x] Indicateur de chargement dans les onglets
 - [x] Liste de lecture (ajout, retrait, barre laterale)
 - [x] Vue d ensemble des onglets (grille, Ctrl+Maj+O)
+- [x] Habillage Safari : barre unifiee, onglets compacts, capsule d adresse
+- [x] Page de depart avec Favoris et Frequemment visites
+- [x] Icones vectorielles fines et effets de verre
 - [ ] Mode lecture
 - [x] Gestion des telechargements
 - [x] Suggestions de saisie dans la barre d adresse
