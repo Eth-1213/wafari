@@ -5,22 +5,22 @@ var TRACK=["doubleclick.net","google-analytics.com","googletagmanager.com","face
 var SET=(function(){var d={engine:"ddg",theme:"auto",wall:"light"};try{var s=JSON.parse(LS.getItem("nav.set")||"{}");for(var k in s)d[k]=s[k]}catch(e){}return d})();
 function applyTheme(){document.documentElement.setAttribute("data-theme",SET.theme||"auto")}
 var ICONS={
- back:'<path d="M15 18l-6-6 6-6"/>',
- fwd:'<path d="M9 18l6-6-6-6"/>',
- side:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
- star:'<path d="M12 3l2.9 6.1 6.7.9-4.9 4.7 1.2 6.6L12 18.1 6.1 21.3l1.2-6.6L2.4 10l6.7-.9z"/>',
- reader:'<path d="M4 6h16M4 12h11M4 18h14"/>',
- dl:'<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>',
- more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
- share:'<rect x="4" y="9" width="16" height="12" rx="2"/><path d="M12 3v9"/><path d="M8 6l4-4 4 4"/>',
- tabs:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/>',
- plus:'<path d="M12 5v14M5 12h14"/>',
- reload:'<path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 4v5h-5"/>',
- lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
- shield:'<path d="M12 3l7 3v6c0 4.4-2.9 7.4-7 9-4.1-1.6-7-4.6-7-9z"/>',
- close:'<path d="M6 6l12 12M18 6L6 18"/>',
- search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.7-3.7"/>',
- key:'<circle cx="8" cy="15" r="3.6"/><path d="M10.6 12.4L19 4M16 4l3 3M13.5 6.5l2.5 2.5"/>'
+ back:'<path d="M14.5 5.5 8 12l6.5 6.5"/>',
+ fwd:'<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
+ side:'<rect x="3.2" y="4.4" width="17.6" height="15.2" rx="4"/><path d="M9.4 4.9v14.2"/>',
+ star:'<path d="m12 4.3 2.35 4.9 5.4.72-3.95 3.78.98 5.35L12 16.5l-4.78 2.55.98-5.35L4.25 9.92l5.4-.72z"/>',
+ reader:'<path d="M4.5 7h15M4.5 12h10.5M4.5 17h13"/>',
+ dl:'<path d="M12 4.5v9.2"/><path d="m7.9 10.1 4.1 4 4.1-4"/><path d="M4.8 19.5h14.4"/>',
+ more:'<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>',
+ share:'<path d="M12 15.4V4.6"/><path d="m8 8.4 4-3.8 4 3.8"/><path d="M6.4 12.2H5.2A1.2 1.2 0 0 0 4 13.4v5.4a1.2 1.2 0 0 0 1.2 1.2h13.6a1.2 1.2 0 0 0 1.2-1.2v-5.4a1.2 1.2 0 0 0-1.2-1.2h-1.2"/>',
+ tabs:'<rect x="8.4" y="8.4" width="12" height="11.6" rx="3"/><path d="M15.6 8.4V6.4A2.4 2.4 0 0 0 13.2 4H6.4A2.4 2.4 0 0 0 4 6.4v6.8a2.4 2.4 0 0 0 2.4 2.4h2"/>',
+ plus:'<path d="M12 5.6v12.8M5.6 12h12.8"/>',
+ reload:'<path d="M19.6 12a7.6 7.6 0 1 1-2.24-5.37"/><path d="M19.9 4.6v4.3h-4.3"/>',
+ lock:'<rect x="5.4" y="10.8" width="13.2" height="9" rx="2.6"/><path d="M8.4 10.8V8.1a3.6 3.6 0 0 1 7.2 0v2.7"/>',
+ shield:'<path d="M12 3.6 18.6 6v5.7c0 4.2-2.8 7.1-6.6 8.7-3.8-1.6-6.6-4.5-6.6-8.7V6z"/><path d="m9.2 11.8 2 2 3.6-3.8"/>',
+ close:'<path d="M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4"/>',
+ search:'<circle cx="10.8" cy="10.8" r="6.4"/><path d="m15.6 15.6 4 4"/>',
+ key:'<circle cx="8.6" cy="15.4" r="3.4"/><path d="m11 13 7.4-7.4"/><path d="m15.6 4.8 3.2 3.2"/><path d="m13.2 7.2 2.6 2.6"/>'
 };
 function ico(n){ return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[n]||"")+'</svg>' }
 var CLOSED=[];
