@@ -415,7 +415,7 @@ function show(){
  f.classList.remove("frame-on"); s.hidden=true; b.hidden=true;
  if(!t.url){ s.hidden=false; return; }
  if(t.embedded){ f.src=t.url; f.classList.add("frame-on"); }
- else { b.hidden=false; }
+ else { b.hidden=false; var hh=""; try{ hh=new URL(t.url).hostname.replace(/^www\./,"") }catch(e){} var eH=document.getElementById("errhost"); if(eH) eH.textContent=hh||t.url; var eP=document.getElementById("errp"); if(eP) eP.textContent="Wafari n'a pas pu afficher "+((hh||"cette page"))+" dans cette fenêtre. Le site bloque peut-être l'affichage intégré."; }
  document.getElementById("lock").textContent=t.url.indexOf("https")===0?"🔒":"⚠️";
  updateShield(); updateStar();
 }
@@ -631,6 +631,7 @@ function winCtl(a){ try{ var W=window.__TAURI__&&window.__TAURI__.window; if(!W)
  show();
 })();
 setInterval(updateShield, 1200);
+(function(){ var r=document.getElementById("errRetry"); if(r) r.onclick=function(){ var t=tab(); t.embedded=true; show(); var f=document.getElementById("frame"); if(f&&t.url){ f.src="about:blank"; setTimeout(function(){ f.src=t.url; },30); } }; })();
 
 function dlWhen(ms){ if(!ms) return ""; var t=Number(ms); if(!t) return ""; var d=new Date(t); try{ return d.toLocaleDateString()+" "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
 function downloads(){
