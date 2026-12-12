@@ -50,6 +50,7 @@
 - [x] Credits dans les reglages, mention Apple uniquement la
 - [x] Design : icones redessinees et couche verre liquide
 - [x] Barre d outils convertie en icones vectorielles
+- [x] Ecran d erreur et tuiles : etats forces
 - [x] Filtre anti-pubs natif et listes locales
 - [x] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
