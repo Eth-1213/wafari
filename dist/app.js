@@ -348,6 +348,28 @@ function downloads(){
  }).catch(function(){ list.innerHTML='<div class="hempty">Liste locale indisponible</div>'; });
 }
 
+function bkExport(){
+ try{
+  var payload=JSON.stringify({bm:state.bm,favs:CUSTOM},null,1);
+  var c=window.__TAURI__&&window.__TAURI__.core;
+  if(!c||!c.invoke){ toast("Export indisponible"); return; }
+  c.invoke("export_bookmarks",{json:payload}).then(function(p){ toast(p?"Exporte vers "+p:"Echec de l'export"); }).catch(function(){ toast("Echec de l'export"); });
+ }catch(e){ toast("Echec de l'export"); }
+}
+function bkImport(){
+ try{
+  var c=window.__TAURI__&&window.__TAURI__.core;
+  if(!c||!c.invoke){ toast("Import indisponible"); return; }
+  c.invoke("import_bookmarks").then(function(txt){
+   if(!txt){ toast("Aucun fichier wafari-signets.json"); return; }
+   var d=JSON.parse(txt);
+   if(d&&d.bm){ state.bm=d.bm; save(); }
+   if(d&&d.favs){ CUSTOM=d.favs; saveFavs(); }
+   renderSide(); renderTiles(); toast("Signets importes");
+  }).catch(function(){ toast("Fichier illisible"); });
+ }catch(e){ toast("Fichier illisible"); }
+}
+
 function clearDialog(){
  var old=document.getElementById("sheet"); if(old) old.remove();
  var d=document.createElement("div"); d.id="sheet";
@@ -455,6 +477,7 @@ function settings(){
   '<div class="fld"><span>Restaurer les onglets</span><button id="sRestore" class="sw"></button></div>'+
   '<div class="fld"><span>Zoom de la page</span><span class="zctl"><button id="zOut">-</button><b id="zVal">100%</b><button id="zIn">+</button></span></div>'+
   '<div class="fld"><span>Raccourcis claviers</span><button id="sKeys" class="sw">Voir</button></div>'+
+  '<div class="fld"><span>Signets</span><span class="zctl"><button id="sExport">Exporter</button><button id="sImport">Importer</button></span></div>'+
   '<div class="fld"><span>Protections</span><b id="sShield">0</b></div>'+
   '<div class="acts"><button id="sClear">Effacer mes donnees</button><button id="sClose" class="pri">Termine</button></div>'+
   '<p class="note">Wafari - glissez la fenetre par la barre du haut.</p></div>';
@@ -464,6 +487,9 @@ function settings(){
  function paintPriv(){pB.textContent=state.priv?"Activee":"Desactivee";pB.className="sw"+(state.priv?" on":"")}
  paintPriv();
  d.querySelector("#sShield").textContent=(state.blocked+liveBlocked())+" bloques";
+ var xE=d.querySelector("#sExport"), xI=d.querySelector("#sImport");
+ if(xE) xE.onclick=bkExport;
+ if(xI) xI.onclick=bkImport;
  var rB=d.querySelector("#sRestore"), zV=d.querySelector("#zVal");
  function paintRestore(){rB.textContent=(SET.restore!==false)?"Activee":"Desactivee";rB.className="sw"+((SET.restore!==false)?" on":"")}
  function paintZoom(){zV.textContent=Math.round(ZOOM*100)+"%"}
