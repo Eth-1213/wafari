@@ -390,6 +390,7 @@ function show(){
  document.getElementById("fwd").disabled=t.h>=t.hist.length-1;
  document.body.classList.toggle("priv",state.priv);
  applySiteZoom();
+ try{ applySiteDark(); }catch(e){}
  var pv=document.getElementById("priv"); if(pv) pv.hidden=!state.priv;
  var s=document.getElementById("start"), f=document.getElementById("frame"), b=document.getElementById("blocked");
  f.classList.remove("frame-on"); s.hidden=true; b.hidden=true;
@@ -437,6 +438,11 @@ function saveSiteZoom(){try{LS.setItem("nav.zoom",JSON.stringify(SITEZOOM))}catc
 function curHost(){ var t=tab(); try{ return new URL(t.url).hostname.replace(/^www\./,"") }catch(e){ return "" } }
 function applySiteZoom(){ var h=curHost(); ZOOM=(h&&SITEZOOM[h])?SITEZOOM[h]:1; applyZoom(); }
 function siteZoom(z){ var h=curHost(); ZOOM=Math.min(2.5,Math.max(0.5,Math.round(z*10)/10)); if(h){ SITEZOOM[h]=ZOOM; saveSiteZoom(); } applyZoom(); }
+var DARK=(function(){try{return JSON.parse(LS.getItem("nav.dark")||"{}")}catch(e){return {}}})();
+function saveDark(){ try{ LS.setItem("nav.dark",JSON.stringify(DARK)) }catch(e){} }
+function darkOn(){ var h=curHost(); return !!(h&&DARK[h]) }
+function applySiteDark(){ var f=document.getElementById("frame"); if(!f) return; var on=darkOn(); f.style.filter=on?"invert(1) hue-rotate(180deg) contrast(.92)":"none" }
+function toggleDark(){ var h=curHost(); if(!h){ toast("Aucun site affiche"); return } if(DARK[h]) delete DARK[h]; else DARK[h]=1; saveDark(); applySiteDark(); toast(DARK[h]?"Mode nuit actif pour "+h:"Mode nuit desactive pour "+h) }
 function pageMenu(){
  var old=document.getElementById("pmenu"); if(old){ old.remove(); return; }
  var b=document.getElementById("pag"); if(!b) return;
@@ -444,7 +450,7 @@ function pageMenu(){
  d.innerHTML='<div class="zrow"><button id="zm">\u2212</button><b id="zv">'+Math.round(ZOOM*100)+'%</b><button id="zp">+</button></div>'+
   '<button class="mi" id="mr">Recharger la page</button>'+
   '<button class="mi" id="mc">Copier l\'adresse</button>'+
-  '<button class="mi" id="mw">Ouvrir dans une fenêtre</button>'+'<button class="mi" id="mpw"></button>';
+  '<button class="mi" id="mw">Ouvrir dans une fenêtre</button>'+'<button class="mi" id="mpw"></button>'+'<button class="mi" id="mdk"></button>';
  document.body.appendChild(d);
  var r=b.getBoundingClientRect();
  d.style.left=Math.round(Math.min(r.left, innerWidth-220))+"px"; d.style.top=Math.round(r.bottom+8)+"px";
@@ -453,6 +459,7 @@ function pageMenu(){
  d.querySelector("#mr").onclick=function(){ var t=tab(); if(t&&t.url){ document.getElementById("frame").src=t.url } d.remove(); };
  d.querySelector("#mc").onclick=function(){ var t=tab(); if(t&&t.url){ try{ navigator.clipboard.writeText(t.url); toast("Adresse copiée") }catch(e){} } d.remove(); };
  d.querySelector("#mw").onclick=function(){ var t=tab(); if(t&&t.url){ try{ window.open(t.url,"_blank") }catch(e){} } d.remove(); };
+ var mdk=d.querySelector("#mdk"); if(mdk){ mdk.textContent=darkOn()?"Desactiver le mode nuit":"Mode nuit pour ce site"; mdk.onclick=function(){ toggleDark(); d.remove(); }; }
  var mpw=d.querySelector("#mpw"); if(mpw){ var hs=vaultSite(); mpw.textContent=hs?"Mots de passe pour "+hs:"Mots de passe enregistres"; mpw.onclick=function(){ d.remove(); vaultView(hs) }; }
  setTimeout(function(){ document.addEventListener("mousedown",function h(ev){ if(!d.contains(ev.target)&&ev.target!==b){ d.remove(); document.removeEventListener("mousedown",h); } }); },0);
 }
