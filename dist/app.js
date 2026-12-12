@@ -217,7 +217,7 @@ document.getElementById("shield").onclick=panel;
 document.getElementById("star").onclick=toggleBm;
 document.getElementById("menu").onclick=settings;
 document.getElementById("reader").onclick=function(){document.documentElement.classList.toggle("reader")};
-document.getElementById("dl").onclick=function(){alert("Aucun téléchargement en cours.")};
+document.getElementById("dl").onclick=function(){downloads()};
 document.getElementById("openExt").onclick=function(){window.open(tab().url,"_blank")};
 var SUGGI=0;
 function suggList(q){
@@ -311,6 +311,33 @@ renderTiles();
  show();
 })();
 setInterval(updateShield, 1200);
+
+function dlWhen(ms){ if(!ms) return ""; var t=Number(ms); if(!t) return ""; var d=new Date(t); try{ return d.toLocaleDateString()+" "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
+function downloads(){
+ var old=document.getElementById("sheet"); if(old) old.remove();
+ var d=document.createElement("div"); d.id="sheet";
+ d.innerHTML='<div class="sheet wide"><h3>Téléchargements</h3><div class="hlist" id="dlList"><div class="hempty">Chargement…</div></div>'+
+  '<div class="acts"><button id="dlClose" class="pri">Termine</button></div>'+
+  '<p class="note">Fichiers du dossier Téléchargements, du plus récent au plus ancien.</p></div>';
+ document.body.appendChild(d);
+ var list=d.querySelector("#dlList");
+ d.querySelector("#dlClose").onclick=function(){d.remove()};
+ d.onclick=function(ev){if(ev.target===d)d.remove()};
+ var core=window.__TAURI__&&window.__TAURI__.core;
+ var inv=core&&core.invoke;
+ if(!inv){ list.innerHTML='<div class="hempty">Liste locale indisponible</div>'; return; }
+ inv("recents").then(function(rows){
+  list.innerHTML="";
+  if(!rows||!rows.length){ list.innerHTML='<div class="hempty">Aucun fichier dans Téléchargements</div>'; return; }
+  rows.forEach(function(r){
+   var row=document.createElement("div"); row.className="hrow";
+   var a=document.createElement("a"); a.href="#"; a.textContent=r[0]; a.title=r[3];
+   a.onclick=function(e){ e.preventDefault(); toast(r[3]); };
+   var s=document.createElement("small"); s.textContent=r[1]+" · "+dlWhen(r[2]);
+   row.appendChild(a); row.appendChild(s); list.appendChild(row);
+  });
+ }).catch(function(){ list.innerHTML='<div class="hempty">Liste locale indisponible</div>'; });
+}
 
 function clearDialog(){
  var old=document.getElementById("sheet"); if(old) old.remove();
