@@ -150,3 +150,4 @@ body.priv .chip{background:#8e44ff;color:#fff;border-color:#8e44ff}
 #tabmenu{position:fixed;z-index:70;min-width:186px;background:var(--card);backdrop-filter:blur(24px);border:1px solid var(--line);border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.24);padding:4px}
 #tabmenu button{display:block;width:100%;text-align:left;font:inherit;font-size:12.5px;color:var(--txt);background:none;border:0;border-radius:6px;padding:6px 10px;cursor:pointer}
 #tabmenu button:hover{background:var(--acc);color:#fff}
+#sheet .hrow small{color:var(--dim);font-size:11px;white-space:nowrap;padding-right:4px}
