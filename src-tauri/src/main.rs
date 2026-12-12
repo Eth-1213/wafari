@@ -107,10 +107,10 @@ fn open_site(
             }
         });
 
-    window
+    let webview = window
         .add_child(builder, position, size)
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    webview.show().map_err(|e| e.to_string())
 }
 
 #[tauri::command]

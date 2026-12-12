@@ -340,6 +340,8 @@ button.i:active{transform:scale(.92)}
 .pmenu .zrow b{font-size:12px;font-variant-numeric:tabular-nums}
 .pmenu .mi{display:block;width:100%;text-align:left;background:none;border:0;color:var(--txt);font:inherit;font-size:12.5px;padding:7px 8px;border-radius:6px;cursor:pointer}
 .pmenu .mi:hover{background:var(--chrome2)}
+.pmenu .icon-action{display:flex;align-items:center;justify-content:center;width:34px;height:30px;padding:0}
+.pmenu .icon-action svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
 .rdr{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;background:#fbfaf7;color:#1d1d1f}
 .rdr.th-sepia{background:#f4ecd8;color:#3a3020}
