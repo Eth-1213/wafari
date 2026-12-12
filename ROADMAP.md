@@ -57,6 +57,7 @@
 - [x] Page de depart : typographie et tuiles affinees
 - [x] Barre laterale et panneau protections redessines
 - [x] Vue d ensemble, menus et notifications harmonises
+- [x] Barre d outils, suggestions et recherche polis
 - [x] Filtre anti-pubs natif et listes locales
 - [x] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
