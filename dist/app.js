@@ -301,7 +301,7 @@ document.addEventListener("keydown",function(e){
  if(e.altKey&&e.key==="ArrowRight"){e.preventDefault();var t2=tab();if(t2.h<t2.hist.length-1){t2.h++;t2.url=t2.hist[t2.h];show();go(t2.url)}return;}
 });
 renderTiles();
-function winCtl(a){ try{ var c=window.__TAURI__&&window.__TAURI__.core; if(c&&c.invoke) c.invoke("win_ctl",{action:a}).catch(function(){}); }catch(e){} }
+function winCtl(a){ try{ var W=window.__TAURI__&&window.__TAURI__.window; if(!W) return; var w=W.getCurrentWindow(); if(a==="close") w.close(); else if(a==="min") w.minimize(); else if(a==="max") w.toggleMaximize(); }catch(e){} }
 (function traffic(){
  var c=document.getElementById("lClose"), m=document.getElementById("lMin"), x=document.getElementById("lMax");
  if(c) c.onclick=function(){winCtl("close")};
