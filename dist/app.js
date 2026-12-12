@@ -969,7 +969,9 @@ function settings(){
   '<div class="fld"><span>Zoom de la page</span><span class="zctl"><button id="zOut">-</button><b id="zVal">100%</b><button id="zIn">+</button></span></div>'+
   '<div class="fld"><span>Raccourcis claviers</span><button id="sKeys" class="sw">Voir</button></div>'+
   '<div class="fld"><span>Signets</span><span class="zctl"><button id="sExport">Exporter</button><button id="sImport">Importer</button></span></div>'+
-  '<div class="fld"><span>Protections</span><b id="sShield">0</b></div>'+'<div class="fld"><span>Mots de passe</span><button id="sVault" class="sw">Gerer</button></div>'+
+  '<div class="fld"><span>Bloqueur de pub</span><button id="sAds" class="sw"></button></div>'+
+  '<div class="fld"><span id="sLists">Listes de filtres</span><button id="sUpdate" class="sw">Mettre à jour</button></div>'+
+  '<div class="fld"><span>Requêtes bloquées</span><b id="sShield">0</b></div>'+'<div class="fld"><span>Mots de passe</span><button id="sVault" class="sw">Gerer</button></div>'+
   '<div class="acts"><button id="sClear">Effacer mes donnees</button><button id="sClose" class="pri">Termine</button></div>'+
   '<p class="note">Wafari - glissez la fenetre par la barre du haut.</p>'+'<div class="credits"><b>Cr&eacute;dits</b>'+
    '<p>Wafari est un projet ind&eacute;pendant, non affili&eacute; &agrave; Apple ni &agrave; Safari.</p>'+
@@ -979,7 +981,14 @@ function settings(){
  eS.value=SET.engine; tS.value=SET.theme;
  function paintPriv(){pB.textContent=state.priv?"Activee":"Desactivee";pB.className="sw"+(state.priv?" on":"")}
  paintPriv();
- d.querySelector("#sShield").textContent=(state.blocked+liveBlocked())+" bloques";
+ d.querySelector("#sShield").textContent=state.blocked;
+ var ads=d.querySelector("#sAds"), lists=d.querySelector("#sLists"), up=d.querySelector("#sUpdate");
+ function paintAds(){ ads.textContent=SET.shield!==false?"Activé":"Désactivé"; ads.className="sw"+(SET.shield!==false?" on":""); }
+ function paintLists(s){ lists.textContent=s&&s.rules?s.rules.toLocaleString("fr-CH")+" règles, du "+new Date(s.updated*1000).toLocaleDateString("fr-CH"):"Listes pas encore téléchargées (liste réduite active)"; }
+ paintAds(); paintLists(null);
+ nativeInvoke("filters_status").then(paintLists).catch(nativeFailure);
+ ads.onclick=function(){ SET.shield=SET.shield===false; saveSet(); pushShield(); paintAds(); reload(); };
+ up.onclick=function(){ up.disabled=true; up.textContent="Téléchargement…"; nativeInvoke("update_filters").then(function(s){ paintLists(s); toast("Listes à jour") }).catch(function(){ toast("Mise à jour impossible") }).then(function(){ up.disabled=false; up.textContent="Mettre à jour" }); };
  var sV=d.querySelector("#sVault"); if(sV) sV.onclick=function(){ d.remove(); vaultView("") };
  var xE=d.querySelector("#sExport"), xI=d.querySelector("#sImport");
  if(xE) xE.onclick=bkExport;
