@@ -17,6 +17,7 @@
 - [x] Onglets epingles
 - [x] Indicateur de chargement dans les onglets
 - [x] Liste de lecture (ajout, retrait, barre laterale)
+- [x] Vue d ensemble des onglets (grille, Ctrl+Maj+O)
 - [ ] Mode lecture
 - [x] Gestion des telechargements
 - [x] Suggestions de saisie dans la barre d adresse
