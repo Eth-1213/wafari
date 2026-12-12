@@ -80,7 +80,20 @@ def main(exe):
                 raise RuntimeError(f"DevTools injoignable (application arrêtée : {app.poll()})")
             pages = lambda: [pg for c in browser.contexts for pg in c.pages]
             time.sleep(5)
-            ui = next(pg for pg in pages() if "tauri" in pg.url)
+            ui = None
+            for _ in range(30):
+                for pg in pages():
+                    try:
+                        if pg.evaluate("!!document.getElementById('tabs')"):
+                            ui = pg
+                    except Exception:
+                        pass
+                if ui:
+                    break
+                time.sleep(1)
+            print("::notice::pages DevTools", [pg.url for pg in pages()], flush=True)
+            if not ui:
+                raise RuntimeError("interface introuvable")
             tabs = lambda: ui.evaluate("document.querySelectorAll('#tabs .tab').length")
             focus = lambda: ui.evaluate("document.hasFocus()")
             hwnd = user32.FindWindowW(None, "Wafari")
