@@ -235,3 +235,7 @@ button.i:active{transform:scale(.92)}
 .view .prog{position:absolute;left:0;right:0;top:0;height:2px;z-index:9;pointer-events:none;opacity:0;transition:opacity .2s}
 .view .prog.on{opacity:1}
 .view .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0a84ff,#34c759);box-shadow:0 0 10px rgba(10,132,255,.55);transition:width .16s linear}
+
+.sideq{padding:10px 12px 4px}
+.sideq input{width:100%;height:26px;border:1px solid var(--line);background:var(--chrome2);color:var(--txt);border-radius:7px;padding:0 9px;font:inherit;font-size:12px;outline:none}
+.sideq input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(10,132,255,.16)}
