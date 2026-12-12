@@ -729,3 +729,9 @@ body:has(#frame.frame-on) #start{display:none!important}
 #sugg .sin{padding:8px 13px;font-size:12.5px;line-height:1.3}
 #sugg .sin:hover,#sugg .sin.on{background:rgba(120,130,150,.16)}
 #find{border-radius:11px;box-shadow:0 12px 28px rgba(10,20,40,.16)}
+
+/* ---- 1.0.66 : etat bloque et fond de page de depart ---- */
+#blocked[hidden],.block[hidden]{display:none!important}
+#start{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:var(--wall);min-height:100%}
+#start .fine{position:static;margin:20px 0 4px}
+#start .wrap,#start .inner{max-width:760px;margin:0 auto}
