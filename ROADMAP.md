@@ -39,6 +39,7 @@
 - [x] Onglets epingles compacts (icone seule dans la barre)
 - [x] Raccourcis Ctrl+F (recherche rapide) et Ctrl+Maj+E (mots de passe)
 - [x] Vue d ensemble : vignettes colorees et fermeture directe
+- [x] Page d erreur facon Safari avec bouton Reessayer
 - [x] Filtre anti-pubs natif et listes locales
 - [x] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
