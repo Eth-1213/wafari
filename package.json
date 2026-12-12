@@ -1,7 +1,7 @@
 {
   "name": "wafari",
   "private": true,
-  "version": "1.0.45",
+  "version": "1.0.46",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",
