@@ -46,25 +46,9 @@ fn recents() -> Vec<Vec<String>> {
     out.into_iter().take(40).map(|x| x.1).collect()
 }
 
-#[tauri::command]
-fn win_ctl(win: tauri::WebviewWindow, action: String) {
-    match action.as_str() {
-        "close" => {
-            let _ = win.close();
-        }
-        "min" => {
-            let _ = win.minimize();
-        }
-        "max" => {
-            let _ = win.toggle_maximize();
-        }
-        _ => {}
-    }
-}
-
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![recents, win_ctl])
+        .invoke_handler(tauri::generate_handler![recents])
         .setup(|app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Wafari")
