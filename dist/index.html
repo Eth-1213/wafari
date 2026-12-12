@@ -5,14 +5,14 @@
 <link rel="stylesheet" href="styles.css">
 </head><body>
 <div class="bar" data-tauri-drag-region><div class="lights"><i id="lClose" title="Fermer"></i><i id="lMin" title="Réduire"></i><i id="lMax" title="Agrandir"></i></div>
- <div class="tabs" id="tabs"></div><button class="i" id="newtab" title="Nouvel onglet">＋</button></div>
+ <div class="tabs" id="tabs"></div><button class="i" id="newtab" title="Nouvel onglet">＋</button><button class="i" id="ovBtn" title="Tous les onglets (Ctrl+Maj+O)">▦</button></div>
 <div class="toolbar">
  <button class="i" id="back" title="Précédent">‹</button>
  <button class="i" id="fwd" title="Suivant">›</button>
  <button class="i" id="sideBtn" title="Barre latérale">▤</button>
  <button class="chip" id="priv" hidden title="Quitter la navigation privée">Privé</button>
  <button class="chip" id="zoom" hidden title="Zoom de la page">100%</button>
- <div class="addr"><span id="lock">🔒</span><input id="url" placeholder="Rechercher ou saisir une adresse" spellcheck="false"><span class="shield" id="shield">🛡 <b>0</b></span></div>
+ <div class="addr"><span id="lock">🔒</span><input id="url" placeholder="Rechercher ou saisir une adresse" spellcheck="false"><button class="i radr" id="rl" title="Recharger la page">⟳</button><span class="shield" id="shield">🛡 <b>0</b></span></div>
  <div id="sugg"></div>
  <button class="i" id="star" title="Signet">☆</button>
  <button class="i" id="reader" title="Mode lecture">☰</button>
@@ -33,5 +33,6 @@
   <div class="panel" id="panel"><h3>Protections</h3><div id="plist"></div></div>
  </div>
 </div>
+<div class="ov" id="ov"><h3>Onglets</h3><div class="ovg" id="ovg"></div></div>
 <script src="app.js"></script>
 </body></html>
