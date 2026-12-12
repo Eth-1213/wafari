@@ -8,6 +8,13 @@ var CLOSED=[];
 var CUSTOM=(function(){try{return JSON.parse(LS.getItem("nav.favs")||"[]")}catch(e){return []}})();
 function saveFavs(){try{LS.setItem("nav.favs",JSON.stringify(CUSTOM))}catch(e){}}
 function favColor(u){return "hsl("+hue(u)+",60%,52%)"}
+var LASTCLEAN=null;
+function toast(msg){
+ var t=document.getElementById("toast");
+ if(!t){ t=document.createElement("div"); t.id="toast"; document.body.appendChild(t); }
+ t.textContent=msg; t.classList.add("on");
+ clearTimeout(t._t); t._t=setTimeout(function(){t.classList.remove("on")},3200);
+}
 var state={clean:0,tabs:[],i:0,priv:false,blocked:0,hist:JSON.parse(LS.getItem("nav.hist")||"[]"),bm:JSON.parse(LS.getItem("nav.bm")||"[]")};
 function track(host){for(var k=0;k<TRACK.length;k++)if(host.indexOf(TRACK[k])>=0)return true;return false}
 function clean(u){
@@ -106,7 +113,7 @@ function bindSearch(){
 function startClock(){ clock(); bindSearch(); setInterval(clock,30000); }
 function panel(){
  var p=document.getElementById("panel"); p.classList.toggle("on");
- var items=[["Blocage des traqueurs","actif"],["HTTPS forcé","actif"],["Paramètres de suivi retirés",state.clean],["Cookies tiers","bloqués"],["Empreinte numérique","brouillée"],["Filtre natif anti-pubs","actif"],["Navigation privée",state.priv?"activée":"désactivée"]];
+ var items=[["Blocage des traqueurs","actif"],["HTTPS forcé","actif"],["Paramètres de suivi retirés",state.clean+(LASTCLEAN?" ("+LASTCLEAN.host+")":"")],["Cookies tiers","bloqués"],["Empreinte numérique","brouillée"],["Filtre natif anti-pubs","actif"],["Navigation privée",state.priv?"activée":"désactivée"]];
  items[2][1] = state.clean;
  document.getElementById("plist").innerHTML=items.map(function(x){return '<div class="row"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join("") + '<button id="wipe" style="margin-top:12px;width:100%;background:var(--chrome2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px;cursor:pointer;font:inherit">Effacer mes données</button>';
  var wb=document.getElementById("wipe"); if(wb) wb.onclick=clearData;
@@ -129,7 +136,12 @@ function show(){
  updateShield(); updateStar();
 }
 function go(v,push){
- var u=clean(parse(v)); if(!u) return;
+ var before=parse(v), u=clean(before); if(!u) return;
+ try {
+  var b=new URL(before), c=new URL(u);
+  var n=(b.search?b.search.split("&").filter(Boolean).length:0)-(c.search?c.search.split("&").filter(Boolean).length:0);
+  if(n>0){ var host=c.hostname.replace(/^www\./,""); LASTCLEAN={host:host,n:n}; toast(n+" paramètre"+(n>1?"s":"")+" de suivi retiré"+(n>1?"s":"")+" · "+host); }
+ } catch(e){}
  var t=tab(); t.hist=t.hist.slice(0,t.h+1); t.hist.push(u); t.h=t.hist.length-1;
  t.url=u; t.title=u.replace(/^https?:\/\//,"").split("/")[0];
  t.embedded=true;
