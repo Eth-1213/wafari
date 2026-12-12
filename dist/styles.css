@@ -151,3 +151,80 @@ body.priv .chip{background:#8e44ff;color:#fff;border-color:#8e44ff}
 #tabmenu button{display:block;width:100%;text-align:left;font:inherit;font-size:12.5px;color:var(--txt);background:none;border:0;border-radius:6px;padding:6px 10px;cursor:pointer}
 #tabmenu button:hover{background:var(--acc);color:#fff}
 #sheet .hrow small{color:var(--dim);font-size:11px;white-space:nowrap;padding-right:4px}
+
+/* ---- 1.0.28 : habillage Apple, effets ---- */
+:root{--glow:0 0 0 3px rgba(10,132,255,.28);--spring:cubic-bezier(.22,1.2,.36,1)}
+
+html,body{height:100%}
+body{overflow:hidden}
+
+.bar,.toolbar{backdrop-filter:saturate(180%) blur(28px);-webkit-backdrop-filter:saturate(180%) blur(28px)}
+.bar{border-bottom:.5px solid var(--line)}
+.toolbar{border-bottom:.5px solid var(--line)}
+
+.tab{transition:background .22s var(--spring),color .2s ease,transform .18s ease,box-shadow .25s ease;position:relative;overflow:hidden}
+.tab:hover{background:rgba(127,127,127,.10);color:var(--txt)}
+.tab.on{box-shadow:0 -0.5px 0 var(--line),0 1px 0 rgba(0,0,0,.03)}
+.tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(10,132,255,.55),transparent);opacity:.9}
+.tab u{opacity:.55;transition:opacity .2s,background .2s,transform .15s}
+.tab u:hover{opacity:1;background:rgba(127,127,127,.18);transform:scale(1.12);border-radius:50%}
+.tab img{transition:transform .25s var(--spring)}
+.tab:hover img{transform:scale(1.06)}
+
+button.i{transition:background .18s ease,transform .12s ease,color .18s ease}
+button.i:hover{background:rgba(127,127,127,.12)}
+button.i:active{transform:scale(.92)}
+
+.addr{transition:box-shadow .25s ease,background .25s ease,transform .2s var(--spring)}
+.addr:hover{box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.addr:focus-within{box-shadow:var(--glow),0 8px 24px rgba(0,0,0,.10);background:var(--card)}
+.shield{transition:transform .2s var(--spring),opacity .2s}
+.addr:hover .shield{transform:scale(1.05)}
+
+.start{position:relative;overflow:hidden;background:var(--wall)}
+.start::before{content:"";position:absolute;inset:-30% -10%;background:
+ radial-gradient(38% 42% at 18% 22%,rgba(10,132,255,.30),transparent 70%),
+ radial-gradient(34% 38% at 82% 18%,rgba(191,90,242,.26),transparent 72%),
+ radial-gradient(40% 44% at 72% 84%,rgba(48,209,88,.22),transparent 72%),
+ radial-gradient(34% 40% at 22% 82%,rgba(255,159,10,.22),transparent 74%);
+ filter:blur(46px) saturate(130%);animation:drift 26s ease-in-out infinite alternate;pointer-events:none}
+@keyframes drift{0%{transform:translate3d(-3%,-2%,0) scale(1)}50%{transform:translate3d(3%,2%,0) scale(1.06)}100%{transform:translate3d(-2%,3%,0) scale(1.02)}}
+.start::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 50% -10%,rgba(255,255,255,.55),transparent 60%);mix-blend-mode:soft-light;pointer-events:none}
+.start>*{position:relative;z-index:1}
+
+.hero h1{letter-spacing:-.02em;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+#q{transition:box-shadow .25s ease,transform .2s var(--spring),background .25s}
+#q:focus{box-shadow:var(--glow),0 12px 32px rgba(0,0,0,.12);transform:translateY(-1px)}
+
+.grid{perspective:900px}
+.grid a{opacity:0;animation:tileIn .5s var(--spring) forwards;transition:transform .25s var(--spring),box-shadow .3s ease,background .3s}
+.grid a:nth-child(1){animation-delay:.02s}.grid a:nth-child(2){animation-delay:.06s}
+.grid a:nth-child(3){animation-delay:.10s}.grid a:nth-child(4){animation-delay:.14s}
+.grid a:nth-child(5){animation-delay:.18s}.grid a:nth-child(6){animation-delay:.22s}
+.grid a:nth-child(7){animation-delay:.26s}.grid a:nth-child(8){animation-delay:.30s}
+@keyframes tileIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+.grid a:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 18px 40px rgba(0,0,0,.16)}
+.grid a::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(220px 120px at var(--mx,50%) var(--my,0%),rgba(255,255,255,.55),transparent 70%);opacity:0;transition:opacity .25s;pointer-events:none}
+.grid a:hover::after{opacity:.55}
+.grid a{position:relative;overflow:hidden}
+
+#sheet{animation:fadeIn .18s ease}
+#sheet .sheet{animation:sheetIn .32s var(--spring)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes sheetIn{from{opacity:0;transform:translateY(10px) scale(.965)}to{opacity:1;transform:none}}
+#sheet .row,#sheet .hrow{transition:background .18s}
+#sheet .hrow:hover{background:rgba(127,127,127,.07)}
+
+#toast{transition:opacity .28s ease,transform .32s var(--spring)}
+#toast{transform:translate(-50%,12px) scale(.97)}
+#toast.on{transform:translate(-50%,0) scale(1)}
+
+#panel{animation:panelIn .3s var(--spring)}
+@keyframes panelIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:rgba(127,127,127,.35);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(127,127,127,.55);background-clip:content-box}
+:focus-visible{outline:none;box-shadow:var(--glow);border-radius:8px}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
