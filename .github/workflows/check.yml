@@ -27,6 +27,12 @@ jobs:
             foreach ($e in $errors) { $m = ($e.ToString() -replace "%", "%25" -replace "`r", "" -replace "`n", "%0A"); Write-Host "::error::$m" }
             exit 1
           }
+      - name: Source wry (temporaire)
+        shell: bash
+        run: |
+          f=$(ls -d ~/.cargo/registry/src/*/wry-0.* | tail -1)/src/webview2/mod.rs
+          echo "$f"
+          grep -nE -A6 'ShowWindow|SetWindowPos\(|fn set_visible|WS_CHILD|WS_VISIBLE|SetIsVisible' "$f" | sed 's/^/WRY /'
       - name: Test de bout en bout
         shell: pwsh
         run: |

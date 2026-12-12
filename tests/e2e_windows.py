@@ -100,7 +100,8 @@ def main(exe):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), Site)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     enable_devtools(os.path.basename(exe))
-    app = subprocess.Popen([exe])
+    journal = open("app.log", "w")
+    app = subprocess.Popen([exe], stderr=journal)
     try:
         with sync_playwright() as p:
             import urllib.request
@@ -183,6 +184,7 @@ def main(exe):
                 site.evaluate("window.__j=[];for(const t of ['mousedown','keydown','paste'])addEventListener(t,e=>__j.push(t+':'+(e.key||e.clientY)),true)")
             print("EMPILEMENT", " | ".join(stack(hwnd)), flush=True)
             click(hwnd, 600, 160)
+            print("EMPILEMENT apres", " | ".join(stack(hwnd)), "overlay=", ui.evaluate("overlayOpen()"), flush=True)
             press("ctrl", "v")
             value = site.evaluate("document.getElementById('champ').value") if site else ""
             check("Ctrl+V dans une page", value == "collage", repr(value))
@@ -256,7 +258,7 @@ def main(exe):
             app.kill()
             app.wait()
             time.sleep(2)
-            app = subprocess.Popen([exe])
+            app = subprocess.Popen([exe], stderr=journal)
             time.sleep(12)
             browser = p.chromium.connect_over_cdp("http://127.0.0.1:9222")
             ui = next(pg for pg in pages() if "tauri" in pg.url)
@@ -267,6 +269,8 @@ def main(exe):
     finally:
         app.kill()
         server.shutdown()
+        journal.close()
+        print(open("app.log", errors="replace").read()[:6000], flush=True)
     sys.exit(1 if failures else 0)
 
 

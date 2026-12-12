@@ -278,6 +278,7 @@ fn set_site_state(
     height: f64,
 ) -> Result<(), String> {
     let label = site_label(&tab_id)?;
+    eprintln!("DEBUG etat {label} visible={visible}");
     let Some(webview) = app.get_webview(&label) else {
         return Ok(());
     };
