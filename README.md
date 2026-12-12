@@ -21,6 +21,8 @@ Télécharger le dernier installeur : [Releases](../../releases/latest)
 
 L'installation se fait pour l'utilisateur courant, sans droits administrateur.
 
+Wafari est un projet indépendant : il n'est pas affilié à Apple, et Safari est une marque d'Apple.
+
 ## Compilation
 
 ```bash
