@@ -11,6 +11,7 @@
 - [ ] Recherche dans la page
 - [x] Raccourcis clavier complets
 - [x] Themes clair et sombre automatiques
+- [x] Favoris personnalises (ajout et retrait)
 - [ ] Icones de sites et apercus
 - [ ] Mots de passe et remplissage
 - [x] Filtre anti-pubs natif et listes locales
