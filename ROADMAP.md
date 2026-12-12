@@ -46,6 +46,7 @@
 - [x] Finition 2 : panneaux, palette et coffre sans debordement
 - [x] Correctif : bloc d erreur masque et tuiles fantomes
 - [x] Onglets a largeur plafonnee facon Safari
+- [x] Page de depart sans rognage, mention accentuee
 - [x] Filtre anti-pubs natif et listes locales
 - [x] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
