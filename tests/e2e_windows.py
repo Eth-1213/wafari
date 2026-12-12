@@ -146,8 +146,14 @@ def main(exe):
             check("la page s'ouvre", site is not None)
 
             clipboard("collage")
+            if site:
+                site.evaluate("window.__j=[];for(const t of ['mousedown','keydown','paste'])addEventListener(t,e=>__j.push(t+':'+(e.key||e.clientY)),true)")
             click(hwnd, 600, 160)
+            if site:
+                print("::notice::après clic : page focus", site.evaluate("document.hasFocus()"), "actif", site.evaluate("document.activeElement.id"), "interface focus", focus(), "vue", site.evaluate("[innerWidth,innerHeight]"), "zone", ui.evaluate("JSON.stringify(document.querySelector('.view').getBoundingClientRect())"), flush=True)
             press("ctrl", "v")
+            if site:
+                print("::notice::journal page", site.evaluate("__j"), flush=True)
             value = site.evaluate("document.getElementById('champ').value") if site else ""
             check("Ctrl+V dans une page", value == "collage", repr(value))
 
