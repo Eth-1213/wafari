@@ -17,4 +17,5 @@
 - [ ] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
 - [x] Ecran de reglages complet
-- [ ] Onglets restaures au demarrage
+- [x] Onglets restaures au demarrage
+- [x] Historique complet avec recherche
