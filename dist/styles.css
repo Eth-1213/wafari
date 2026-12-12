@@ -403,3 +403,10 @@ button.i:active{transform:scale(.92)}
 .stabit u{font-style:normal;text-decoration:none;font-size:12px;opacity:0;color:var(--dim);cursor:pointer;padding:0 2px}
 .stabit:hover u,.stabit.on u{opacity:.8}
 .stabit:hover u:hover{opacity:1}
+
+/* onglets epingles compacts */
+.tab.pin{width:34px;min-width:34px;flex:0 0 34px;padding:0;justify-content:center}
+.tab.pin span{display:none}
+.tab.pin u{display:none}
+.tab.pin.on{width:34px}
+.tab.pin b{width:15px;height:15px;border-radius:5px}
