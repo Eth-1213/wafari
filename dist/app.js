@@ -184,9 +184,61 @@ document.getElementById("menu").onclick=settings;
 document.getElementById("reader").onclick=function(){document.documentElement.classList.toggle("reader")};
 document.getElementById("dl").onclick=function(){alert("Aucun téléchargement en cours.")};
 document.getElementById("openExt").onclick=function(){window.open(tab().url,"_blank")};
+var SUGGI=0;
+function suggList(q){
+ var out=[], seen={}, s=(q||"").trim().toLowerCase();
+ if(!s) return out;
+ function add(name,url){
+  if(!url||seen[url.toLowerCase()]) return; seen[url.toLowerCase()]=1;
+  out.push({n:name,u:url});
+ }
+ (CUSTOM||[]).forEach(function(x){ if((x.n+" "+x.u).toLowerCase().indexOf(s)>=0) add(x.n,x.u) });
+ FAVS.forEach(function(x){ if((x[0]+" "+x[1]).toLowerCase().indexOf(s)>=0) add(x[0],x[1]) });
+ (state.bm||[]).forEach(function(x){ if((x.t+" "+x.u).toLowerCase().indexOf(s)>=0) add(x.t,x.u) });
+ (state.hist||[]).forEach(function(u){ if(u.toLowerCase().indexOf(s)>=0) add(u.replace(/^https?:\/\//,""),u) });
+ return out.slice(0,6);
+}
+function suggRender(){
+ var box=document.getElementById("sugg"), inp=document.getElementById("url");
+ if(!box||!inp) return;
+ var items=suggList(inp.value);
+ SUGGI=0; box.innerHTML="";
+ if(!items.length || document.activeElement!==inp){ box.classList.remove("on"); return; }
+ items.forEach(function(it,n){
+  var d=document.createElement("div"); d.className="sg"; d.dataset.u=it.u;
+  d.innerHTML='<b></b><small></small>';
+  d.querySelector("b").textContent=it.n; d.querySelector("small").textContent=it.u.replace(/^https?:\/\//,"").split("/")[0];
+  d.onmousedown=function(ev){ev.preventDefault();box.classList.remove("on");inp.value="";go(it.u)};
+  d.onmouseenter=function(){suggPick(n)};
+  box.appendChild(d);
+ });
+ box.classList.add("on");
+}
+function suggPick(n){
+ var box=document.getElementById("sugg"); if(!box) return;
+ var rows=box.querySelectorAll(".sg");
+ for(var i=0;i<rows.length;i++) rows[i].classList.toggle("on",i===n);
+ SUGGI=n;
+}
+document.getElementById("url").addEventListener("input",suggRender);
+document.getElementById("url").addEventListener("blur",function(){setTimeout(function(){var b=document.getElementById("sugg");if(b)b.classList.remove("on")},120)});
 document.getElementById("url").addEventListener("keydown",function(e){
- if(e.key==="Enter"){go(this.value)}
- if(e.key==="Escape"){this.value=tab().url;this.blur()}
+ var box=document.getElementById("sugg");
+ if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+  if(box&&box.classList.contains("on")){
+   e.preventDefault();
+   var n=box.querySelectorAll(".sg").length; if(!n) return;
+   suggPick((SUGGI+(e.key==="ArrowDown"?1:n-1))%n);
+   return;
+  }
+ }
+ if(e.key==="Enter"){
+  var sel=box&&box.classList.contains("on")?box.querySelector(".sg.on"):null;
+  var v=sel?sel.dataset.u:this.value;
+  if(box) box.classList.remove("on");
+  this.value=""; go(v); return;
+ }
+ if(e.key==="Escape"){ if(box) box.classList.remove("on"); this.value=tab().url; this.blur() }
 });
 document.addEventListener("keydown",function(e){
  var m=e.ctrlKey||e.metaKey, k=(e.key||"").toLowerCase();
