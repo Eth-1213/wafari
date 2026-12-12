@@ -391,11 +391,30 @@ function vaultView(pre){
  d.onclick=function(ev){ if(ev.target===d) d.remove() };
 }
 function startClock(){ clock(); bindSearch(); setInterval(clock,30000); }
+function siteReport(){
+ var t=tab(), h="", https="", ex="";
+ try{ var u=new URL(t.url||""); h=u.hostname.replace(/^www\./,""); https=(u.protocol==="https:"); }catch(e){}
+ if(!h) return "";
+ var hs=[]; try{ hs=Object.keys(DARK||{}) }catch(e){}
+ var dk=false; try{ dk=!!(DARK[h]||DARK["www."+h]) }catch(e){}
+ var z=1; try{ z=(SITEZOOM&&SITEZOOM[h])||1 }catch(e){}
+ var sb="bloquées"; try{ sb=(POP&&POP[h])?"autorisées":"bloquées" }catch(e){ sb="bloquées" }
+ var pend=(state.blocked+liveBlocked());
+ return '<div class="srep"><div class="srhead"><b>'+h+'</b><span>'+(https?"Connexion chiffrée":"Connexion non chiffrée")+'</span></div>'+
+ '<div class="srg">'+
+ '<div><i>Traqueurs bloqués</i><b>'+pend+'</b></div>'+
+ '<div><i>Paramètres retirés</i><b>'+state.clean+'</b></div>'+
+ '<div><i>Mode nuit</i><b>'+(dk?"activé":"désactivé")+'</b></div>'+
+ '<div><i>Zoom</i><b>'+Math.round(z*100)+' %</b></div>'+
+ '<div><i>Fenêtres pop-up</i><b>'+sb+'</b></div>'+
+ '<div><i>Navigation privée</i><b>'+(state.priv?"oui":"non")+'</b></div>'+
+ '</div></div>';
+}
 function panel(){
  var p=document.getElementById("panel"); p.classList.toggle("on");
  var items=[["Blocage des traqueurs","actif"],["HTTPS forcé","actif"],["Paramètres de suivi retirés",state.clean+(LASTCLEAN?" ("+LASTCLEAN.host+")":"")],["Cookies tiers","bloqués"],["Empreinte numérique","brouillée"],["Filtre natif anti-pubs","actif"],["Navigation privée",state.priv?"activée":"désactivée"]];
  items[2][1] = state.clean;
- document.getElementById("plist").innerHTML=items.map(function(x){return '<div class="row"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join("") + '<button id="wipe" style="margin-top:12px;width:100%;background:var(--chrome2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px;cursor:pointer;font:inherit">Effacer mes données</button>';
+ document.getElementById("plist").innerHTML=(siteReport())+items.map(function(x){return '<div class="row"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join("") + '<button id="wipe" style="margin-top:12px;width:100%;background:var(--chrome2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px;cursor:pointer;font:inherit">Effacer mes données</button>';
  var wb=document.getElementById("wipe"); if(wb) wb.onclick=clearDialog;
 }
 function show(){
