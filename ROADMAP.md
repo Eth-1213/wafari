@@ -16,6 +16,7 @@
 - [x] Filtre de la barre laterale
 - [x] Onglets epingles
 - [x] Indicateur de chargement dans les onglets
+- [x] Liste de lecture (ajout, retrait, barre laterale)
 - [ ] Mode lecture
 - [x] Gestion des telechargements
 - [x] Suggestions de saisie dans la barre d adresse
