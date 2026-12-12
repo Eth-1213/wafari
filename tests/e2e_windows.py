@@ -37,6 +37,9 @@ def click(hwnd, x, y):
     point = wintypes.POINT(x, y)
     user32.ClientToScreen(hwnd, ctypes.byref(point))
     user32.SetCursorPos(point.x, point.y)
+    user32.mouse_event(1, 1, 0, 0, 0)
+    user32.mouse_event(1, -1, 0, 0, 0)
+    time.sleep(0.3)
     user32.mouse_event(2, 0, 0, 0, 0)
     user32.mouse_event(4, 0, 0, 0, 0)
     time.sleep(0.8)
@@ -66,6 +69,25 @@ def screenshot(label):
     data = io.BytesIO()
     image.convert("RGB").save(data, "JPEG", quality=55)
     print(f"IMAGE {label} {base64.b64encode(data.getvalue()).decode()}", flush=True)
+
+
+def windows_under(hwnd, x, y):
+    """Fenêtre qui reçoit réellement la souris à ce point, avec ses parents."""
+    point = wintypes.POINT(x, y)
+    user32.ClientToScreen(hwnd, ctypes.byref(point))
+    user32.WindowFromPoint.argtypes = [wintypes.POINT]
+    user32.WindowFromPoint.restype = wintypes.HWND
+    user32.GetParent.argtypes = [wintypes.HWND]
+    user32.GetParent.restype = wintypes.HWND
+    found, chain = user32.WindowFromPoint(point), []
+    while found:
+        name = ctypes.create_unicode_buffer(100)
+        rect = wintypes.RECT()
+        user32.GetClassNameW(wintypes.HWND(found), name, 100)
+        user32.GetWindowRect(wintypes.HWND(found), ctypes.byref(rect))
+        chain.append(f"{found}:{name.value}[{rect.left},{rect.top},{rect.right},{rect.bottom}]")
+        found = user32.GetParent(found)
+    return " < ".join(chain)
 
 
 def check(name, ok, detail=""):
@@ -159,7 +181,10 @@ def main(exe):
             clipboard("collage")
             if site:
                 site.evaluate("window.__j=[];for(const t of ['mousedown','keydown','paste'])addEventListener(t,e=>__j.push(t+':'+(e.key||e.clientY)),true)")
+            ui.evaluate("window.__u=[];addEventListener('mousedown',e=>__u.push(e.clientX+','+e.clientY),true)")
+            print("::notice::sous la souris", windows_under(hwnd, 600, 160), flush=True)
             click(hwnd, 600, 160)
+            print("::notice::clics reçus par l'interface", ui.evaluate("__u"), flush=True)
             if site:
                 print("::notice::après clic : page focus", site.evaluate("document.hasFocus()"), "actif", site.evaluate("document.activeElement.id"), "interface focus", focus(), "vue", site.evaluate("[innerWidth,innerHeight]"), "zone", ui.evaluate("JSON.stringify(document.querySelector('.view').getBoundingClientRect())"), flush=True)
             screenshot("apres-clic")
