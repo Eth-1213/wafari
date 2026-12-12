@@ -6,6 +6,7 @@
 - [x] Historique et signets persistants
 - [x] Mode navigation privee
 - [x] Panneau de protections et compteur
+- [x] Effacement selectif des donnees
 - [ ] Mode lecture
 - [ ] Gestion des telechargements
 - [x] Suggestions de saisie dans la barre d adresse
