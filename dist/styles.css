@@ -508,3 +508,9 @@ body.dark .stabit:hover{background:rgba(255,255,255,.08)}
 /* correctif : plus de tuiles fantomes (animation d opacite retiree) */
 .grid a{opacity:1 !important;animation:none !important}
 .tile{animation:none !important;opacity:1 !important}
+
+/* onglets a largeur plafonnee, comme Safari */
+.tabs{justify-content:flex-start;padding-right:8px}
+.tab{flex:0 1 200px;min-width:52px;max-width:200px}
+.tab.on{flex:0 1 200px}
+.tab.pin{flex:0 0 34px;max-width:34px}
