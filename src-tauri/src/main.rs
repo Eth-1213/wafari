@@ -73,9 +73,23 @@ fn import_bookmarks() -> String {
     std::fs::read_to_string(dir.join("wafari-signets.json")).unwrap_or_default()
 }
 
+#[tauri::command]
+fn read_page(url: String) -> Result<String, String> {
+    if !url.starts_with("http://") && !url.starts_with("https://") {
+        return Err("adresse invalide".into());
+    }
+    let ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 Wafari";
+    let resp = ureq::get(&url)
+        .set("User-Agent", ua)
+        .set("Accept", "text/html,application/xhtml+xml")
+        .call()
+        .map_err(|e| e.to_string())?;
+    resp.into_string().map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![recents, export_bookmarks, import_bookmarks])
+        .invoke_handler(tauri::generate_handler![recents, export_bookmarks, import_bookmarks, read_page])
         .setup(|app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Wafari")
