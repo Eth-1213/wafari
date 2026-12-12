@@ -71,25 +71,6 @@ def screenshot(label):
     print(f"IMAGE {label} {base64.b64encode(data.getvalue()).decode()}", flush=True)
 
 
-def windows_under(hwnd, x, y):
-    """Fenêtre qui reçoit réellement la souris à ce point, avec ses parents."""
-    point = wintypes.POINT(x, y)
-    user32.ClientToScreen(hwnd, ctypes.byref(point))
-    user32.WindowFromPoint.argtypes = [wintypes.POINT]
-    user32.WindowFromPoint.restype = wintypes.HWND
-    user32.GetParent.argtypes = [wintypes.HWND]
-    user32.GetParent.restype = wintypes.HWND
-    found, chain = user32.WindowFromPoint(point), []
-    while found:
-        name = ctypes.create_unicode_buffer(100)
-        rect = wintypes.RECT()
-        user32.GetClassNameW(wintypes.HWND(found), name, 100)
-        user32.GetWindowRect(wintypes.HWND(found), ctypes.byref(rect))
-        chain.append(f"{found}:{name.value}[{rect.left},{rect.top},{rect.right},{rect.bottom}]")
-        found = user32.GetParent(found)
-    return " < ".join(chain)
-
-
 def check(name, ok, detail=""):
     print(f"::{'notice' if ok else 'error'}::{'ok' if ok else 'ECHEC'} {name} {detail}", flush=True)
     if not ok:
@@ -181,21 +162,12 @@ def main(exe):
             clipboard("collage")
             if site:
                 site.evaluate("window.__j=[];for(const t of ['mousedown','keydown','paste'])addEventListener(t,e=>__j.push(t+':'+(e.key||e.clientY)),true)")
-            ui.evaluate("window.__u=[];addEventListener('mousedown',e=>__u.push(e.clientX+','+e.clientY),true)")
-            print("::notice::sous la souris", windows_under(hwnd, 600, 160), flush=True)
             click(hwnd, 600, 160)
-            print("::notice::clics reçus par l'interface", ui.evaluate("__u"), flush=True)
-            if site:
-                print("::notice::après clic : page focus", site.evaluate("document.hasFocus()"), "actif", site.evaluate("document.activeElement.id"), "interface focus", focus(), "vue", site.evaluate("[innerWidth,innerHeight]"), "zone", ui.evaluate("JSON.stringify(document.querySelector('.view').getBoundingClientRect())"), flush=True)
-            screenshot("apres-clic")
-            if site:
-                print("::notice::visibilite page", site.evaluate("document.visibilityState"), flush=True)
             press("ctrl", "v")
-            if site:
-                print("::notice::journal page", site.evaluate("__j"), flush=True)
             value = site.evaluate("document.getElementById('champ').value") if site else ""
             check("Ctrl+V dans une page", value == "collage", repr(value))
 
+            check("le clic donne le clavier à la page", not focus())
             n = tabs()
             press("ctrl", "t")
             check("Ctrl+T avec le focus dans la page", tabs() == n + 1, f"({n} -> {tabs()})")
@@ -213,6 +185,20 @@ def main(exe):
 
             blocked = ui.evaluate("state.blocked")
             check("publicités bloquées", blocked >= 2, f"({blocked})")
+
+            rules = 0
+            for _ in range(60):
+                rules = ui.evaluate("window.__TAURI__.core.invoke('filters_status').then(s => s.rules)")
+                if rules > 30000:
+                    break
+                time.sleep(2)
+            check("listes EasyList chargées", rules > 30000, f"({rules} règles)")
+            ui.fill("#url", "http://127.0.0.1:8765/")
+            ui.press("#url", "Enter")
+            before_blocked = ui.evaluate("state.blocked")
+            time.sleep(6)
+            now_blocked = ui.evaluate("state.blocked")
+            check("publicités bloquées par les listes", now_blocked >= before_blocked + 2, f"({before_blocked} -> {now_blocked})")
 
             def shortcut_opens_tab(name):
                 before = tabs()

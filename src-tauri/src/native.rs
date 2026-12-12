@@ -1,7 +1,7 @@
 //! Accès direct à WebView2 : historique réel, raccourcis clavier quand la page a le focus,
 //! et blocage des requêtes publicitaires.
 
-use crate::{blocker, Shield, SiteBlocked, SiteShortcut, SiteState};
+use crate::{filters, Shield, SiteBlocked, SiteShortcut, SiteState};
 use tauri::{AppHandle, Emitter, Manager, Webview};
 use webview2_com::{
     take_pwstr, AcceleratorKeyPressedEventHandler, HistoryChangedEventHandler,
@@ -11,8 +11,12 @@ use webview2_com::{
 use windows::{
     core::{Interface, Result, BOOL, HSTRING, PWSTR},
     Win32::{
+        Foundation::HWND,
         System::Com::IStream,
-        UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_MENU, VK_SHIFT},
+        UI::{
+            Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_MENU, VK_SHIFT},
+            WindowsAndMessaging::{SetWindowPos, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE},
+        },
     },
 };
 
@@ -79,6 +83,21 @@ fn shortcut(key: u32, ctrl: bool, shift: bool, alt: bool) -> Option<&'static str
     })
 }
 
+fn resource_kind(context: COREWEBVIEW2_WEB_RESOURCE_CONTEXT) -> &'static str {
+    match context {
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE => "image",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA => "media",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT => "script",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_STYLESHEET => "stylesheet",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FONT => "font",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING => "ping",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_WEBSOCKET => "websocket",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH
+        | COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST => "xmlhttprequest",
+        _ => "other",
+    }
+}
+
 unsafe fn install(
     app: AppHandle,
     tab_id: String,
@@ -131,18 +150,20 @@ unsafe fn install(
             }
             if let Some(name) = shortcut(key, ctrl, shift, alt) {
                 args.SetHandled(true)?;
-                if let Some(main) = a.get_webview("main") {
-                    let _ = main.set_focus();
-                }
-                let _ = a.emit(
-                    "wafari-shortcut",
-                    SiteShortcut {
-                        key: name.to_string(),
-                        ctrl,
-                        shift,
-                        alt,
-                    },
-                );
+                let app = a.clone();
+                let shortcut = SiteShortcut {
+                    key: name.to_string(),
+                    ctrl,
+                    shift,
+                    alt,
+                };
+                // Depuis un autre fil, les deux actions passent après le retour du gestionnaire.
+                std::thread::spawn(move || {
+                    if let Some(main) = app.get_webview("main") {
+                        let _ = main.set_focus();
+                    }
+                    let _ = app.emit("wafari-shortcut", shortcut);
+                });
             }
             Ok(())
         })),
@@ -165,7 +186,9 @@ unsafe fn install(
             args.Request()?.Uri(&mut uri)?;
             let uri = take_pwstr(uri);
             let page = source(&core)?;
-            if app.state::<Shield>().allows(&page) || !blocker::should_block(&page, &uri) {
+            if app.state::<Shield>().allows(&page)
+                || !filters::should_block(&page, &uri, resource_kind(context))
+            {
                 return Ok(());
             }
             let response = environment.CreateWebResourceResponse(
@@ -209,5 +232,22 @@ pub fn action(webview: &Webview, action: &'static str) -> tauri::Result<()> {
             "stop" => core.Stop(),
             _ => core.Reload(),
         };
+    })
+}
+
+pub fn raise(webview: &Webview) -> tauri::Result<()> {
+    webview.with_webview(|platform| unsafe {
+        let mut container = HWND::default();
+        if platform.controller().ParentWindow(&mut container).is_ok() {
+            let _ = SetWindowPos(
+                container,
+                Some(HWND_TOP),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            );
+        }
     })
 }

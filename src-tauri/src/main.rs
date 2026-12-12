@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod blocker;
+mod filters;
 #[cfg(windows)]
 mod native;
 
@@ -131,7 +132,10 @@ async fn open_site(
         .initialization_script(BLOCKER)
         .incognito(private)
         .on_navigation(|url| matches!(url.scheme(), "http" | "https" | "about" | "blob" | "data"))
-        .on_page_load(move |_, payload| {
+        .on_page_load(move |webview, payload| {
+            if matches!(payload.event(), PageLoadEvent::Finished) {
+                hide_ads(&webview, payload.url().as_str());
+            }
             let _ = loading_app.emit(
                 "wafari-site-loading",
                 SiteLoading {
@@ -171,7 +175,56 @@ async fn open_site(
         .map_err(|e| e.to_string())?;
     #[cfg(windows)]
     native::attach(app, tab_id, &webview).map_err(|e| e.to_string())?;
-    webview.show().map_err(|e| e.to_string())
+    webview.show().map_err(|e| e.to_string())?;
+    raise(&webview)
+}
+
+/// Sans cela, l'interface reste au-dessus de la page et reçoit les clics à sa place.
+fn raise(webview: &tauri::Webview) -> Result<(), String> {
+    #[cfg(windows)]
+    native::raise(webview).map_err(|e| e.to_string())?;
+    let _ = webview;
+    Ok(())
+}
+
+fn focus_interface(app: &AppHandle) {
+    if let Some(main) = app.get_webview("main") {
+        let _ = main.set_focus();
+    }
+}
+
+fn hide_ads(webview: &tauri::Webview, page: &str) {
+    if webview.state::<Shield>().allows(page) {
+        return;
+    }
+    let Ok(css) = serde_json::to_string(&filters::cosmetic_css(page)) else {
+        return;
+    };
+    let _ = webview.eval(&format!(
+        "(()=>{{const s=document.createElement('style');s.textContent={css};document.documentElement.appendChild(s)}})()"
+    ));
+}
+
+fn filters_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    let base = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    Ok(base.join("filtres"))
+}
+
+#[tauri::command]
+fn filters_status() -> filters::Status {
+    filters::status()
+}
+
+#[tauri::command]
+async fn update_filters(app: AppHandle) -> Result<filters::Status, String> {
+    let dir = filters_dir(&app)?;
+    let changed = tauri::async_runtime::spawn_blocking(move || filters::update(&dir, true))
+        .await
+        .map_err(|e| e.to_string())?;
+    if !changed {
+        return Err("téléchargement impossible".into());
+    }
+    Ok(filters::status())
 }
 
 #[tauri::command]
@@ -235,8 +288,10 @@ fn set_site_state(
             .and_then(|_| webview.set_size(size))
             .and_then(|_| webview.show())
             .map_err(|e| e.to_string())?;
+        raise(&webview)?;
     } else {
         webview.hide().map_err(|e| e.to_string())?;
+        focus_interface(&app);
     }
     Ok(())
 }
@@ -245,6 +300,7 @@ fn set_site_state(
 fn close_site(app: AppHandle, tab_id: String) -> Result<(), String> {
     if let Some(webview) = app.get_webview(&site_label(&tab_id)?) {
         webview.close().map_err(|e| e.to_string())?;
+        focus_interface(&app);
     }
     Ok(())
 }
@@ -390,7 +446,9 @@ fn main() {
             site_action,
             find_in_page,
             close_site,
-            site_appearance
+            site_appearance,
+            filters_status,
+            update_filters
         ])
         .setup(|app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
@@ -400,6 +458,7 @@ fn main() {
                 .center()
                 .decorations(false)
                 .build()?;
+            filters::start(filters_dir(app.handle())?);
             Ok(())
         })
         .run(tauri::generate_context!())
