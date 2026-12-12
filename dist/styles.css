@@ -342,3 +342,19 @@ button.i:active{transform:scale(.92)}
 .pmenu .zrow b{font-size:12px;font-variant-numeric:tabular-nums}
 .pmenu .mi{display:block;width:100%;text-align:left;background:none;border:0;color:var(--txt);font:inherit;font-size:12.5px;padding:7px 8px;border-radius:6px;cursor:pointer}
 .pmenu .mi:hover{background:var(--chrome2)}
+
+.rdr{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;background:#fbfaf7;color:#1d1d1f}
+.rdr.th-sepia{background:#f4ecd8;color:#3a3020}
+.rdr.th-dark{background:#111214;color:#e6e6e6}
+.rdrbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.08)}
+.rdr.th-dark .rdrbar{border-bottom-color:rgba(255,255,255,.1)}
+.rdrt{flex:1;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdrt small{display:block;font-weight:400;font-size:11px;opacity:.55}
+.rdrc{display:flex;gap:6px}
+.rdrc button{border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit;border-radius:7px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer}
+.rdr.th-dark .rdrc button{border-color:rgba(255,255,255,.18)}
+.rdrbody{flex:1;overflow:auto;padding:38px 22px 90px}
+.rdrart{max-width:660px;margin:0 auto;line-height:1.64;font-family:Georgia,"Times New Roman",serif}
+.rdrart h1{font-size:1.65em;line-height:1.24;margin:0 0 18px;font-weight:600}
+.rdrart h2{font-size:1.16em;margin:1.7em 0 .55em;font-weight:600}
+.rdrart p{margin:0 0 1.05em}
