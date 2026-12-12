@@ -593,3 +593,15 @@ body{background:linear-gradient(160deg,#e9f1fb 0%,#f4f1ec 55%,#efe8f2 100%)}
 .i:hover{background:rgba(120,130,150,.16);transform:scale(1.04)}
 .toolbar .i svg,.bar .i svg{width:18px;height:18px}
 .bar .i svg{stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- 1.0.57 : barre d'outils en vraies icones ---- */
+.i svg,#lock svg,#shield svg,.chip svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+.i svg{width:17px;height:17px}
+#lock{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;color:var(--dim);flex:0 0 16px}
+#lock svg{width:12px;height:12px;stroke-width:1.9}
+#shield{display:inline-flex;align-items:center;gap:3px;color:var(--dim)}
+#shield svg{width:14px;height:14px}
+#shield b{font-size:11px;font-weight:600}
+#star.on svg{fill:var(--acc);stroke:var(--acc)}
+#star.on{color:var(--acc)}
+.i{display:inline-flex;align-items:center;justify-content:center;min-width:26px;min-height:26px}
