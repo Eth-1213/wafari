@@ -13,7 +13,7 @@ Navigateur léger pour Windows, avec une interface inspirée de Safari et des pr
 
 ## Moteur
 
-Wafari s'appuie sur WebView2, le moteur déjà présent dans Windows 10 et 11 : le paquet reste sous les 2 Mo et démarre immédiatement.
+Wafari s'appuie sur WebView2, le moteur déjà présent dans Windows 10 et 11. Les sites s'ouvrent dans des WebView natives intégrées à la fenêtre, ce qui permet aussi d'afficher les pages qui interdisent l'intégration en iframe.
 
 ## Installation
 
