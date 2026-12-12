@@ -293,3 +293,44 @@ button.i:active{transform:scale(.92)}
  .tab:hover,.i:hover,.tile:hover{background:rgba(255,255,255,.1)}
  .tab.on{background:#3f3f43;box-shadow:0 0 0 .5px rgba(255,255,255,.08)}
 }
+
+.start .sect{font-size:10.5px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin:18px auto 10px;max-width:700px;padding-left:2px}
+#freq .tile small{font-size:10px;color:var(--dim)}
+#privline{position:relative;margin-top:14px}
+
+/* ---- verre + icones vectorielles ---- */
+.bar,.toolbar{background:rgba(240,240,243,.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px)}
+@media (prefers-color-scheme:dark){ .bar,.toolbar{background:rgba(38,38,42,.72)} }
+.i svg{width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin:0 auto}
+.tab u svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;margin:0 auto}
+.tab{flex:1 1 0;min-width:52px;max-width:none}
+#lock svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6}
+#shield{display:flex;align-items:center;gap:3px}
+#shield svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.5}
+.radr svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6}
+/* ---- tuiles facon Safari ---- */
+.tile i{width:52px;height:52px;line-height:52px;border-radius:13px;background:#fff;font-size:20px;
+ box-shadow:0 4px 14px rgba(0,0,0,.13);border:1px solid rgba(0,0,0,.05);margin-bottom:8px}
+.tile i img{width:30px;height:30px;object-fit:contain;border-radius:6px}
+/* ---- rapport de confidentialite ---- */
+.priv{max-width:700px;margin:2px auto 0;display:flex;align-items:center;gap:10px;background:var(--card);
+ border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.priv .pico{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(10,132,255,.12);color:var(--acc)}
+.priv .pico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+.priv b{display:block;font-size:12px}
+.priv small{font-size:11px;color:var(--dim)}
+/* ---- fonds de page de depart ---- */
+.bgbtn{position:absolute;right:16px;bottom:16px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);
+ background:var(--card);color:var(--dim);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px}
+.bgbtn:hover{color:var(--txt)}
+.walls{display:flex;gap:12px;margin:6px 0 16px}
+.walls .w{width:74px;height:50px;border-radius:9px;border:1px solid var(--line);cursor:pointer}
+.walls .light{background:linear-gradient(160deg,#d9e6f7,#eef1f6 45%,#f7f4ef)}
+.walls .dark{background:linear-gradient(160deg,#151a22,#0e1116 60%,#191320)}
+.walls .grad{background:linear-gradient(135deg,#0b2b4a,#2c1f52 45%,#5b2140)}
+.start.wall-light{background:var(--wall)}
+.start.wall-dark{background:linear-gradient(160deg,#151a22,#0e1116 60%,#191320)}
+.start.wall-grad{background:linear-gradient(135deg,#0b2b4a,#2c1f52 45%,#5b2140 80%)}
+.start.wall-dark .hero h1,.start.wall-grad .hero h1,.start.wall-dark .tile span,.start.wall-grad .tile span{color:#fff}
+.start.wall-dark .hero p,.start.wall-grad .hero p,.start.wall-dark .sect,.start.wall-grad .sect,.start.wall-dark .tile small,.start.wall-grad .tile small{color:rgba(255,255,255,.66)}
+.start.wall-dark .hero input,.start.wall-grad .hero input{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2);color:#fff}
