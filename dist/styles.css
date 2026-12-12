@@ -519,3 +519,8 @@ body.dark .stabit:hover{background:rgba(255,255,255,.08)}
 .start{overflow-y:auto;overflow-x:hidden;padding:22px 20px 12px}
 .start .hero{margin-bottom:14px}
 .fine{position:static;left:auto;right:auto;bottom:auto;margin:16px auto 2px;padding:0 12px;line-height:1.35}
+
+/* credits dans les reglages */
+.credits{margin-top:14px;padding:12px 14px;border-radius:11px;background:rgba(127,127,127,.10);text-align:left}
+.credits b{display:block;font-size:12px;margin-bottom:6px;color:var(--txt)}
+.credits p{margin:0 0 4px;font-size:11.5px;line-height:1.5;color:var(--dim)}
