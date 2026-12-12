@@ -9,7 +9,7 @@
 - [x] Effacement selectif des donnees
 - [x] Menu contextuel des onglets
 - [ ] Mode lecture
-- [ ] Gestion des telechargements
+- [x] Gestion des telechargements
 - [x] Suggestions de saisie dans la barre d adresse
 - [ ] Recherche dans la page
 - [x] Raccourcis clavier complets
