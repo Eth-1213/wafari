@@ -447,7 +447,7 @@ function show(){
  f.classList.remove("frame-on"); s.hidden=true; b.hidden=true;
  if(!t.url){ s.hidden=false; return; }
  if(t.embedded){ f.src=t.url; f.classList.add("frame-on"); }
- else { b.hidden=false; var hh=""; try{ hh=new URL(t.url).hostname.replace(/^www\./,"") }catch(e){} var eH=document.getElementById("errhost"); if(eH) eH.textContent=hh||t.url; var eP=document.getElementById("errp"); if(eP) eP.textContent="Wafari n'a pas pu afficher "+((hh||"cette page"))+" dans cette fenêtre. Le site bloque peut-être l'affichage intégré."; }
+ else { s.hidden=true; s.style.display="none"; b.hidden=false; var hh=""; try{ hh=new URL(t.url).hostname.replace(/^www\./,"") }catch(e){} var eH=document.getElementById("errhost"); if(eH) eH.textContent=hh||t.url; var eP=document.getElementById("errp"); if(eP) eP.textContent="Wafari n'a pas pu afficher "+((hh||"cette page"))+" dans cette fenêtre. Le site bloque peut-être l'affichage intégré."; }
  document.getElementById("lock").textContent=t.url.indexOf("https")===0?"🔒":"⚠️";
  updateShield(); updateStar();
 }
