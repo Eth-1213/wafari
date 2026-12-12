@@ -231,3 +231,7 @@ button.i:active{transform:scale(.92)}
 
 .fine{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:var(--dim);font-size:11px;letter-spacing:.02em;pointer-events:none}
 .note.small{font-size:11px;opacity:.75;margin-top:4px}
+
+.view .prog{position:absolute;left:0;right:0;top:0;height:2px;z-index:9;pointer-events:none;opacity:0;transition:opacity .2s}
+.view .prog.on{opacity:1}
+.view .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0a84ff,#34c759);box-shadow:0 0 10px rgba(10,132,255,.55);transition:width .16s linear}
