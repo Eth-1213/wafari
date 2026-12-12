@@ -774,3 +774,17 @@ html[data-theme="dark"] #sheet .sheet,body.dark #sheet .sheet{border-color:rgba(
 #stab .stabit b.dot,#side .stabit b.dot{display:block;flex:0 0 9px;width:9px;height:9px;min-width:9px;border-radius:3px;margin:0;align-self:center}
 #stab .stabit,#side .stabit{height:32px;line-height:1;overflow:hidden}
 #stab .stabit span,#side .stabit span{line-height:1.2;display:block}
+
+/* ---- 1.0.71 : panneau Protections opaque et lisible ---- */
+#panel,.panel{
+  background:linear-gradient(180deg,rgba(252,252,254,.975),rgba(245,245,249,.965));
+  border:1px solid rgba(255,255,255,.72);
+  -webkit-backdrop-filter:blur(34px) saturate(180%);backdrop-filter:blur(34px) saturate(180%);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.9),0 26px 60px rgba(10,20,40,.30);
+  border-radius:16px;color:var(--txt)}
+html[data-theme="dark"] #panel,html[data-theme="dark"] .panel,body.dark #panel,body.dark .panel{
+  background:linear-gradient(180deg,rgba(42,42,48,.975),rgba(32,32,38,.97));border-color:rgba(255,255,255,.09)}
+#panel h3,.panel h3{font-size:13.5px;font-weight:700;margin:0 0 8px}
+#panel .row,.panel .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px solid rgba(127,127,127,.16)}
+#panel .row:last-of-type{border-bottom:0}
+#panel .row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
