@@ -760,3 +760,12 @@ html[data-theme="dark"] #sheet .sheet,body.dark #sheet .sheet{border-color:rgba(
 .tile small,.grid a small{display:block;width:100%;max-width:100%;font-size:9.5px;line-height:1.2;text-align:center;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.72}
 .tile .ic,.grid a .ic{flex:0 0 auto;margin-bottom:2px}
+
+/* ---- 1.0.69 : barre laterale, pastille d onglet a la bonne taille ---- */
+#stab{display:flex;flex-direction:column;gap:2px}
+#side .stabit,#stab .stabit{display:flex;align-items:center;gap:9px;height:32px;min-width:0}
+#side .stabit i,#stab .stabit i{display:block;flex:0 0 12px;width:12px;height:12px;min-width:12px;border-radius:4px;margin:0}
+#side .stabit span,#stab .stabit span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+#side .stabit u,#stab .stabit u{flex:0 0 16px;width:16px;text-align:center;text-decoration:none;font-size:13px;line-height:1;opacity:0}
+#side .stabit:hover u,#stab .stabit:hover u{opacity:.5}
+#side .stabit.on u{opacity:.45}
