@@ -769,3 +769,8 @@ html[data-theme="dark"] #sheet .sheet,body.dark #sheet .sheet{border-color:rgba(
 #side .stabit u,#stab .stabit u{flex:0 0 16px;width:16px;text-align:center;text-decoration:none;font-size:13px;line-height:1;opacity:0}
 #side .stabit:hover u,#stab .stabit:hover u{opacity:.5}
 #side .stabit.on u{opacity:.45}
+
+/* ---- 1.0.70 : pastille d onglet dediee dans la barre laterale ---- */
+#stab .stabit b.dot,#side .stabit b.dot{display:block;flex:0 0 9px;width:9px;height:9px;min-width:9px;border-radius:3px;margin:0;align-self:center}
+#stab .stabit,#side .stabit{height:32px;line-height:1;overflow:hidden}
+#stab .stabit span,#side .stabit span{line-height:1.2;display:block}
