@@ -30,7 +30,7 @@ jobs:
       - name: Test de bout en bout
         shell: pwsh
         run: |
-          pip install playwright
+          pip install playwright pillow
           python tests/e2e_windows.py src-tauri/target/release/wafari.exe
       - uses: actions/upload-artifact@v4
         with:

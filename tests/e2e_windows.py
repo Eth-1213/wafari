@@ -57,6 +57,17 @@ def enable_devtools(exe_name):
             winreg.SetValueEx(handle, exe_name, 0, winreg.REG_SZ, "--remote-debugging-port=9222")
 
 
+def screenshot(label):
+    """Capture d'écran réduite, recopiée dans le journal pour pouvoir la relire."""
+    import base64, io
+    from PIL import ImageGrab
+    image = ImageGrab.grab()
+    image.thumbnail((900, 900))
+    data = io.BytesIO()
+    image.convert("RGB").save(data, "JPEG", quality=55)
+    print(f"IMAGE {label} {base64.b64encode(data.getvalue()).decode()}", flush=True)
+
+
 def check(name, ok, detail=""):
     print(f"::{'notice' if ok else 'error'}::{'ok' if ok else 'ECHEC'} {name} {detail}", flush=True)
     if not ok:
@@ -151,6 +162,9 @@ def main(exe):
             click(hwnd, 600, 160)
             if site:
                 print("::notice::après clic : page focus", site.evaluate("document.hasFocus()"), "actif", site.evaluate("document.activeElement.id"), "interface focus", focus(), "vue", site.evaluate("[innerWidth,innerHeight]"), "zone", ui.evaluate("JSON.stringify(document.querySelector('.view').getBoundingClientRect())"), flush=True)
+            screenshot("apres-clic")
+            if site:
+                print("::notice::visibilite page", site.evaluate("document.visibilityState"), flush=True)
             press("ctrl", "v")
             if site:
                 print("::notice::journal page", site.evaluate("__j"), flush=True)
