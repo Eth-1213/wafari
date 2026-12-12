@@ -21,6 +21,7 @@
 - [x] Habillage Safari : barre unifiee, onglets compacts, capsule d adresse
 - [x] Page de depart avec Favoris et Frequemment visites
 - [x] Icones vectorielles fines et effets de verre
+- [x] Menu de page aA (zoom par site, copier, ouvrir ailleurs)
 - [ ] Mode lecture
 - [x] Gestion des telechargements
 - [x] Suggestions de saisie dans la barre d adresse
