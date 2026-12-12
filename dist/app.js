@@ -37,6 +37,19 @@ function toast(msg){
 }
 var state={clean:0,tabs:[],i:0,priv:false,blocked:0,hist:JSON.parse(LS.getItem("nav.hist")||"[]"),bm:JSON.parse(LS.getItem("nav.bm")||"[]"),rl:JSON.parse(LS.getItem("nav.rl")||"[]")};
 function track(host){for(var k=0;k<TRACK.length;k++)if(host.indexOf(TRACK[k])>=0)return true;return false}
+function parse(v){
+ var q=String(v||"").trim();
+ if(!q) return "";
+ if(/^https?:\/\//i.test(q)) return q;
+ if(/^(localhost|(?:[\w-]+\.)+[a-z]{2,}|(?:\d{1,3}\.){3}\d{1,3})(?::\d+)?(?:[/?#].*)?$/i.test(q)) return "https://"+q;
+ if(/^[a-z][a-z0-9+.-]*:/i.test(q)) return q;
+ var engines={
+  google:"https://www.google.com/search?q=",
+  bing:"https://www.bing.com/search?q=",
+  start:"https://www.startpage.com/sp/search?query="
+ };
+ return (engines[SET.engine]||"https://duckduckgo.com/?q=")+encodeURIComponent(q);
+}
 function clean(u){
  var p=u.split("#")[0].split("?");
  if(p.length<2) return u;
@@ -84,7 +97,7 @@ function renderTabs(){
   if(x.loading){ b0.className="spin"; b0.style.background="transparent"; }
   else if(x.url&&hst){ b0.className=""; paintIcon(b0,hst,(hst.replace(/^www\./,"")[0]||"?").toUpperCase()); }
   else { b0.style.background="transparent"; }
-  d.onclick=function(e){ if(e.target.tagName==="U"){closeTab(n)} else {state.i=n;show()} };
+  d.onclick=function(e){ if(e.target.closest("u")){closeTab(n)} else {state.i=n;show()} };
   d.oncontextmenu=function(e){ e.preventDefault(); tabMenu(e.clientX,e.clientY,n); };
   t.appendChild(d);
  });
