@@ -32,7 +32,7 @@
 - [x] Favoris personnalises (ajout et retrait)
 - [x] Icones de sites (favicons)
 - [ ] Apercus de pages
-- [ ] Mots de passe et remplissage
+- [x] Gestionnaire de mots de passe local (coffre, generateur)
 - [x] Filtre anti-pubs natif et listes locales
 - [x] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
