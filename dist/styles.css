@@ -605,3 +605,10 @@ body{background:linear-gradient(160deg,#e9f1fb 0%,#f4f1ec 55%,#efe8f2 100%)}
 #star.on svg{fill:var(--acc);stroke:var(--acc)}
 #star.on{color:var(--acc)}
 .i{display:inline-flex;align-items:center;justify-content:center;min-width:26px;min-height:26px}
+
+/* ---- 1.0.58 : etats d affichage garantis ---- */
+body:has(#start:not([hidden])) #blocked{display:none!important}
+body:has(#frame.frame-on) #start{display:none!important}
+#blocked[hidden],#start[hidden],#frame[hidden],#panel[hidden]{display:none!important}
+.grid a,.tile{opacity:1!important;animation:none!important}
+.grid a,.tile{filter:none}
