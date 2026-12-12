@@ -203,6 +203,19 @@ function freqList(){
  order.sort(function(a,b){ return c[b].n-c[a].n });
  return order.slice(0,6).map(function(h){ return {h:h,u:c[h].u,n:c[h].n} });
 }
+var DISC=[["fr.wikipedia.org","Wikipédia"],["lemonde.fr","Le Monde"],["youtube.com","YouTube"],["github.com","GitHub"],["meteosuisse.admin.ch","Météo"],["news.ycombinator.com","Hacker News"]];
+function renderDisc(){
+ var g=document.getElementById("disc"); if(!g) return; g.innerHTML="";
+ DISC.forEach(function(x){
+  var a=document.createElement("a"); a.className="tile"; a.href="#";
+  a.innerHTML='<i></i><span></span><small></small>';
+  var ic=a.querySelector("i"); ic.style.background=favColor(x[0]); ic.textContent=(x[1].charAt(0)||"?").toUpperCase();
+  a.querySelector("span").textContent=x[1];
+  a.querySelector("small").textContent=x[0];
+  a.onclick=function(e){ e.preventDefault(); go("https://"+x[0]); };
+  g.appendChild(a);
+ });
+}
 function renderFreq(){
  var g=document.getElementById("freq"); if(!g) return; g.innerHTML="";
  var f=freqList();
@@ -419,7 +432,7 @@ function panel(){
 }
 function show(){
  var t=tab();
- renderTabs(); renderSide(); renderFreq();
+ renderTabs(); renderSide(); renderFreq(); renderDisc();
  try{ var pc=document.getElementById("pcount"); if(pc) pc.textContent=((state.clean||0)+liveBlocked())+" traqueurs bloqués sur cette session"; }catch(e){}
  try{ var pl=document.getElementById("privline"); if(pl) pl.textContent=(state.clean||0)==1?"1 paramètre de suivi retiré":" "+(state.clean||0)+" paramètres de suivi retirés"; }catch(e){}
  document.getElementById("url").value=t.url||"";
