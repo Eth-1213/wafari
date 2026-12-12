@@ -109,3 +109,16 @@ body.priv .chip{background:#8e44ff;color:#fff;border-color:#8e44ff}
 #sheet .zctl{display:flex;align-items:center;gap:6px}
 #sheet .zctl button{font:inherit;width:24px;height:24px;border-radius:6px;border:1px solid var(--line);background:var(--chrome2);color:var(--txt);cursor:pointer;line-height:1}
 #sheet .zctl b{min-width:42px;text-align:center;font-weight:500}
+
+.side h4.clk{cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.side h4.clk i{font-style:normal;font-weight:500;text-transform:none;letter-spacing:0;color:var(--acc);font-size:11px}
+#sheet .sheet.wide{width:440px}
+#sheet #hSearch{width:100%;font:inherit;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--chrome2);color:var(--txt);outline:none;margin-bottom:8px}
+#sheet #hSearch:focus{border-color:var(--acc)}
+#sheet .hlist{max-height:48vh;overflow-y:auto;display:flex;flex-direction:column}
+#sheet .hrow{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+#sheet .hrow a{flex:1;color:var(--txt);text-decoration:none;font-size:12px;padding:6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .hrow a:hover{color:var(--acc)}
+#sheet .hrow button{background:none;border:0;color:var(--dim);cursor:pointer;font-size:13px;width:22px;height:22px;border-radius:5px}
+#sheet .hrow button:hover{background:var(--chrome2);color:var(--txt)}
+#sheet .hempty{color:var(--dim);font-size:12px;padding:14px 2px;text-align:center}
