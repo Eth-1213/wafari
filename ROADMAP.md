@@ -42,6 +42,7 @@
 - [x] Page d erreur facon Safari avec bouton Reessayer
 - [x] Rapport de confidentialite par site dans le panneau Protections
 - [x] Finition graphique : centrage des icones, ellipses, plus aucun chevauchement
+- [x] Tuiles A decouvrir sur la page de depart
 - [x] Filtre anti-pubs natif et listes locales
 - [x] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
