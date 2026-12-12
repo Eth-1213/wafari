@@ -54,7 +54,7 @@ function paintIcon(box,host,letter){
 function renderTabs(){
  var t=document.getElementById("tabs"); t.innerHTML="";
  state.tabs.forEach(function(x,n){
-  var d=document.createElement("div"); d.className="tab"+(n===state.i?" on":"");
+  var d=document.createElement("div"); d.className="tab"+(n===state.i?" on":"")+(x.pin?" pin":"");
   d.innerHTML='<b></b><span></span><u>×</u>';
   d.querySelector("span").textContent=x.title;
   var hst=""; try{ hst=new URL(x.url||"about:blank").hostname }catch(e){}
@@ -72,7 +72,8 @@ function tabMenu(x,y,n){
  var t=state.tabs[n]; if(!t) return;
  var m=document.createElement("div"); m.id="tabmenu";
  var items=[
-  ["Dupliquer l'onglet",function(){ var c={title:t.title,url:t.url,hist:(t.hist||[]).slice(),h:t.h,embedded:t.embedded}; state.tabs.splice(n+1,0,c); state.i=n+1; show(); }],
+  ["Épingler l'onglet",function(){ t.pin=!t.pin; saveTabs(); show(); toast(t.pin?"Onglet épinglé":"Onglet détaché"); }],
+  ["Dupliquer l'onglet",function(){ var c={title:t.title,url:t.url,hist:(t.hist||[]).slice(),h:t.h,embedded:t.embedded,pin:!!t.pin}; state.tabs.splice(n+1,0,c); state.i=n+1; show(); }],
   ["Recharger",function(){ state.i=n; show(); reload(); }],
   ["Fermer l'onglet",function(){ closeTab(n); }],
   ["Fermer les autres",function(){ state.tabs=[state.tabs[n]]; state.i=0; show(); }],
