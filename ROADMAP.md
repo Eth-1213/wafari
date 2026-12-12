@@ -36,6 +36,7 @@
 - [x] Mode nuit par site (inversion des couleurs reversible)
 - [x] Liste des onglets dans la barre laterale (ouverture, fermeture)
 - [x] Panneau Reglages du site (zoom, mode nuit, fenetres, oubli)
+- [x] Onglets epingles compacts (icone seule dans la barre)
 - [x] Filtre anti-pubs natif et listes locales
 - [x] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
