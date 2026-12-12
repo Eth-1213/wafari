@@ -70,6 +70,18 @@ def main(exe):
     app = subprocess.Popen([exe])
     try:
         with sync_playwright() as p:
+            import urllib.request
+            for _ in range(60):
+                try:
+                    targets = urllib.request.urlopen("http://127.0.0.1:9222/json", timeout=2).read().decode()
+                    if '"page"' in targets:
+                        break
+                except Exception as error:
+                    targets = repr(error)
+                time.sleep(1)
+            time.sleep(3)
+            print("::notice::cibles", " ".join(targets.split())[:1500], flush=True)
+            print("::notice::fenetre", user32.FindWindowW(None, "Wafari"), app.poll(), flush=True)
             for _ in range(60):
                 try:
                     browser = p.chromium.connect_over_cdp("http://127.0.0.1:9222")
