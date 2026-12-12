@@ -46,9 +46,36 @@ fn recents() -> Vec<Vec<String>> {
     out.into_iter().take(40).map(|x| x.1).collect()
 }
 
+fn data_dir() -> Option<std::path::PathBuf> {
+    let base = std::env::var("USERPROFILE").ok()?;
+    Some(std::path::Path::new(&base).join("Downloads"))
+}
+
+#[tauri::command]
+fn export_bookmarks(json: String) -> String {
+    let dir = match data_dir() {
+        Some(d) => d,
+        None => return String::new(),
+    };
+    let path = dir.join("wafari-signets.json");
+    match std::fs::write(&path, json) {
+        Ok(_) => path.to_string_lossy().to_string(),
+        Err(_) => String::new(),
+    }
+}
+
+#[tauri::command]
+fn import_bookmarks() -> String {
+    let dir = match data_dir() {
+        Some(d) => d,
+        None => return String::new(),
+    };
+    std::fs::read_to_string(dir.join("wafari-signets.json")).unwrap_or_default()
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![recents])
+        .invoke_handler(tauri::generate_handler![recents, export_bookmarks, import_bookmarks])
         .setup(|app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Wafari")
