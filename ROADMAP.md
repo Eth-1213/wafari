@@ -35,6 +35,7 @@
 - [x] Gestionnaire de mots de passe local (coffre, generateur)
 - [x] Mode nuit par site (inversion des couleurs reversible)
 - [x] Liste des onglets dans la barre laterale (ouverture, fermeture)
+- [x] Panneau Reglages du site (zoom, mode nuit, fenetres, oubli)
 - [x] Filtre anti-pubs natif et listes locales
 - [x] Nettoyage des parametres de suivi
 - [x] Zoom de page (Ctrl + / Ctrl - / Ctrl 0)
