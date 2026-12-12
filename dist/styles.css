@@ -501,3 +501,10 @@ body.dark .stabit:hover{background:rgba(255,255,255,.08)}
 .ov h3{letter-spacing:-.01em}
 .panel .row span{font-size:12px}
 .srg i{line-height:1.35}
+
+/* correctif : les blocs masqués restent masqués */
+[hidden]{display:none !important}
+.block[hidden],.panel[hidden],.pal[hidden],#sheet[hidden]{display:none !important}
+/* correctif : plus de tuiles fantomes (animation d opacite retiree) */
+.grid a{opacity:1 !important;animation:none !important}
+.tile{animation:none !important;opacity:1 !important}
