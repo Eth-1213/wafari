@@ -132,3 +132,11 @@ body.priv .chip{background:#8e44ff;color:#fff;border-color:#8e44ff}
 #sheet .fld input:focus{border-color:var(--acc)}
 #toast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,14px);background:rgba(28,28,30,.92);color:#fff;font-size:12px;padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60;backdrop-filter:blur(12px)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+.toolbar{position:relative}
+#sugg{position:absolute;left:64px;right:96px;top:41px;background:var(--card);backdrop-filter:blur(24px);border:1px solid var(--line);border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.2);padding:4px;display:none;z-index:40;max-height:260px;overflow-y:auto}
+#sugg.on{display:block}
+#sugg .sg{display:flex;align-items:baseline;gap:8px;padding:6px 9px;border-radius:7px;cursor:default;font-size:12.5px}
+#sugg .sg b{font-weight:500;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sugg .sg small{color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sugg .sg.on{background:var(--acc)}
+#sugg .sg.on b,#sugg .sg.on small{color:#fff}
