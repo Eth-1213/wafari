@@ -1,7 +1,11 @@
 [package]
 name = "wafari"
-version = "1.2.1"
+version = "1.2.2"
 edition = "2021"
+description = "Navigateur léger, interface inspirée de Safari"
+authors = ["Gmo657"]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Gmo657/wafari"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
