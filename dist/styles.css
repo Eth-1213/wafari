@@ -1025,3 +1025,70 @@ body>.prog i{background:linear-gradient(90deg,#0a84ff,#5ac8fa)}
 .findbar input{width:220px;height:28px;border-radius:var(--r1);background:var(--chrome2);border-color:transparent}
 .findbar button{width:28px;height:28px;border-radius:var(--r1)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+/* =====================================================================
+   Wafari 1.2.1 — barre unique façon Safari
+   Une seule rangée de verre : onglets, capsule d'adresse centrée,
+   actions à droite, page de départ aux titres de section Safari.
+   ===================================================================== */
+.chrome{background:var(--chrome);-webkit-backdrop-filter:saturate(180%) blur(26px);backdrop-filter:saturate(180%) blur(26px);
+  border-bottom:.5px solid var(--line)}
+.bar{display:flex;align-items:center;height:52px;padding:0 12px 0 84px;gap:9px;position:relative;
+  background:transparent;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.bar .lights{position:absolute;left:14px;top:20px;display:flex;gap:8px;padding:0;margin:0}
+.bar .tb-group{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.bar .tb-end{gap:1px;margin-left:2px}
+.bar .tabs{flex:1 1 260px;min-width:90px;max-width:430px;height:100%;align-items:center;gap:3px;padding:0}
+.bar .addr{flex:1 1 300px;max-width:520px;margin:0 auto;height:31px;border-radius:8px;padding:0 8px;gap:6px}
+.i[hidden],.chip[hidden]{display:none!important}
+#sugg{top:49px}
+body>.prog{top:52px}
+.findbar{top:52px}
+
+/* onglets Safari */
+.tab{height:30px;border-radius:7px;padding:0 11px;font-size:12.5px;gap:6px;opacity:.72;
+  flex:1 1 0;min-width:52px;max-width:220px;background:transparent;color:var(--txt)}
+.tab:hover{background:var(--chrome2);opacity:1}
+.tab.on{background:var(--card);opacity:1;box-shadow:0 1px 2px rgba(0,0,0,.10),0 0 0 .5px rgba(0,0,0,.06)}
+.tab b{width:14px;height:14px;border-radius:3.5px;font-size:8px}
+.tab u{width:16px;height:16px;line-height:15px;border-radius:4px;opacity:.3}
+.tab u:hover{background:var(--chrome2);opacity:1;transform:none}
+.tab.pin{max-width:160px}
+
+/* capsule d'adresse */
+.addr{background:var(--chrome2);border:1px solid transparent;box-shadow:none}
+.addr:hover{background:rgba(118,118,128,.17);box-shadow:none}
+.addr:focus-within{background:var(--bg);border-color:rgba(10,132,255,.5);box-shadow:0 0 0 3.5px rgba(10,132,255,.14)}
+.addr input{text-align:center;font-size:12.5px;color:var(--txt)}
+.addr:focus-within input{text-align:left}
+#lock{opacity:.5;font-size:0}
+#lock svg{width:12px;height:12px}
+#shield{opacity:.6;font-size:10.5px;padding:1px 4px}
+.i{width:27px;height:27px;border-radius:6px}
+.bar .i svg{width:17px;height:17px}
+.aA{width:26px;height:22px;font-size:11px;font-weight:600;opacity:.55}
+.radr{width:21px;height:21px}
+
+/* page de départ Safari */
+.start{padding:36px 24px 80px}
+.hero{max-width:640px;margin:0 auto 8px;text-align:center}
+.hero h1{font-size:22px;font-weight:600;letter-spacing:-.35px}
+.hero p{font-size:11.5px;margin:3px 0 15px;letter-spacing:0}
+.start #q{max-width:440px;height:34px;border-radius:9px;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.sect{font-size:19px;font-weight:600;letter-spacing:-.35px;text-transform:none;color:var(--txt);
+  margin:28px auto 10px;padding:0 2px}
+.sect-h{margin:28px auto 10px}
+.sect-h .sect{margin:0}
+.mini{font-size:11.5px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:16px 6px;max-width:800px}
+#tiles .tile{padding:6px 4px}
+#tiles .tile small{display:none}
+.tile i{width:62px;height:62px;line-height:62px;border-radius:14px;margin:0 auto 7px;background:#fff}
+.tile i img{width:34px;height:34px}
+.tile span,.tile .nm{font-size:12px;font-weight:400}
+.tile small{font-size:10.5px}
+.priv{padding:15px 16px;border-radius:12px}
+.priv b{font-size:13px;font-weight:600}
+.priv small{font-size:12px}
+.hint{font-size:12px;margin-top:10px}
