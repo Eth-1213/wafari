@@ -1116,3 +1116,20 @@ function favManager(){
 try{ ["manageFavs","manageFavs2"].forEach(function(id){ var b=document.getElementById(id); if(b) b.onclick=favManager; }); }catch(e){}
 try{ renderTiles(); renderSide(); }catch(e){}
 setTimeout(function(){ favSync(); }, 900);
+
+/* ---- barre unique : lecture et telechargements dans le menu de page ---- */
+(function(){
+ var basePageMenu=pageMenu;
+ pageMenu=function(){
+  var was=document.getElementById("pmenu");
+  basePageMenu.apply(null,arguments);
+  if(was) return;
+  var m=document.getElementById("pmenu"); if(!m) return;
+  var r=document.createElement("button"); r.className="mi"; r.textContent="Mode lecture";
+  r.onclick=function(){ m.remove(); readerOpen(); };
+  var d=document.createElement("button"); d.className="mi"; d.textContent="Téléchargements";
+  d.onclick=function(){ m.remove(); downloads(); };
+  var anchor=m.querySelector("#msite");
+  if(anchor){ m.insertBefore(r,anchor); m.insertBefore(d,anchor); } else { m.appendChild(r); m.appendChild(d); }
+ };
+})();
