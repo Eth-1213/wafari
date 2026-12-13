@@ -4,35 +4,64 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect x='16' y='16' width='480' height='480' rx='108' fill='%230a63d8'/%3E%3Ccircle cx='256' cy='256' r='168' fill='%23f3f7ff'/%3E%3Cpolygon points='256,120 300,256 256,236 212,256' fill='%23ff3b30'/%3E%3Cpolygon points='256,392 212,256 256,276 300,256' fill='%23d8dee8'/%3E%3Ccircle cx='256' cy='256' r='14' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head><body>
-<div class="bar" data-tauri-drag-region><div class="lights"><i id="lClose" title="Fermer"></i><i id="lMin" title="Réduire"></i><i id="lMax" title="Agrandir"></i></div>
- <div class="tabs" id="tabs"></div><button class="i" id="newtab" title="Nouvel onglet">＋</button><button class="i" id="ovBtn" title="Tous les onglets (Ctrl+Maj+O)">▦</button></div>
-<div class="toolbar">
- <button class="i" id="back" title="Précédent">‹</button>
- <button class="i" id="fwd" title="Suivant">›</button>
- <button class="i" id="sideBtn" title="Barre latérale">▤</button>
- <button class="chip" id="priv" hidden title="Quitter la navigation privée">Privé</button>
- <button class="chip" id="zoom" hidden title="Zoom de la page">100%</button>
- <div class="addr"><button class="i aA" id="pag" title="Réglages de la page">aA</button><span id="lock">🔒</span><input id="url" placeholder="Rechercher ou saisir une adresse" spellcheck="false"><button class="i radr" id="reloadBtn" title="Recharger la page" aria-label="Recharger la page">⟳</button><span class="shield" id="shield">🛡 <b>0</b></span></div>
- <div id="sugg"></div>
- <button class="i" id="find" title="Recherche rapide (Ctrl+K)"></button>
- <button class="i" id="share" title="Partager">⤴</button>
- <button class="i" id="star" title="Signet">☆</button>
- <button class="i" id="reader" title="Mode lecture">☰</button>
- <button class="i" id="dl" title="Téléchargements">⭳</button>
- <button class="i" id="menu" title="Réglages">⋯</button>
+<div class="chrome">
+ <div class="bar" data-tauri-drag-region>
+  <div class="lights"><i id="lClose" title="Fermer"></i><i id="lMin" title="Réduire"></i><i id="lMax" title="Agrandir"></i></div>
+  <div class="tabs" id="tabs"></div>
+  <button class="i" id="newtab" title="Nouvel onglet (Ctrl+T)"></button>
+  <button class="i" id="ovBtn" title="Tous les onglets (Ctrl+Maj+O)"></button>
+ </div>
+ <div class="toolbar">
+  <div class="tb-group">
+   <button class="i" id="back" title="Précédent"></button>
+   <button class="i" id="fwd" title="Suivant"></button>
+   <button class="i" id="sideBtn" title="Barre latérale"></button>
+  </div>
+  <div class="tb-group tb-mid">
+   <button class="chip" id="priv" hidden title="Quitter la navigation privée">Privé</button>
+   <button class="chip" id="zoom" hidden title="Zoom de la page">100%</button>
+  </div>
+  <div class="addr">
+   <button class="i aA" id="pag" title="Réglages de la page">aA</button>
+   <span id="lock"></span>
+   <input id="url" placeholder="Rechercher ou saisir une adresse" spellcheck="false">
+   <button class="i radr" id="reloadBtn" title="Recharger la page" aria-label="Recharger la page"></button>
+   <span class="shield" id="shield"></span>
+  </div>
+  <div class="tb-group tb-end">
+   <button class="i" id="find" title="Recherche rapide (Ctrl+K)"></button>
+   <button class="i" id="share" title="Partager"></button>
+   <button class="i" id="star" title="Signet"></button>
+   <button class="i" id="reader" title="Mode lecture"></button>
+   <button class="i" id="dl" title="Téléchargements"></button>
+   <button class="i" id="menu" title="Réglages"></button>
+  </div>
+  <div id="sugg"></div>
+ </div>
 </div>
 <div class="prog" id="prog"><i></i></div>
 <div class="findbar" id="findbar" hidden><input id="findq" placeholder="Rechercher dans la page" spellcheck="false"><button id="findPrev" title="Précédent">‹</button><button id="findNext" title="Suivant">›</button><button id="findClose" title="Fermer">×</button></div>
 <div class="wrap">
- <aside class="side" id="side"><div class="sideq"><input id="sideq" placeholder="Filtrer signets, historique" spellcheck="false"></div><h4>Onglets</h4><div id="stab"></div><h4>Signets</h4><div id="bms"></div><h4>Favoris</h4><div id="favs"></div><h4>Liste de lecture</h4><div id="readlist"></div><h4 id="histH" class="clk">Historique <i>Tout</i></h4><div id="hist"></div></aside>
+ <aside class="side" id="side">
+  <div class="sideq"><input id="sideq" placeholder="Rechercher" spellcheck="false"></div>
+  <h4>Onglets</h4><div id="stab"></div>
+  <h4>Signets</h4><div id="bms"></div>
+  <h4>Favoris<button class="mini" id="manageFavs" title="Gérer les favoris">Gérer</button></h4><div id="favs"></div>
+  <h4>Liste de lecture</h4><div id="readlist"></div>
+  <h4 id="histH" class="clk">Historique <i>Tout</i></h4><div id="hist"></div>
+ </aside>
  <div class="view">
   <div class="start" id="start">
    <div class="hero"><h1 id="hello">Page de départ</h1><p id="clock"></p><input id="q" placeholder="Rechercher sur le Web" spellcheck="false" autocomplete="off"></div>
-   <h4 class="sect">Favoris</h4><div class="grid" id="tiles"></div><h4 class="sect">Fréquemment visités</h4><div class="grid" id="freq"></div>
-<h4 class="sect">À découvrir</h4><div class="grid" id="disc"></div>
-<h4 class="sect">Rapport de confidentialité</h4>
-<div class="priv"><span class="pico" id="pico"></span><div><b>Protections Wafari</b><small id="pcount">0 traqueur bloqué</small></div></div>
-<button class="bgbtn" id="bgbtn" title="Personnaliser l'arrière-plan">⋯</button><div class="fine" id="privline"></div>   
+   <div class="sect-h"><h4 class="sect">Favoris</h4><button class="mini" id="manageFavs2">Gérer</button></div>
+   <div class="grid" id="tiles"></div>
+   <p class="hint" id="favhint">Aucun favori pour l'instant : le bouton + garde un site ici.</p>
+   <h4 class="sect">Fréquemment visités</h4><div class="grid" id="freq"></div>
+   <h4 class="sect">À découvrir</h4><div class="grid" id="disc"></div>
+   <h4 class="sect">Rapport de confidentialité</h4>
+   <div class="priv"><span class="pico" id="pico"></span><div class="ptxt"><b>Protections Wafari</b><small id="pcount">0 traqueur bloqué</small></div></div>
+   <button class="bgbtn" id="bgbtn" title="Personnaliser l'arrière-plan">⋯</button>
+   <div class="fine" id="privline"></div>
   </div>
   <div class="block" id="blocked" hidden><div class="err">
     <div class="errico">!</div>
