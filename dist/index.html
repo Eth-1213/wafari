@@ -7,20 +7,15 @@
 <div class="chrome">
  <div class="bar" data-tauri-drag-region>
   <div class="lights"><i id="lClose" title="Fermer"></i><i id="lMin" title="Réduire"></i><i id="lMax" title="Agrandir"></i></div>
-  <div class="tabs" id="tabs"></div>
-  <button class="i" id="newtab" title="Nouvel onglet (Ctrl+T)"></button>
-  <button class="i" id="ovBtn" title="Tous les onglets (Ctrl+Maj+O)"></button>
- </div>
- <div class="toolbar">
   <div class="tb-group">
    <button class="i" id="back" title="Précédent"></button>
    <button class="i" id="fwd" title="Suivant"></button>
    <button class="i" id="sideBtn" title="Barre latérale"></button>
   </div>
-  <div class="tb-group tb-mid">
-   <button class="chip" id="priv" hidden title="Quitter la navigation privée">Privé</button>
-   <button class="chip" id="zoom" hidden title="Zoom de la page">100%</button>
-  </div>
+  <button class="chip" id="priv" hidden title="Quitter la navigation privée">Privé</button>
+  <button class="chip" id="zoom" hidden title="Zoom de la page">100%</button>
+  <div class="tabs" id="tabs"></div>
+  <button class="i" id="newtab" title="Nouvel onglet (Ctrl+T)"></button>
   <div class="addr">
    <button class="i aA" id="pag" title="Réglages de la page">aA</button>
    <span id="lock"></span>
@@ -29,13 +24,14 @@
    <span class="shield" id="shield"></span>
   </div>
   <div class="tb-group tb-end">
-   <button class="i" id="find" title="Recherche rapide (Ctrl+K)"></button>
    <button class="i" id="share" title="Partager"></button>
    <button class="i" id="star" title="Signet"></button>
-   <button class="i" id="reader" title="Mode lecture"></button>
-   <button class="i" id="dl" title="Téléchargements"></button>
+   <button class="i" id="ovBtn" title="Tous les onglets (Ctrl+Maj+O)"></button>
    <button class="i" id="menu" title="Réglages"></button>
   </div>
+  <button class="i" id="find" title="Recherche rapide (Ctrl+K)" hidden></button>
+  <button class="i" id="reader" title="Mode lecture" hidden></button>
+  <button class="i" id="dl" title="Téléchargements" hidden></button>
   <div id="sugg"></div>
  </div>
 </div>
