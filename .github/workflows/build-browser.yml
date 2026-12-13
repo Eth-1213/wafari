@@ -28,14 +28,54 @@ jobs:
             foreach ($l in $tail) { Write-Host "::error::$($l.Trim())" }
             exit 1
           }
+      - name: Version portable et sommes
+        shell: pwsh
+        run: |
+          $v = $env:VERSION
+          $dir = Join-Path "portable" "Wafari $v"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Copy-Item "src-tauri/target/release/wafari.exe" (Join-Path $dir "Wafari.exe")
+          if (Test-Path "INSTALLATION.md") { Copy-Item "INSTALLATION.md" (Join-Path $dir "INSTALLATION.md") }
+          $readme = @(
+            "Wafari $v - version portable",
+            "",
+            "Decompressez entierement ce dossier, puis lancez Wafari.exe.",
+            "Aucune installation, aucune ecriture dans le registre.",
+            "Il faut Microsoft Edge WebView2 (present sur Windows 10 et 11).",
+            "",
+            "Windows peut afficher un avertissement SmartScreen car le fichier",
+            "n'est pas signe par un certificat d'editeur. Cliquez sur",
+            "Informations complementaires, puis Executer quand meme.",
+            "",
+            "Verifiez le fichier avec SHA256SUMS.txt si vous le souhaitez."
+          )
+          $readme | Set-Content -Path (Join-Path $dir "LISEZ-MOI.txt") -Encoding UTF8
+          Compress-Archive -Path $dir -DestinationPath "portable/Wafari-$v-portable.zip" -Force
+          $exe = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe" | Select-Object -First 1
+          $zip = Get-Item "portable/Wafari-$v-portable.zip"
+          @($exe, $zip) | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } | Set-Content -Path "portable/SHA256SUMS.txt" -Encoding ASCII
+          Get-Content "portable/SHA256SUMS.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: installateur
-          path: src-tauri/target/release/bundle/nsis/*.exe
+          name: wafari
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            portable/*.zip
+            portable/SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION }}
           name: Wafari ${{ env.VERSION }}
-          body: Wafari - navigateur leger, interface facon Safari, protections integrees.
+          body: |
+            Wafari - navigateur leger, interface inspiree de Safari.
+
+            - Installeur : Wafari_${{ env.VERSION }}_x64-setup.exe
+            - Portable : Wafari-${{ env.VERSION }}-portable.zip (a decompresser, rien a installer)
+            - Sommes SHA-256 : SHA256SUMS.txt
+
+            L'application n'est pas signee par un certificat d'editeur : Windows peut afficher un avertissement SmartScreen. Voir INSTALLATION.md.
           overwrite_files: true
-          files: src-tauri/target/release/bundle/nsis/*.exe
+          files: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            portable/Wafari-${{ env.VERSION }}-portable.zip
+            portable/SHA256SUMS.txt
