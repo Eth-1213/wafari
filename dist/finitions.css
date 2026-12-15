@@ -281,5 +281,3 @@ html body .addr button:focus-visible{outline:none;box-shadow:none}
 
 /* capture de la page affichée sous les menus */
 #siteSnap{position:fixed;z-index:1;object-fit:fill;pointer-events:none;background:#fff;border:0}
-/* liste de suggestions lisible quel que soit le contenu derrière */
-html body #sugg{background:color-mix(in srgb,var(--win) 93%,transparent)}

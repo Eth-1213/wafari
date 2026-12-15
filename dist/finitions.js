@@ -732,3 +732,6 @@ document.addEventListener("keydown",function(e){
   syncSite();
  },true);
 })();
+
+/* la liste de suggestions sort de la barre : un parent flouté empêche de flouter la page derrière */
+(function(){ var s=document.getElementById("sugg"); if(s&&s.parentElement!==document.body) document.body.appendChild(s); })();
