@@ -7,7 +7,7 @@ use webview2_com::{
     take_pwstr, AcceleratorKeyPressedEventHandler, CapturePreviewCompletedHandler,
     HistoryChangedEventHandler,
     Microsoft::Web::WebView2::Win32::*, SourceChangedEventHandler,
-    WebResourceRequestedEventHandler,
+    WebMessageReceivedEventHandler, WebResourceRequestedEventHandler,
 };
 use windows::{
     core::{Interface, Result, BOOL, HSTRING, PWSTR},
@@ -115,6 +115,29 @@ unsafe fn install(
         &HistoryChangedEventHandler::create(Box::new(move |sender, _| {
             if let Some(core) = sender {
                 report(&a, &id, &core)?;
+            }
+            Ok(())
+        })),
+        &mut token,
+    )?;
+
+    // Clic sur la clé de saisie automatique : la page envoie un message, qui ne porte aucune donnée.
+    // L'onglet est celui de la vue qui a écrit, jamais une valeur donnée par la page.
+    let (a, id) = (app.clone(), tab_id.clone());
+    core.add_WebMessageReceived(
+        &WebMessageReceivedEventHandler::create(Box::new(move |_, args| {
+            let Some(args) = args else { return Ok(()) };
+            let mut text = PWSTR::null();
+            if args.TryGetWebMessageAsString(&mut text).is_err() {
+                return Ok(());
+            }
+            if take_pwstr(text) == "wafari-autofill" {
+                let _ = a.emit(
+                    "wafari-autofill-request",
+                    SiteBlocked {
+                        tab_id: id.clone(),
+                    },
+                );
             }
             Ok(())
         })),

@@ -21,6 +21,7 @@ fn mica_enabled() -> bool {
 }
 
 const BLOCKER: &str = include_str!("blocker.js");
+const AUTOFILL: &str = include_str!("autofill.js");
 
 #[derive(Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -138,6 +139,7 @@ async fn open_site(
     let popup_id = tab_id.clone();
     let builder = WebviewBuilder::new(label, WebviewUrl::External(url))
         .initialization_script(BLOCKER)
+        .initialization_script(AUTOFILL)
         .incognito(private)
         .on_navigation(|url| matches!(url.scheme(), "http" | "https" | "about" | "blob" | "data"))
         .on_page_load(move |_, payload| {
@@ -287,6 +289,22 @@ fn site_appearance(app: AppHandle, tab_id: String, zoom: f64, dark: bool) -> Res
     webview
         .eval(&format!(
             "document.documentElement.style.filter='{filter}';"
+        ))
+        .map_err(|e| e.to_string())
+}
+
+/// Remplit le formulaire de l'onglet avec l'entrée choisie par l'utilisateur.
+/// Les valeurs sont passées en JSON : aucun caractère ne peut sortir de la chaîne.
+#[tauri::command]
+fn autofill_fill(app: AppHandle, tab_id: String, user: String, pass: String) -> Result<(), String> {
+    let Some(webview) = app.get_webview(&site_label(&tab_id)?) else {
+        return Ok(());
+    };
+    let user = serde_json::to_string(&user).map_err(|e| e.to_string())?;
+    let pass = serde_json::to_string(&pass).map_err(|e| e.to_string())?;
+    webview
+        .eval(&format!(
+            "window.__wafariFill&&window.__wafariFill({user},{pass});"
         ))
         .map_err(|e| e.to_string())
 }
@@ -453,6 +471,7 @@ fn main() {
             close_site,
             site_appearance,
             capture_site,
+            autofill_fill,
             mica_enabled
         ])
         .setup(|app| {

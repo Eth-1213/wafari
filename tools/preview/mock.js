@@ -17,6 +17,7 @@
   close_site:function(a){ if(V[a.tabId]){ el(a.tabId).remove(); delete V[a.tabId]; } },
   set_site_state:function(a){ var v=V[a.tabId]; if(!v) return; v.vis=a.visible; place(a.tabId,a); el(a.tabId).style.display=a.visible?'block':'none'; },
   site_action:function(a){ var v=V[a.tabId]; if(!v) return; if(a.action==='back'&&v.i>0) v.i--; else if(a.action==='forward'&&v.i<v.h.length-1) v.i++; else if(a.action==='stop') return; v.url=v.h[v.i]; load(a.tabId); },
+  autofill_fill:function(a){ CALLS.push(['autofill_fill',a]); },
   capture_site:function(a){ var v=V[a.tabId]; setTimeout(function(){ emit('wafari-site-snapshot',{tabId:a.tabId,data:'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="100%" height="100%" fill="#a43d62"/><text x="30" y="70" font-size="40" fill="#fff" font-family="sans-serif">'+(v?host(v.url):'')+' (capture)</text></svg>')}); },60); },
   find_in_page:function(){}, set_shield:function(){}, site_appearance:function(){},
   read_page:function(){ var p=''; for(var i=1;i<9;i++) p+='<p>Paragraphe '+i+' : un texte assez long pour être retenu par le mode lecture de Wafari, avec plusieurs phrases à la suite.</p>'; return '<html><head><title>Article</title></head><body><article><h1>Un article de démonstration</h1>'+p+'</article></body></html>'; },

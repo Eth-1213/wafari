@@ -95,23 +95,26 @@ function showCreate(){
 }
 
 /* ---- déverrouillage ---- */
-function showUnlock(){
+function showUnlock(after){
  var m=readMeta(), hello=!!(m&&m.hello&&window.PublicKeyCredential);
  var d=sheet('<h3>Mots de passe</h3><p class="note small">Saisissez votre code pour déverrouiller le coffre.</p><input id="c1" type="password" placeholder="Code" autocomplete="off"><p class="verr" id="cerr"></p><div class="acts">'+(hello?'<button id="chello">Windows Hello</button>':'')+'<button id="cok" class="pri">Déverrouiller</button></div><p class="vforgot"><a href="#" id="creset">Code oublié ? Effacer le coffre</a></p>');
  var c1=$(d,"#c1"), err=$(d,"#cerr"), busy=false, sure=false;
  async function ok(){
-  if(busy) return; busy=true; err.textContent="";
+  if(busy) return; busy=true; err.textContent=""; var good=false;
   try{
    var kek=await kekFromCode(c1.value,unb64(m.salt));
-   KEY=await vaultKey(await unwrap(kek,m.w)); await load(); fails=0; showList();
+   KEY=await vaultKey(await unwrap(kek,m.w)); await load(); fails=0; good=true;
   }catch(e){
    KEY=null; fails++; err.textContent="Code incorrect."; c1.value=""; await sleep(Math.min(5000,fails*700)); c1.focus();
   }
   busy=false;
+  if(good) (after||showList)();
  }
  $(d,"#cok").onclick=ok; enter(c1,ok); late(d);
  if(hello) $(d,"#chello").onclick=async function(){
-  try{ await helloUnlock(); fails=0; showList(); }catch(e){ KEY=null; err.textContent="Windows Hello n’a pas pu déverrouiller le coffre."; }
+  var good=false;
+  try{ await helloUnlock(); fails=0; good=true; }catch(e){ KEY=null; err.textContent="Windows Hello n’a pas pu déverrouiller le coffre."; }
+  if(good) (after||showList)();
  };
  $(d,"#creset").onclick=function(ev){
   ev.preventDefault();
@@ -207,6 +210,45 @@ function showChange(){
  }
  $(d,"#cok").onclick=ok; $(d,"#cno").onclick=showList; enter(c1,ok); enter(c2,ok); late(d);
 }
+
+/* ---- saisie automatique : la clé affichée dans un champ de connexion de la page ---- */
+function hostOf(url){ try{ return new URL(url).hostname.replace(/^www\./,""); }catch(e){ return ""; } }
+function siteMatch(entry,host){
+ var s=(entry||"").toLowerCase().replace(/^www\./,"").split("/")[0], h=(host||"").toLowerCase();
+ if(!s||!h) return false;
+ return h===s||h.slice(-(s.length+1))==="."+s||(h.indexOf(".")>0&&s.slice(-(h.length+1))==="."+h);
+}
+function showChooser(t){
+ var host=hostOf(t.url), found=VAULT.filter(function(x){ return siteMatch(x.s,host); });
+ var d=sheet('<h3>Remplir un mot de passe</h3><p class="note small"></p><div class="vlist" id="vlist"></div><div class="vtools"><button id="vall">Autres mots de passe…</button></div><div class="acts"><button id="vClose" class="pri">Annuler</button></div>');
+ $(d,".note").textContent="Pour "+host;
+ var l=$(d,"#vlist");
+ if(!found.length){
+  var e=document.createElement("div"); e.className="vempty"; e.textContent="Aucun mot de passe enregistré pour ce site"; l.appendChild(e);
+  var add=document.createElement("button"); add.className="vitem"; add.textContent="Ajouter un mot de passe pour "+host; add.onclick=function(){ showForm(null); }; l.appendChild(add);
+ }
+ found.forEach(function(x){
+  var b=document.createElement("button"); b.className="vitem"; b.appendChild(tile(x.s,30));
+  var s=document.createElement("span"); s.className="vtxt"; var n=document.createElement("b"); n.textContent=x.u||x.s; var u=document.createElement("small"); u.textContent=x.s; s.appendChild(n); s.appendChild(u); b.appendChild(s);
+  b.onclick=function(){
+   nativeInvoke("autofill_fill",{tabId:t.siteId,user:x.u||"",pass:x.p||""}).catch(nativeFailure);
+   closeAll();
+  };
+  l.appendChild(b);
+ });
+ $(d,"#vall").onclick=showList; $(d,"#vClose").onclick=closeAll;
+}
+var lastAsk=0;
+function askAutofill(p){
+ var t=findTab(p&&p.tabId); if(!t||t!==tab()||!t.url) return;
+ var now=Date.now(); if(now-lastAsk<1500||document.getElementById("sheet")) return; lastAsk=now;
+ if(KEY){ showChooser(t); return; }
+ if(readMeta()) showUnlock(function(){ showChooser(t); }); else showCreate();
+}
+(function(){
+ var ev=window.__TAURI__&&window.__TAURI__.event;
+ if(ev&&ev.listen) ev.listen("wafari-autofill-request",function(e){ askAutofill(e.payload); }).catch(function(){});
+})();
 
 /* ---- point d'entrée : tout le reste de l'appli appelle vaultView ---- */
 vaultView=function(){
