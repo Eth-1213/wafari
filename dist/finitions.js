@@ -694,6 +694,7 @@ document.addEventListener("keydown",function(e){
   if(ev&&ev.listen) ev.listen("wafari-site-snapshot",function(e){
    var p=e.payload; if(!p||!p.data) return; DATA[p.tabId]=p.data;
    if(PENDING===p.tabId){ var id=PENDING; PENDING=null; clearTimeout(WAIT); finish(id); }
+   else if(snap.hidden&&overlayOpen()&&tab().siteId===p.tabId&&tab().url) showSnap(p.tabId);   /* capture arrivée après le délai */
   });
  }catch(e){}
  var baseSync=syncSite;
@@ -706,10 +707,10 @@ document.addEventListener("keydown",function(e){
   if(!overlayOpen()){ hideSnap(); PENDING=null; baseSync(); return; }
   if(!id||!t.created||SNAPPED===id||PENDING===id){ baseSync(); return; }
   /* un menu vient de s'ouvrir sur une page : capture d'abord, masquage ensuite */
-  PENDING=id;
+  PENDING=id; delete DATA[id];          /* jamais l'image d'une page précédente */
   nativeInvoke("capture_site",{tabId:id}).catch(function(){ PENDING=null; baseSync(); });
   clearTimeout(WAIT);
-  WAIT=setTimeout(function(){ if(PENDING===id){ PENDING=null; finish(id); } },400);   /* sans capture : on masque quand même */
+  WAIT=setTimeout(function(){ if(PENDING===id){ PENDING=null; finish(id); } },1500);   /* sans capture : on masque quand même */
  };
  addEventListener("resize",function(){ if(!snap.hidden) place(); });
 })();
@@ -735,3 +736,13 @@ document.addEventListener("keydown",function(e){
 
 /* la liste de suggestions sort de la barre : un parent flouté empêche de flouter la page derrière */
 (function(){ var s=document.getElementById("sugg"); if(s&&s.parentElement!==document.body) document.body.appendChild(s); })();
+
+/* fenêtre agrandie ou plein écran : plus d'arrondi ni de liseré */
+(function(){
+ function sync(){
+  var big=innerWidth>=screen.availWidth-16&&innerHeight>=screen.availHeight-16;
+  document.documentElement.classList.toggle("maxed",big||!!document.fullscreenElement);
+ }
+ addEventListener("resize",sync); document.addEventListener("fullscreenchange",sync); sync();
+})();
+

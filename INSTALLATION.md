@@ -24,7 +24,7 @@ Aucune modification du programme ne fait passer un binaire non signé devant ce 
 
 Chaque version publie SHA256SUMS.txt. Dans PowerShell :
 
-    Get-FileHash .\Wafari-1.2.2_x64-setup.exe -Algorithm SHA256
+    Get-FileHash .\Wafari-1.3.0_x64-setup.exe -Algorithm SHA256
 
 La valeur doit correspondre à la ligne du fichier.
 
