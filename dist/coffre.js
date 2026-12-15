@@ -1,4 +1,4 @@
-/* Coffre de mots de passe : code obligatoire, chiffrement AES-GCM, Windows Hello facultatif.
+/* Coffre de mots de passe : code obligatoire, chiffrement AES-GCM.
    Les mots de passe restent sur cet ordinateur. Le code n'est enregistré nulle part. */
 (function(){
 "use strict";
@@ -32,28 +32,6 @@ async function load(){
 }
 saveVault=function(){ if(KEY) persist(); };
 if(readMeta()) VAULT=[];   /* les entrées chiffrées ne sont lues qu'après le code */
-
-/* ---- Windows Hello (WebAuthn avec l'extension PRF : le secret ne quitte jamais l'appareil) ---- */
-async function helloSecret(id,salt){
- var r=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:"public-key",id:id,transports:["internal"]}],userVerification:"required",extensions:{prf:{eval:{first:salt}}},timeout:60000}});
- var p=r.getClientExtensionResults().prf;
- if(!p||!p.results||!p.results.first) throw new Error("Windows Hello ne fournit pas la clé nécessaire.");
- var base=await crypto.subtle.importKey("raw",p.results.first,"HKDF",false,["deriveKey"]);
- return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(0),info:enc.encode("wafari-coffre")},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
-}
-async function helloEnable(){
- if(!window.PublicKeyCredential||!navigator.credentials) throw new Error("Windows Hello n’est pas disponible ici.");
- if(!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())) throw new Error("Windows Hello n’est pas configuré sur cet ordinateur.");
- var cred=await navigator.credentials.create({publicKey:{rp:{name:"Wafari"},user:{id:rnd(16),name:"wafari",displayName:"Wafari"},challenge:rnd(32),pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"discouraged"},extensions:{prf:{}},timeout:60000}});
- var ext=cred.getClientExtensionResults();
- if(!ext.prf||!ext.prf.enabled) throw new Error("Cet ordinateur ne permet pas de protéger le coffre avec Windows Hello.");
- var salt=rnd(32), kek=await helloSecret(cred.rawId,salt);
- var m=readMeta(); m.hello={id:b64(cred.rawId),salt:b64(salt),w:await wrap(kek,await crypto.subtle.exportKey("raw",KEY))}; writeMeta(m);
-}
-async function helloUnlock(){
- var h=readMeta().hello, kek=await helloSecret(unb64(h.id),unb64(h.salt));
- KEY=await vaultKey(await unwrap(kek,h.w)); await load();
-}
 
 /* ---- fenêtres ---- */
 function lock(){ KEY=null; VAULT=[]; clearTimeout(idle); }
@@ -101,8 +79,8 @@ function showCreate(){
 
 /* ---- déverrouillage ---- */
 function showUnlock(after){
- var m=readMeta(), hello=!!(m&&m.hello&&window.PublicKeyCredential);
- var d=sheet('<h3>Mots de passe</h3><p class="note small">Saisissez votre code pour déverrouiller le coffre.</p><input id="c1" type="password" placeholder="Code" autocomplete="off"><p class="verr" id="cerr"></p><div class="acts">'+(hello?'<button id="chello">Windows Hello</button>':'')+'<button id="cok" class="pri">Déverrouiller</button></div><p class="vforgot"><a href="#" id="creset">Code oublié ? Effacer le coffre</a></p>');
+ var m=readMeta();
+ var d=sheet('<h3>Mots de passe</h3><p class="note small">Saisissez votre code pour déverrouiller le coffre.</p><input id="c1" type="password" placeholder="Code" autocomplete="off"><p class="verr" id="cerr"></p><div class="acts">'+'<button id="cok" class="pri">Déverrouiller</button></div><p class="vforgot"><a href="#" id="creset">Code oublié ? Effacer le coffre</a></p>');
  var c1=$(d,"#c1"), err=$(d,"#cerr"), busy=false, sure=false;
  async function ok(){
   if(busy) return; busy=true; err.textContent=""; var good=false;
@@ -116,11 +94,6 @@ function showUnlock(after){
   if(good) (after||showList)();
  }
  $(d,"#cok").onclick=ok; enter(c1,ok); late(d);
- if(hello) $(d,"#chello").onclick=async function(){
-  var good=false;
-  try{ await helloUnlock(); fails=0; good=true; }catch(e){ KEY=null; err.textContent="Windows Hello n’a pas pu déverrouiller le coffre."; }
-  if(good) (after||showList)();
- };
  $(d,"#creset").onclick=function(ev){
   ev.preventDefault();
   if(!sure){ sure=true; this.textContent="Cliquez encore pour effacer définitivement tous les mots de passe"; return; }
@@ -132,8 +105,8 @@ function showUnlock(after){
 function tile(name,size){ var t=document.createElement("span"); t.className="vtile"; t.style.setProperty("--ts",size+"px"); t.textContent=(name||"?").trim().charAt(0).toUpperCase(); return t; }
 function showList(){
  var m=readMeta();
- var d=sheet('<h3>Mots de passe</h3><input id="vq" placeholder="Rechercher" spellcheck="false" autocomplete="off"><div class="vlist" id="vlist"></div><div class="vtools"><button id="vnew">Ajouter…</button><button id="vcode">Changer le code</button><button id="vhello"></button></div><div class="acts"><button id="vClose" class="pri">Terminé</button></div>');
- var q=$(d,"#vq"), l=$(d,"#vlist"), hb=$(d,"#vhello");
+ var d=sheet('<h3>Mots de passe</h3><input id="vq" placeholder="Rechercher" spellcheck="false" autocomplete="off"><div class="vlist" id="vlist"></div><div class="vtools"><button id="vnew">Ajouter…</button><button id="vcode">Changer le code</button></div><div class="acts"><button id="vClose" class="pri">Terminé</button></div>');
+ var q=$(d,"#vq"), l=$(d,"#vlist");
  function paint(){
   var t=(q.value||"").trim().toLowerCase(); l.innerHTML="";
   var rows=VAULT.filter(function(x){ return !t||(x.s||"").toLowerCase().indexOf(t)>=0||(x.u||"").toLowerCase().indexOf(t)>=0; });
@@ -144,16 +117,9 @@ function showList(){
    b.onclick=function(){ showDetail(x); }; l.appendChild(b);
   });
  }
- function label(){ var h=readMeta(); hb.textContent=h&&h.hello?"Désactiver Windows Hello":"Activer Windows Hello"; }
- paint(); label(); q.oninput=paint;
+ paint(); q.oninput=paint;
  $(d,"#vnew").onclick=function(){ showForm(null); };
  $(d,"#vcode").onclick=showChange;
- hb.onclick=async function(){
-  var h=readMeta();
-  if(h.hello){ delete h.hello; writeMeta(h); toast("Windows Hello désactivé"); label(); return; }
-  try{ await helloEnable(); toast("Windows Hello activé"); }catch(e){ toast(e&&e.name==="Error"?e.message:(e&&e.name==="NotAllowedError"?"Windows Hello a été annulé":"Windows Hello n’a pas pu être activé ("+(e&&e.name||"erreur")+")")); }
-  label();
- };
  $(d,"#vClose").onclick=closeAll;
 }
 
