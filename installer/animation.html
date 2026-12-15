@@ -3848,6 +3848,7 @@ try {
   const fi = document.getElementById('fi'), pcEl = document.getElementById('pc'), txEl = document.getElementById('tx');
   let pct = 0, shown = 0, etat = 'attente', tClic = 0, fini = false;
   const qs = new URLSearchParams(location.search);
+  const maj = qs.has('maj') || location.hash === '#maj';   /* mise à jour : on saute l'intro, les boutons et le W : directement la flèche */
   const demo = location.protocol === 'file:' || qs.has('demo');   /* aperçu : on simule le téléchargement */
   const choixEl = document.getElementById('choix'), progEl = document.getElementById('prog');
   const action = x => { if (demo) { if (x === 'annuler') location.reload(); } else fetch('/action?x=' + x, { cache: 'no-store' }).catch(() => {}); };
@@ -3862,6 +3863,7 @@ try {
   addEventListener('keydown', e => { if (etat === 'attente' && choixEl.classList.contains('on')) { if (e.key === 'Enter') demarrer(); if (e.key === 'Escape') action('annuler'); } });
   if (qs.has('apres')) { etat = 'install'; tClic = performance.now() - (+qs.get('apres')) * 1000; document.getElementById('cv').style.transform = 'translateY(-8px)'; }
   if (qs.has('pct')) pct = +qs.get('pct');
+  if (maj) { etat = 'install'; tClic = performance.now(); document.getElementById('cv').style.transform = 'translateY(-8px)'; }
   setInterval(() => {
     if (etat !== 'install' || qs.has('pct')) return;
     if (demo) { const e = (performance.now() - tClic) / 1000; pct = e < 8 ? e * 11 : e < 9.5 ? 93 : e < 10.5 ? 97 : 100; return; }
@@ -3931,7 +3933,7 @@ try {
   const camP = new THREE.Vector3(), camU = new THREE.Vector3(), camT = new THREE.Vector3();
   function frame() {
     const FORCE = new URLSearchParams(location.search).get('t'); /* ?t=secondes : figer l'image (test) */
-    const tt = FORCE !== null ? +FORCE : Math.min((performance.now() - t0) / 1000, T0 + DUREE + 1);
+    const tt = maj ? T0 + DUREE + 1 : FORCE !== null ? +FORCE : Math.min((performance.now() - t0) / 1000, T0 + DUREE + 1);
     const t = Math.max(tt - T0, 0), k = cl(t / DUREE);
     const trav = pose(k, camP, camU, camT);
     if (tt < INTRO) {
@@ -3957,13 +3959,13 @@ try {
       const on = tt >= T0 + DUREE - 1.2;
       choixEl.style.opacity = on ? 1 : 0; choixEl.classList.toggle('on', on);
     } else {
-      const el = (performance.now() - tClic) / 1000;
-      const m = eio(cl((el - 0.3) / 2.4)), lift = eio(cl(el / 1.8)) * 0.22;
-      const bob = el > 2.7 ? Math.sin((el - 2.7) * 2.6) * 0.045 * cl((el - 2.7) / 1.2) : 0;   /* la flèche « descend » en douceur */
+      const el = (performance.now() - tClic) / 1000, eM = maj ? el + 5 : el;   /* en mise à jour, la flèche est déjà formée */
+      const m = eio(cl((eM - 0.3) / 2.4)), lift = eio(cl(eM / 1.8)) * 0.22;
+      const bob = eM > 2.7 ? Math.sin((eM - 2.7) * 2.6) * 0.045 * cl((eM - 2.7) / 1.2) : 0;   /* la flèche « descend » en douceur */
       for (const d of morph) setCap(d.q, mix2(d.P0, d.P1, m), mix2(d.Q0, d.Q1, m), d.r0 + (d.r1 - d.r0) * m, bob * m);
       dg.position.y = 0.62 + (-0.893 - 0.62) * m + bob * m; dot.scale.x = dot.scale.y = 1 + 0.13 * m; dg.position.z = ZT + 0.20 + 0.14 * m;
       world.position.y = lift;
-      progEl.style.opacity = cl((el - 0.8) / 0.8);
+      progEl.style.opacity = cl((eM - 0.8) / 0.8);
       /* Au moins 15 secondes d'écran d'installation : la barre ne dépasse jamais le temps écoulé. */
       const cap = 100 * el / 15, targ = Math.min(pct, cap);
       shown += (targ - shown) * 0.1;
@@ -3972,7 +3974,7 @@ try {
         /* « Wafari est installé ! » reste affiché un instant, puis la fenêtre s'efface en grossissant, et l'installateur ouvre Wafari. */
         setTimeout(() => { document.body.classList.add('sortie'); setTimeout(() => action('pret'), 750); }, 1500);
       }
-      txEl.textContent = fini ? 'Wafari est installé !' : pct >= 90 ? 'Installation…' : 'Téléchargement…';
+      txEl.textContent = fini ? (maj ? 'Wafari est à jour !' : 'Wafari est installé !') : pct >= 90 ? 'Installation…' : (maj ? 'Mise à jour de Wafari…' : 'Téléchargement…');
       fi.style.width = shown + '%'; pcEl.textContent = Math.round(shown) + ' %';
     }
     R.render(sc, cam); requestAnimationFrame(frame);
