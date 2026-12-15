@@ -197,6 +197,7 @@ var TB_ITEMS=[
  ["bookmarks","Signets",false,"m12 4 2.4 5 5.6.7-4 3.9 1 5.4-5-2.7-5 2.7 1-5.4-4-3.9 5.6-.7z",bookmarksView],
  ["downloads","Téléchargements",false,"M12 4v11m-5-4 5 5 5-5M5 20h14",function(){ downloads(); }],
  ["zoom","Réduire/agrandir",false,"M3 18 8 6l5 12M5 14h6M15 18l3-7 3 7m-5-2h4",function(b){ popMenu(b,[["Agrandir",false,function(){ setZoom(ZOOM+0.1); }],["Taille réelle",false,function(){ setZoom(1); }],["Réduire",false,function(){ setZoom(ZOOM-0.1); }]]); }],
+ ["vault","Mots de passe",true,"M10 15a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm-1.5-2.5L20 4m-3 3 2.6 2.6M14 10l2.2 2.2",function(){ vaultView(""); }],
  ["report","Rapport de confidentialité",false,"M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6zM12 3v18",function(){ panel(); }],
  ["share","Partager",true,"#share"],["newtab","Nouvel onglet",true,"#newtab"],["overview","Aperçu des onglets",true,"#ovBtn"]];
 function tbOn(it){ var v=(SET.tb||{})[it[0]]; return v===undefined?it[2]:v; }

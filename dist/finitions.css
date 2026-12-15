@@ -302,3 +302,42 @@ html body #sheet .vadd{gap:8px}
 html body #sheet .vadd input{height:32px;box-sizing:border-box;border:0;border-radius:10px;padding:0 10px;background:var(--lg-fill);color:inherit;box-shadow:inset 0 0 0 .5px var(--lg-edge);outline:none}
 html body #sheet .vadd button{height:32px;border:0;border-radius:10px;background:rgba(128,128,128,.2);color:inherit;font:inherit;font-size:12px;padding:0 10px}
 html body #sheet .vadd button.pri{background:var(--acc);color:#fff}
+
+/* coffre : liste, fiche et formulaires (même langage que macOS Mots de passe) */
+html body #sheet .vault{max-width:460px}
+html body #sheet .vault input,html body #sheet .vault textarea{width:100%;box-sizing:border-box;border:0;border-radius:10px;padding:8px 12px;background:var(--lg-fill);color:inherit;font:inherit;box-shadow:inset 0 0 0 .5px var(--lg-edge);outline:none;margin:0 0 8px}
+html body #sheet .vault textarea{resize:none}
+html body #sheet .vault #vq{border-radius:999px;height:32px;padding:0 14px}
+html body #sheet .vault .verr{min-height:16px;margin:0 0 6px;color:#ff453a;font-size:12px}
+html body #sheet .vault .vforgot{margin:10px 0 0;text-align:center;font-size:12px}
+html body #sheet .vault .vforgot a{color:var(--acc)}
+html body #sheet .vault .vlist{max-height:300px;overflow:auto;margin:10px 0;padding:0;border:0;border-radius:14px;background:var(--lg-fill);box-shadow:inset 0 0 0 .5px var(--lg-edge)}
+html body #sheet .vault .vitem{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:9px 12px;border:0;border-bottom:.5px solid var(--lg-edge);background:none;color:inherit;font:inherit;text-align:left;cursor:default;border-radius:0}
+html body #sheet .vault .vitem:last-child{border-bottom:0}
+html body #sheet .vault .vitem:hover{background:rgba(128,128,128,.14)}
+html body #sheet .vault .vtxt{display:flex;flex-direction:column;min-width:0}
+html body #sheet .vault .vtxt b{font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #sheet .vault .vtxt small{font-size:11.5px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #sheet .vault .vtile{--ts:30px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 var(--ts);width:var(--ts);height:var(--ts);border-radius:calc(var(--ts)*.26);background:rgba(128,128,128,.55);color:#fff;font-weight:500;font-size:calc(var(--ts)*.55)}
+html body #sheet .vault .vtools{display:flex;gap:8px;flex-wrap:wrap}
+html body #sheet .vault .vtools button,html body #sheet .vault .acts button:not(.pri){height:30px;border:0;border-radius:999px;padding:0 14px;background:rgba(128,128,128,.2);color:inherit;font:inherit;font-size:12px}
+html body #sheet .vault .vtools button:hover,html body #sheet .vault .acts button:not(.pri):hover{background:rgba(128,128,128,.32)}
+html body #sheet .vault .dng{color:#ff453a}
+html body #sheet .vault .vback{border:0;background:none;color:var(--acc);font:inherit;font-size:13px;padding:0;margin:0 0 6px;cursor:default}
+html body #sheet .vault .vhero{display:flex;justify-content:center;margin:4px 0 10px}
+html body #sheet .vault .vname{text-align:center;margin:0 0 12px;font-size:20px}
+html body #sheet .vault .vrows{border-radius:14px;background:var(--lg-fill);box-shadow:inset 0 0 0 .5px var(--lg-edge);padding:0 14px}
+html body #sheet .vault .vr{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:11px 0;border-bottom:.5px solid var(--lg-edge);font-size:13.5px}
+html body #sheet .vault .vr:last-child{border-bottom:0}
+html body #sheet .vault .vv{opacity:.62;text-align:right;min-width:0;overflow-wrap:anywhere}
+html body #sheet .vault .vv.muted{opacity:.35}
+html body #sheet .vault .vv.copy{cursor:pointer}
+html body #sheet .vault .vv.copy:hover{opacity:1}
+html body #sheet .vault .vv.pw{letter-spacing:.04em;font-size:12px}
+html body #sheet .vault .vv.pw.shown{letter-spacing:0;font-size:13.5px;opacity:1;font-family:ui-monospace,Consolas,monospace}
+html body #sheet .vault .vform label{display:block;font-size:12px;opacity:.85;margin:0 0 2px}
+html body #sheet .vault .vpw{display:flex;gap:8px}
+html body #sheet .vault .vpw button{height:34px;border:0;border-radius:10px;padding:0 12px;background:rgba(128,128,128,.2);color:inherit;font:inherit;font-size:12px;white-space:nowrap}
+
+/* pas de nouvelle animation d’ouverture quand on passe d’un écran du coffre à l’autre */
+html body #sheet.again,html body #sheet.again .sheet{animation:none!important;transition:none!important}
