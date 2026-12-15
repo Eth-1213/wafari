@@ -1,0 +1,193 @@
+; Installateur en ligne : un seul petit fichier, toujours le même, qui télécharge et installe la dernière
+; version de Wafari, avec un avancement qui suit vraiment le téléchargement.
+; Construit par scripts/web-installer.mjs. La fenêtre est dessinée par ecran.nsh.
+Unicode true
+ManifestDPIAware true
+!include MUI2.nsh
+!include LogicLib.nsh
+!include nsDialogs.nsh
+
+; Modifiables pour les essais, sans toucher à la vraie appli.
+!ifndef REPO
+  !define REPO "https://github.com/Gmo657/wafari"
+!endif
+!ifndef EXE
+  !define EXE "wafari.exe"
+!endif
+!ifndef CLE
+  !define CLE "Wafari"
+!endif
+!ifndef ANCIENNE
+  !define ANCIENNE ""
+!endif
+!define NOM "Wafari"
+
+Name "Wafari"
+Caption "Installation de Wafari"
+OutFile "${OUTFILE}"
+RequestExecutionLevel user
+BrandingText " "
+
+!define MUI_ICON "..\src-tauri\icons\icon.ico"
+Page custom PageInstallation
+!insertmacro MUI_LANGUAGE "French"
+
+VIProductVersion "${VERSION}.0"
+VIAddVersionKey /LANG=${LANG_FRENCH} "ProductName" "Wafari"
+VIAddVersionKey /LANG=${LANG_FRENCH} "FileDescription" "Installation de Wafari (dernière version)"
+VIAddVersionKey /LANG=${LANG_FRENCH} "FileVersion" "${VERSION}.0"
+VIAddVersionKey /LANG=${LANG_FRENCH} "ProductVersion" "${VERSION}"
+VIAddVersionKey /LANG=${LANG_FRENCH} "LegalCopyright" " "
+
+!include "ecran.nsh"
+
+Var Dernier
+
+; Depuis un minuteur, « Quit » laisse la fenêtre ouverte : il faut lui demander de se fermer.
+!macro FermerFenetre
+  SendMessage $HWNDPARENT ${WM_CLOSE} 0 0
+!macroend
+
+; Télécharge en arrière-plan et écrit l'avancement (0 à 100) dans « pct », puis « ok » ou « ko » dans « fin ».
+; L'adresse vient de latest.json et doit appartenir à notre dépôt.
+Function Telecharger
+  InitPluginsDir
+  Delete "$PLUGINSDIR\pct"
+  Delete "$PLUGINSDIR\fin"
+  Delete "$PLUGINSDIR\setup.exe"
+  System::Call 'kernel32::SetEnvironmentVariable(t "MAJ_DIR", t "$PLUGINSDIR")'
+  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -WindowStyle Hidden -Command "$$ErrorActionPreference='Stop'; $$d=$$env:MAJ_DIR; try { [Net.ServicePointManager]::SecurityProtocol=3072; $$g='${REPO}/releases'; $$u=((New-Object Net.WebClient).DownloadString($$g+'/latest/download/latest.json') | ConvertFrom-Json).platforms.'windows-x86_64'.url; if($$u -notlike ($$g+'/download/*')){throw 'adresse'}; $$r=[Net.WebRequest]::Create($$u).GetResponse(); $$t=$$r.ContentLength; $$s=$$r.GetResponseStream(); $$f=[IO.File]::Create($$d+'\setup.exe'); $$b=New-Object byte[] 32768; $$n=0; while(($$k=$$s.Read($$b,0,$$b.Length)) -gt 0){ $$f.Write($$b,0,$$k); $$n+=$$k; try{[IO.File]::WriteAllText($$d+'\pct',[string][int][math]::Floor(100*$$n/$$t))}catch{} }; $$f.Close(); if($$n -ne $$t){throw 'incomplet'}; $$v='ok' } catch { $$v='ko' }; [IO.File]::WriteAllText($$d+'\fin',$$v)"` SW_HIDE
+FunctionEnd
+
+Function Lire
+  ; Pile : nom du fichier → contenu (vide s'il n'existe pas encore).
+  Exch $0
+  Push $1
+  StrCpy $1 ""
+  ClearErrors
+  FileOpen $0 "$PLUGINSDIR\$0" r
+  ${IfNot} ${Errors}
+    FileRead $0 $1
+    FileClose $0
+  ${EndIf}
+  StrCpy $0 $1
+  Pop $1
+  Exch $0
+FunctionEnd
+
+; Lance l'installateur téléchargé. $0 : « ok » ou « ko ».
+Function Installer
+  ; /S /R : sans questions, et ouvre l'appli à la fin.
+  ; Déjà installée : /UPDATE remplace les fichiers sans désinstaller d'abord.
+  StrCpy $2 "/S /R"
+  ReadRegStr $1 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${CLE}" "UninstallString"
+  ${If} $1 == ""
+  ${AndIf} "${ANCIENNE}" != ""
+    ; Sous son ancien nom : le nouvel installateur la remplace.
+    ReadRegStr $1 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${ANCIENNE}" "UninstallString"
+  ${EndIf}
+  ${If} $1 != ""
+    StrCpy $2 "/S /R /UPDATE"
+    ; Les anciennes versions ne savent pas toujours fermer l'appli : on le fait avant.
+    nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM ${EXE}'
+    Pop $0
+    Sleep 800
+  ${EndIf}
+  ClearErrors
+  ExecWait '"$PLUGINSDIR\setup.exe" $2' $1
+  StrCpy $0 "ok"
+  ${If} ${Errors}
+  ${OrIf} $1 != 0
+    StrCpy $0 "ko"
+  ${EndIf}
+FunctionEnd
+
+Function Fermer
+  ${NSD_KillTimer} Fermer
+  SetErrorLevel 0
+  !insertmacro FermerFenetre
+FunctionEnd
+
+Function Suivre
+  Push "pct"
+  Call Lire
+  Pop $0
+  ${If} $0 != ""
+  ${AndIf} $0 != $Dernier
+    StrCpy $Dernier $0
+    ; Le téléchargement occupe les 90 premiers pour cent, l'installation la fin.
+    IntOp $1 $0 * 9
+    IntOp $1 $1 / 10
+    ${Avancer} $1
+  ${EndIf}
+
+  Push "fin"
+  Call Lire
+  Pop $0
+  ${If} $0 == ""
+    Return
+  ${EndIf}
+  ${NSD_KillTimer} Suivre
+
+  ${If} $0 != "ok"
+  ${OrIfNot} ${FileExists} "$PLUGINSDIR\setup.exe"
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Impossible de télécharger Wafari.$\n$\nVérifie ta connexion Internet, puis réessaie." IDRETRY encore
+    SetErrorLevel 1
+    !insertmacro FermerFenetre
+    Return
+    encore:
+    StrCpy $Dernier ""
+    ${Avancer} 0
+    ${NSD_SetText} $Texte "Téléchargement…"
+    Call Telecharger
+    ${NSD_CreateTimer} Suivre 150
+    Return
+  ${EndIf}
+
+  ${Avancer} 93
+  ${NSD_SetText} $Texte "Installation…"
+  Call Installer
+  ${If} $0 != "ok"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "L'installation n'a pas abouti. Quitte Wafari s'il est ouvert, puis réessaie."
+    SetErrorLevel 1
+    !insertmacro FermerFenetre
+    Return
+  ${EndIf}
+  ${Avancer} 100
+  ${NSD_SetText} $Texte "Wafari est installé !"
+  ${NSD_CreateTimer} Fermer 1500
+FunctionEnd
+
+Function PageInstallation
+  nsDialogs::Create 1018
+  Pop $Dlg
+  Call CreerEcran
+  StrCpy $Dernier ""
+  Call Telecharger
+  ${NSD_CreateTimer} Suivre 150
+  nsDialogs::Show
+FunctionEnd
+
+; Avec la fenêtre, tout se passe dans la page ci-dessus. En mode silencieux (/S), ici.
+Section
+  ${If} ${Silent}
+    Call Telecharger
+    StrCpy $3 0
+    attendre:
+    Sleep 200
+    IntOp $3 $3 + 1
+    Push "fin"
+    Call Lire
+    Pop $0
+    ${If} $0 == ""
+    ${AndIf} $3 < 1500
+      Goto attendre
+    ${EndIf}
+    ${If} $0 == "ok"
+      Call Installer
+    ${EndIf}
+    ${If} $0 != "ok"
+      SetErrorLevel 1
+    ${EndIf}
+  ${EndIf}
+SectionEnd
