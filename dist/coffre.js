@@ -75,7 +75,12 @@ new MutationObserver(function(){
 function $(d,s){ return d.querySelector(s); }
 function copy(text,msg){ try{ navigator.clipboard.writeText(text); toast(msg); }catch(e){} }
 function enter(input,fn){ input.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); fn(); } }); }
-function late(d){ setTimeout(function(){ var i=$(d,"input"); if(i) i.focus(); },60); }
+function late(d){
+ /* la page native garde le focus clavier : on le rend d'abord à l'interface */
+ try{ nativeInvoke("focus_ui",{}).catch(function(){}); }catch(e){}
+ function go(){ var i=$(d,"input"); if(i&&document.activeElement!==i){ i.focus(); return false; } return true; }
+ setTimeout(function(){ if(!go()) setTimeout(function(){ try{ nativeInvoke("focus_ui",{}).catch(function(){}); }catch(e){} setTimeout(go,60); },300); },90);
+}
 
 /* ---- création du code ---- */
 function showCreate(){

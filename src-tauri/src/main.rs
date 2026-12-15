@@ -301,6 +301,15 @@ fn site_appearance(app: AppHandle, tab_id: String, zoom: f64, dark: bool) -> Res
         .map_err(|e| e.to_string())
 }
 
+/// Redonne le focus clavier à l'interface (une page web native le garde sinon).
+#[tauri::command]
+fn focus_ui(app: AppHandle) -> Result<(), String> {
+    match app.get_webview("main") {
+        Some(webview) => webview.set_focus().map_err(|e| e.to_string()),
+        None => Ok(()),
+    }
+}
+
 /// Remplit le formulaire de l'onglet avec l'entrée choisie par l'utilisateur.
 /// Les valeurs sont passées en JSON : aucun caractère ne peut sortir de la chaîne.
 #[tauri::command]
@@ -480,6 +489,7 @@ fn main() {
             site_appearance,
             capture_site,
             autofill_fill,
+            focus_ui,
             mica_enabled
         ])
         .setup(|app| {

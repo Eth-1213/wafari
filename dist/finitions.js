@@ -694,6 +694,7 @@ document.addEventListener("keydown",function(e){
   if(ev&&ev.listen) ev.listen("wafari-site-snapshot",function(e){
    var p=e.payload; if(!p||!p.data) return; DATA[p.tabId]=p.data;
    if(PENDING===p.tabId){ var id=PENDING; PENDING=null; clearTimeout(WAIT); finish(id); }
+   else if(snap.hidden&&overlayOpen()&&tab().siteId===p.tabId&&tab().url) showSnap(p.tabId);   /* capture arrivée après le délai */
   });
  }catch(e){}
  var baseSync=syncSite;
@@ -706,10 +707,10 @@ document.addEventListener("keydown",function(e){
   if(!overlayOpen()){ hideSnap(); PENDING=null; baseSync(); return; }
   if(!id||!t.created||SNAPPED===id||PENDING===id){ baseSync(); return; }
   /* un menu vient de s'ouvrir sur une page : capture d'abord, masquage ensuite */
-  PENDING=id;
+  PENDING=id; delete DATA[id];          /* jamais l'image d'une page précédente */
   nativeInvoke("capture_site",{tabId:id}).catch(function(){ PENDING=null; baseSync(); });
   clearTimeout(WAIT);
-  WAIT=setTimeout(function(){ if(PENDING===id){ PENDING=null; finish(id); } },400);   /* sans capture : on masque quand même */
+  WAIT=setTimeout(function(){ if(PENDING===id){ PENDING=null; finish(id); } },1500);   /* sans capture : on masque quand même */
  };
  addEventListener("resize",function(){ if(!snap.hidden) place(); });
 })();
