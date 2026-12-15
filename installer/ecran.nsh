@@ -126,6 +126,13 @@ Function AfficherAvancement
   Push $R4
   Push $R5
   ${NSD_SetText} $Grand "$R0 %"
+  ; Copie de l'avancement dans un fichier, lu par la fenêtre 3D quand elle est affichée.
+  ClearErrors
+  FileOpen $R1 "$PLUGINSDIR\etat" w
+  ${IfNot} ${Errors}
+    FileWrite $R1 "$R0"
+    FileClose $R1
+  ${EndIf}
   ${If} $R0 > 0
     !insertmacro Px $R1 32
     !insertmacro Px $R2 248

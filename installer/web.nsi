@@ -22,6 +22,7 @@ ManifestDPIAware true
 !endif
 !define NOM "Wafari"
 
+SetCompressor /SOLID lzma
 Name "Wafari"
 Caption "Installation de Wafari"
 OutFile "${OUTFILE}"
@@ -42,9 +43,14 @@ VIAddVersionKey /LANG=${LANG_FRENCH} "LegalCopyright" " "
 !include "ecran.nsh"
 
 Var Dernier
+Var Web
 
 ; Depuis un minuteur, « Quit » laisse la fenêtre ouverte : il faut lui demander de se fermer.
 !macro FermerFenetre
+  ; Arrête le petit serveur de la fenêtre 3D (et ferme Edge) avant de fermer.
+  FileOpen $R8 "$PLUGINSDIR\stop" w
+  FileClose $R8
+  Sleep 600
   SendMessage $HWNDPARENT ${WM_CLOSE} 0 0
 !macroend
 
@@ -57,6 +63,35 @@ Function Telecharger
   Delete "$PLUGINSDIR\setup.exe"
   System::Call 'kernel32::SetEnvironmentVariable(t "MAJ_DIR", t "$PLUGINSDIR")'
   ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -WindowStyle Hidden -Command "$$ErrorActionPreference='Stop'; $$d=$$env:MAJ_DIR; try { [Net.ServicePointManager]::SecurityProtocol=3072; $$g='${REPO}/releases'; $$u=((New-Object Net.WebClient).DownloadString($$g+'/latest/download/latest.json') | ConvertFrom-Json).platforms.'windows-x86_64'.url; if($$u -notlike ($$g+'/download/*')){throw 'adresse'}; $$r=[Net.WebRequest]::Create($$u).GetResponse(); $$t=$$r.ContentLength; $$s=$$r.GetResponseStream(); $$f=[IO.File]::Create($$d+'\setup.exe'); $$b=New-Object byte[] 32768; $$n=0; while(($$k=$$s.Read($$b,0,$$b.Length)) -gt 0){ $$f.Write($$b,0,$$k); $$n+=$$k; try{[IO.File]::WriteAllText($$d+'\pct',[string][int][math]::Floor(100*$$n/$$t))}catch{} }; $$f.Close(); if($$n -ne $$t){throw 'incomplet'}; $$v='ok' } catch { $$v='ko' }; [IO.File]::WriteAllText($$d+'\fin',$$v)"` SW_HIDE
+FunctionEnd
+
+; Fenêtre 3D : Edge en mode application, servie par serveur.ps1. Si Edge manque ou ne s'ouvre pas,
+; on garde la fenêtre classique, qui fonctionne exactement comme avant.
+Function LancerWeb
+  StrCpy $Web "non"
+  SetOutPath "$PLUGINSDIR"
+  File "serveur.ps1"
+  File "animation.html"
+  Delete "$PLUGINSDIR\web"
+  Delete "$PLUGINSDIR\stop"
+  Delete "$PLUGINSDIR\ferme"
+  Delete "$PLUGINSDIR\etat"
+  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\serveur.ps1" -Dir "$PLUGINSDIR"` SW_HIDE
+  StrCpy $R8 0
+  attendreweb:
+  Sleep 150
+  IntOp $R8 $R8 + 1
+  Push "web"
+  Call Lire
+  Pop $R9
+  ${If} $R9 == ""
+  ${AndIf} $R8 < 60
+    Goto attendreweb
+  ${EndIf}
+  ${If} $R9 == "ok"
+    StrCpy $Web "oui"
+    ShowWindow $HWNDPARENT ${SW_HIDE}
+  ${EndIf}
 FunctionEnd
 
 Function Lire
@@ -109,6 +144,12 @@ Function Fermer
 FunctionEnd
 
 Function Suivre
+  ; Si la fenêtre 3D est fermée, on montre la fenêtre classique : l'installation continue.
+  ${If} $Web == "oui"
+  ${AndIf} ${FileExists} "$PLUGINSDIR\ferme"
+    StrCpy $Web "non"
+    ShowWindow $HWNDPARENT ${SW_SHOW}
+  ${EndIf}
   Push "pct"
   Call Lire
   Pop $0
@@ -131,7 +172,7 @@ Function Suivre
 
   ${If} $0 != "ok"
   ${OrIfNot} ${FileExists} "$PLUGINSDIR\setup.exe"
-    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Impossible de télécharger Wafari.$\n$\nVérifie ta connexion Internet, puis réessaie." IDRETRY encore
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION|MB_TOPMOST "Impossible de télécharger Wafari.$\n$\nVérifie ta connexion Internet, puis réessaie." IDRETRY encore
     SetErrorLevel 1
     !insertmacro FermerFenetre
     Return
@@ -148,7 +189,7 @@ Function Suivre
   ${NSD_SetText} $Texte "Installation…"
   Call Installer
   ${If} $0 != "ok"
-    MessageBox MB_OK|MB_ICONEXCLAMATION "L'installation n'a pas abouti. Quitte Wafari s'il est ouvert, puis réessaie."
+    MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST "L'installation n'a pas abouti. Quitte Wafari s'il est ouvert, puis réessaie."
     SetErrorLevel 1
     !insertmacro FermerFenetre
     Return
@@ -164,6 +205,7 @@ Function PageInstallation
   Call CreerEcran
   StrCpy $Dernier ""
   Call Telecharger
+  Call LancerWeb
   ${NSD_CreateTimer} Suivre 150
   nsDialogs::Show
 FunctionEnd
