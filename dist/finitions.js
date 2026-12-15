@@ -735,3 +735,12 @@ document.addEventListener("keydown",function(e){
 
 /* la liste de suggestions sort de la barre : un parent flouté empêche de flouter la page derrière */
 (function(){ var s=document.getElementById("sugg"); if(s&&s.parentElement!==document.body) document.body.appendChild(s); })();
+
+/* fenêtre agrandie ou plein écran : plus d'arrondi ni de liseré */
+(function(){
+ function sync(){
+  var big=innerWidth>=screen.availWidth-16&&innerHeight>=screen.availHeight-16;
+  document.documentElement.classList.toggle("maxed",big||!!document.fullscreenElement);
+ }
+ addEventListener("resize",sync); document.addEventListener("fullscreenchange",sync); sync();
+})();

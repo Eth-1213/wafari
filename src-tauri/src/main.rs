@@ -398,6 +398,45 @@ async fn read_page(url: String) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
+/// Arrondi réel de la fenêtre (comme macOS) : une région Windows découpe la fenêtre
+/// et donc aussi la vue native de la page. Les deux fonctions sont déclarées à la main
+/// pour ne pas dépendre de la version de la crate « windows ».
+#[cfg(windows)]
+mod arrondi {
+    #[link(name = "gdi32")]
+    extern "system" {
+        fn CreateRoundRectRgn(x1: i32, y1: i32, x2: i32, y2: i32, w: i32, h: i32) -> isize;
+    }
+    #[link(name = "user32")]
+    extern "system" {
+        fn SetWindowRgn(hwnd: isize, rgn: isize, redraw: i32) -> i32;
+    }
+
+    pub fn appliquer(win: &tauri::WebviewWindow) {
+        let Ok(h) = win.hwnd() else { return };
+        let hwnd = h.0 as isize;
+        let plein = win.is_maximized().unwrap_or(false) || win.is_fullscreen().unwrap_or(false);
+        let Ok(taille) = win.outer_size() else { return };
+        let rayon = (26.0 * win.scale_factor().unwrap_or(1.0)).round() as i32;
+        unsafe {
+            if plein {
+                SetWindowRgn(hwnd, 0, 1);
+            } else {
+                let rgn = CreateRoundRectRgn(
+                    0,
+                    0,
+                    taille.width as i32 + 1,
+                    taille.height as i32 + 1,
+                    rayon * 2,
+                    rayon * 2,
+                );
+                // Windows devient propriétaire de la région : pas de DeleteObject.
+                SetWindowRgn(hwnd, rgn, 1);
+            }
+        }
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(Shield::default())
@@ -435,6 +474,19 @@ fn main() {
                 )
                 .is_ok();
             MICA.store(ok, Ordering::Relaxed);
+            #[cfg(windows)]
+            {
+                arrondi::appliquer(&win);
+                let w = win.clone();
+                win.on_window_event(move |e| {
+                    if matches!(
+                        e,
+                        tauri::WindowEvent::Resized(_) | tauri::WindowEvent::ScaleFactorChanged { .. }
+                    ) {
+                        arrondi::appliquer(&w);
+                    }
+                });
+            }
             Ok(())
         })
         .run(tauri::generate_context!())

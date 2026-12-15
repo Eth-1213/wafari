@@ -281,3 +281,12 @@ html body .addr button:focus-visible{outline:none;box-shadow:none}
 
 /* capture de la page affichée sous les menus */
 #siteSnap{position:fixed;z-index:1;object-fit:fill;pointer-events:none;background:#fff;border:0}
+
+/* bords de fenêtre façon macOS : grand arrondi, liseré sombre dehors et clair dedans */
+html{--wr:26px;--wedge-out:rgba(0,0,0,.2);--wedge-in:rgba(255,255,255,.75)}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]){--wedge-out:rgba(0,0,0,.55);--wedge-in:rgba(255,255,255,.17)}}
+html[data-theme="dark"]{--wedge-out:rgba(0,0,0,.55);--wedge-in:rgba(255,255,255,.17)}
+html.maxed{--wr:0px}
+html,html.mica{background:rgba(0,0,0,.004)!important;clip-path:inset(0 round var(--wr))}
+html::after{content:"";position:fixed;inset:0;border-radius:var(--wr);pointer-events:none;z-index:2147483647;box-shadow:inset 0 0 0 1px var(--wedge-out),inset 0 0 0 2px var(--wedge-in)}
+html.maxed::after{display:none}
