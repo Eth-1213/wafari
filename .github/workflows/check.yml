@@ -18,10 +18,11 @@ jobs:
       - run: npm install
       - name: Tests et compilation
         shell: pwsh
-        env:
-          # Pas de clé de signature ici (les PR de forks n'ont pas les secrets) : pas d'artefacts de mise à jour.
-          TAURI_CONFIG: '{"bundle":{"createUpdaterArtifacts":false}}'
         run: |
+          # Pas de vraie clé ici (les PR de forks n'ont pas les secrets) : clé jetable, créée pour ce test seulement.
+          npx --yes @tauri-apps/cli@2 signer generate --ci -w "$env:RUNNER_TEMP/jetable.key" | Out-Null
+          $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content "$env:RUNNER_TEMP/jetable.key" -Raw
+          $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ''
           $out = (cargo test --manifest-path src-tauri/Cargo.toml --release 2>&1 | Out-String)
           if ($LASTEXITCODE -eq 0) { $out += (npm run tauri build 2>&1 | Out-String) }
           Write-Host $out
