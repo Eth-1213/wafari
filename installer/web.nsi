@@ -28,7 +28,7 @@ OutFile "${OUTFILE}"
 RequestExecutionLevel user
 BrandingText " "
 
-!define MUI_ICON "..\src-tauri\icons\icon.ico"
+!define MUI_ICON "installateur.ico"
 Page custom PageInstallation
 !insertmacro MUI_LANGUAGE "French"
 
