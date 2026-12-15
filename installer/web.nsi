@@ -117,7 +117,7 @@ FunctionEnd
 Function Installer
   ; /S /R : sans questions, et ouvre l'appli à la fin.
   ; Déjà installée : /UPDATE remplace les fichiers sans désinstaller d'abord.
-  StrCpy $2 "/S /R"
+  StrCpy $2 "/S"
   ReadRegStr $1 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${CLE}" "UninstallString"
   ${If} $1 == ""
   ${AndIf} "${ANCIENNE}" != ""
@@ -125,11 +125,15 @@ Function Installer
     ReadRegStr $1 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${ANCIENNE}" "UninstallString"
   ${EndIf}
   ${If} $1 != ""
-    StrCpy $2 "/S /R /UPDATE"
+    StrCpy $2 "/S /UPDATE"
     ; Les anciennes versions ne savent pas toujours fermer l'appli : on le fait avant.
     nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM ${EXE}'
     Pop $0
     Sleep 800
+  ${EndIf}
+  ; Avec la fenêtre 3D, c'est elle qui ouvre Wafari à la fin de l'animation ; sinon l'installateur le fait.
+  ${If} $Web != "oui"
+    StrCpy $2 "$2 /R"
   ${EndIf}
   ClearErrors
   ExecWait '"$PLUGINSDIR\setup.exe" $2' $1
@@ -146,10 +150,23 @@ Function Fermer
   !insertmacro FermerFenetre
 FunctionEnd
 
-; Fenêtre 3D : on attend que l'affichage (15 s minimum) soit terminé avant de fermer.
+; Ouvre Wafari (installé juste avant).
+Function LancerWafari
+  ReadRegStr $R7 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${CLE}" "InstallLocation"
+  ${If} $R7 == ""
+    StrCpy $R7 "$LOCALAPPDATA\${NOM}"
+  ${EndIf}
+  ${If} ${FileExists} "$R7\${EXE}"
+    Exec '"$R7\${EXE}"'
+  ${EndIf}
+FunctionEnd
+
+; Fenêtre 3D : on attend que l'affichage (15 s minimum) soit terminé, puis on ouvre Wafari et on ferme.
 Function AttendrePret
   ${If} ${FileExists} "$PLUGINSDIR\act_pret"
   ${OrIf} ${FileExists} "$PLUGINSDIR\ferme"
+    ${NSD_KillTimer} AttendrePret
+    Call LancerWafari
     Call Fermer
   ${EndIf}
 FunctionEnd
