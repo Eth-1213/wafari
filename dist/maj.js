@@ -13,7 +13,7 @@ function demo(){ try{ return new URLSearchParams(location.search).has("maj"); }c
 function versionApp(){
  var t=tauri();
  if(t&&t.app&&t.app.getVersion) return t.app.getVersion().catch(function(){ return ""; });
- return Promise.resolve(demo()?"1.3.0":"");
+ return Promise.resolve(demo()?"1.4.0":"");
 }
 
 /* Fausse mise à jour pour voir le bandeau et l'avancement sans rien installer. */
