@@ -27,7 +27,13 @@ try {
       $c = $t.Result
       $t = $l.GetContextAsync()
       try {
-        if ($c.Request.Url.AbsolutePath -eq '/etat') {
+        if ($c.Request.Url.AbsolutePath -eq '/action') {
+          # Choix fait dans la fenetre : telecharger, annuler, ou pret (affichage termine).
+          $x = [string]$c.Request.QueryString['x']
+          if ($x -in @('telecharger', 'annuler', 'pret')) { Ecrire "act_$x" '1' }
+          $b = [byte[]]@()
+          $c.Response.ContentType = 'text/plain'
+        } elseif ($c.Request.Url.AbsolutePath -eq '/etat') {
           $v = ''
           try { $v = [IO.File]::ReadAllText("$Dir\etat").Trim() } catch {}
           $b = [Text.Encoding]::UTF8.GetBytes($v)

@@ -76,6 +76,9 @@ Function LancerWeb
   Delete "$PLUGINSDIR\stop"
   Delete "$PLUGINSDIR\ferme"
   Delete "$PLUGINSDIR\etat"
+  Delete "$PLUGINSDIR\act_annuler"
+  Delete "$PLUGINSDIR\act_telecharger"
+  Delete "$PLUGINSDIR\act_pret"
   ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\serveur.ps1" -Dir "$PLUGINSDIR"` SW_HIDE
   StrCpy $R8 0
   attendreweb:
@@ -143,6 +146,14 @@ Function Fermer
   !insertmacro FermerFenetre
 FunctionEnd
 
+; Fenêtre 3D : on attend que l'affichage (15 s minimum) soit terminé avant de fermer.
+Function AttendrePret
+  ${If} ${FileExists} "$PLUGINSDIR\act_pret"
+  ${OrIf} ${FileExists} "$PLUGINSDIR\ferme"
+    Call Fermer
+  ${EndIf}
+FunctionEnd
+
 Function Suivre
   ; Si la fenêtre 3D est fermée, on montre la fenêtre classique : l'installation continue.
   ${If} $Web == "oui"
@@ -196,7 +207,28 @@ Function Suivre
   ${EndIf}
   ${Avancer} 100
   ${NSD_SetText} $Texte "Wafari est installé !"
-  ${NSD_CreateTimer} Fermer 1500
+  ${If} $Web == "oui"
+    ${NSD_CreateTimer} AttendrePret 200
+  ${Else}
+    ${NSD_CreateTimer} Fermer 1500
+  ${EndIf}
+FunctionEnd
+
+; Fenêtre 3D : le téléchargement ne commence qu'au clic sur « Télécharger ». « Annuler » (ou fermer la fenêtre) quitte.
+Function Choix
+  ${If} ${FileExists} "$PLUGINSDIR\act_annuler"
+  ${OrIf} ${FileExists} "$PLUGINSDIR\ferme"
+    ${NSD_KillTimer} Choix
+    SetErrorLevel 1
+    !insertmacro FermerFenetre
+    Return
+  ${EndIf}
+  ${If} ${FileExists} "$PLUGINSDIR\act_telecharger"
+    ${NSD_KillTimer} Choix
+    StrCpy $Dernier ""
+    Call Telecharger
+    ${NSD_CreateTimer} Suivre 150
+  ${EndIf}
 FunctionEnd
 
 Function PageInstallation
@@ -204,9 +236,13 @@ Function PageInstallation
   Pop $Dlg
   Call CreerEcran
   StrCpy $Dernier ""
-  Call Telecharger
   Call LancerWeb
-  ${NSD_CreateTimer} Suivre 150
+  ${If} $Web == "oui"
+    ${NSD_CreateTimer} Choix 150
+  ${Else}
+    Call Telecharger
+    ${NSD_CreateTimer} Suivre 150
+  ${EndIf}
   nsDialogs::Show
 FunctionEnd
 
