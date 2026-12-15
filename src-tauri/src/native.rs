@@ -4,14 +4,16 @@
 use crate::{blocker, Shield, SiteBlocked, SiteShortcut, SiteState};
 use tauri::{AppHandle, Emitter, Manager, Webview};
 use webview2_com::{
-    take_pwstr, AcceleratorKeyPressedEventHandler, HistoryChangedEventHandler,
+    take_pwstr, AcceleratorKeyPressedEventHandler, CapturePreviewCompletedHandler,
+    HistoryChangedEventHandler,
     Microsoft::Web::WebView2::Win32::*, SourceChangedEventHandler,
     WebResourceRequestedEventHandler,
 };
 use windows::{
     core::{Interface, Result, BOOL, HSTRING, PWSTR},
     Win32::{
-        System::Com::IStream,
+        System::Com::{IStream, STATFLAG_NONAME, STATSTG, STREAM_SEEK_SET},
+        UI::Shell::SHCreateMemStream,
         UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_MENU, VK_SHIFT},
     },
 };
@@ -53,14 +55,22 @@ fn shortcut(key: u32, ctrl: bool, shift: bool, alt: bool) -> Option<&'static str
     Some(match (key, shift) {
         (0x54, _) => "t",
         (0x57, false) => "w",
-        (0x4C, false) => "l",
+        (0x4C, _) => "l",
+        (0x42, true) => "b",
+        (0x44, true) => "d",
+        (0x48, true) => "h",
+        (0xBC, false) => ",",
+        (0xDB, false) => "[",
+        (0xDD, false) => "]",
+        (0xDB, true) => "{",
+        (0xDD, true) => "}",
+        (0xDC, true) => "|",
         (0x44, false) => "d",
         (0x48, false) => "h",
         (0x4A, false) => "j",
         (0x4B, false) => "k",
         (0x4E, true) => "n",
         (0x4F, true) => "o",
-        (0x45, true) => "e",
         (0x09, _) => "Tab",
         (0x2E, true) => "Delete",
         (0xBB, _) | (0x6B, _) => "+",
@@ -209,5 +219,80 @@ pub fn action(webview: &Webview, action: &'static str) -> tauri::Result<()> {
             "stop" => core.Stop(),
             _ => core.Reload(),
         };
+    })
+}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SiteSnapshot {
+    tab_id: String,
+    data: String,
+}
+
+fn base64(bytes: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let n = (u32::from(chunk[0]) << 16)
+            | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8)
+            | u32::from(*chunk.get(2).unwrap_or(&0));
+        out.push(T[(n >> 18) as usize & 63] as char);
+        out.push(T[(n >> 12) as usize & 63] as char);
+        out.push(if chunk.len() > 1 { T[(n >> 6) as usize & 63] as char } else { '=' });
+        out.push(if chunk.len() > 2 { T[n as usize & 63] as char } else { '=' });
+    }
+    out
+}
+
+unsafe fn read_stream(stream: &IStream) -> Option<Vec<u8>> {
+    let mut stat = STATSTG::default();
+    stream.Stat(&mut stat, STATFLAG_NONAME).ok()?;
+    let size = stat.cbSize as usize;
+    if size == 0 {
+        return None;
+    }
+    stream.Seek(0, STREAM_SEEK_SET, None).ok()?;
+    let mut buffer = vec![0u8; size];
+    let mut read = 0u32;
+    stream
+        .Read(buffer.as_mut_ptr().cast(), size as u32, Some(&mut read as *mut u32))
+        .ok()
+        .ok()?;
+    buffer.truncate(read as usize);
+    Some(buffer)
+}
+
+/// Capture l'image de la page (JPEG) et l'envoie à l'interface : les menus passent au-dessus
+/// d'un WebView natif seulement si on le masque, l'image prend alors sa place.
+pub fn capture(app: AppHandle, tab_id: String, webview: &Webview) -> tauri::Result<()> {
+    webview.with_webview(move |platform| unsafe {
+        let Ok(core) = platform.controller().CoreWebView2() else {
+            return;
+        };
+        let Some(stream) = SHCreateMemStream(None) else {
+            return;
+        };
+        let keep = stream.clone();
+        let handler = CapturePreviewCompletedHandler::create(Box::new(move |result| {
+            if result.is_ok() {
+                if let Some(bytes) = read_stream(&keep) {
+                    let _ = app.emit(
+                        "wafari-site-snapshot",
+                        SiteSnapshot {
+                            tab_id,
+                            data: format!("data:image/jpeg;base64,{}", base64(&bytes)),
+                        },
+                    );
+                }
+            }
+            Ok(())
+        }));
+        if let Err(error) = core.CapturePreview(
+            COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_JPEG,
+            &stream,
+            &handler,
+        ) {
+            eprintln!("Wafari capture : {error}");
+        }
     })
 }

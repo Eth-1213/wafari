@@ -4,12 +4,21 @@ mod blocker;
 #[cfg(windows)]
 mod native;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::{
     webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder},
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, State, WebviewUrl,
     WebviewWindowBuilder,
 };
+
+/// Vrai si l'effet Mica (Windows 11) a pu être appliqué à la fenêtre.
+static MICA: AtomicBool = AtomicBool::new(false);
+
+#[tauri::command]
+fn mica_enabled() -> bool {
+    MICA.load(Ordering::Relaxed)
+}
 
 const BLOCKER: &str = include_str!("blocker.js");
 
@@ -250,6 +259,19 @@ fn close_site(app: AppHandle, tab_id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn capture_site(app: AppHandle, tab_id: String) -> Result<(), String> {
+    let label = site_label(&tab_id)?;
+    let Some(webview) = app.get_webview(&label) else {
+        return Ok(());
+    };
+    #[cfg(windows)]
+    native::capture(app.clone(), tab_id, &webview).map_err(|e| e.to_string())?;
+    #[cfg(not(windows))]
+    let _ = webview;
+    Ok(())
+}
+
+#[tauri::command]
 fn site_appearance(app: AppHandle, tab_id: String, zoom: f64, dark: bool) -> Result<(), String> {
     let Some(webview) = app.get_webview(&site_label(&tab_id)?) else {
         return Ok(());
@@ -390,16 +412,29 @@ fn main() {
             site_action,
             find_in_page,
             close_site,
-            site_appearance
+            site_appearance,
+            capture_site,
+            mica_enabled
         ])
         .setup(|app| {
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Wafari")
                 .inner_size(1280.0, 860.0)
                 .min_inner_size(960.0, 640.0)
                 .center()
                 .decorations(false)
+                .transparent(true)
                 .build()?;
+            // Mica : fond translucide fourni par Windows 11. Sur Windows 10 l'effet
+            // échoue, l'interface reste alors opaque (la classe « mica » n'est pas posée).
+            let ok = win
+                .set_effects(
+                    tauri::window::EffectsBuilder::new()
+                        .effect(tauri::window::Effect::Mica)
+                        .build(),
+                )
+                .is_ok();
+            MICA.store(ok, Ordering::Relaxed);
             Ok(())
         })
         .run(tauri::generate_context!())

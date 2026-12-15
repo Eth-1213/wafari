@@ -1,0 +1,283 @@
+/* la barre de recherche pousse la page : une page native passerait par-dessus */
+html body .findbar{position:static;top:auto;right:auto;border-radius:0;border-width:0 0 1px;background:var(--win);box-shadow:none}
+html body .findbar[hidden]{display:none}
+
+/* suggestions */
+html body #sugg.on{max-height:min(420px,70vh);overflow-y:auto}
+#sugg h6{margin:6px 10px 2px;font-size:10.5px;font-weight:600;color:var(--dim)}
+html body #sugg .sg{display:flex;align-items:center;gap:9px;padding:5px 10px;border-radius:9px;cursor:default}
+#sugg .sg i{flex:0 0 16px;display:flex}
+#sugg .sg svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+html body #sugg .sg b{font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #sugg .sg small{margin-left:auto;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+html body #sugg .sg.on{background:var(--acc);color:#fff}
+html body #sugg .sg.on small{color:rgba(255,255,255,.75)}
+html body #sugg{position:fixed;right:auto;transform:none;margin:0;max-width:none;transform-origin:top center;z-index:120}
+
+/* onglets */
+html body .tab{touch-action:none;user-select:none;-webkit-user-select:none}
+html body #tabs .tab:not(.drag){transition:transform .22s var(--ease),background .15s}
+html body #tabs .tab.drag{z-index:5;box-shadow:0 8px 22px rgba(0,0,0,.35);cursor:grabbing}
+html body .tabbar .tab.pin{flex:0 0 34px;min-width:34px;padding:0;justify-content:center}
+html body .tabbar .tab.pin span{display:none}
+html body .tabbar .tab.pin b{margin:0}
+
+/* vignettes de l'aperçu */
+html body .ov .card{transition:transform .3s var(--spring),box-shadow .2s}
+html body .ov .card:hover{transform:scale(1.03);box-shadow:0 16px 40px rgba(0,0,0,.35)}
+html body .ov .thumb{position:relative;overflow:hidden}
+.mini{position:absolute;left:12%;right:12%;top:16%;bottom:-6px;background:rgba(255,255,255,.94);border-radius:9px 9px 0 0;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:12px}
+.mini em{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font:600 16px sans-serif;font-style:normal;color:#8e8e93}
+.mini em img{width:100%;height:100%;border-radius:7px}
+.mini em svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5}
+.mini s{width:62%;height:5px;border-radius:3px;background:#e2e2e7}
+.mini s:last-child{width:44%}
+html body .ov .card.priv .mini{background:#2a2a2e}
+html body .ov .card.priv .mini s{background:#48484f}
+html body .tabbar .tab.on{background:var(--lg-fill);box-shadow:inset 0 1px 0 var(--lg-rim),0 1px 3px rgba(0,0,0,.25)}
+
+html body #pmenu .mi{display:flex;align-items:center;gap:9px}
+html body #pmenu .mi svg,html body #rdr svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+
+/* panneau de confidentialité et recherche rapide : lisibles en clair comme en sombre */
+html body #panel,html body .pal .palbox{background:color-mix(in srgb,var(--win) 90%,transparent);color:var(--txt);border-color:var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-rim),var(--lg-shadow);-webkit-backdrop-filter:blur(28px) saturate(190%);backdrop-filter:blur(28px) saturate(190%)}
+html body #panel b,html body #panel h3,html body .pal .palbox b,html body .pal input{color:var(--txt)}
+html body #panel i,html body #panel span,html body .pal small,html body .pal .palfoot{color:var(--dim)}
+html body #panel .srg>div{background:var(--lg-fill);border-color:var(--line)}
+html body .pal input{background:transparent}
+html body .pal .palbox [class*="tag"],html body .pal .palbox .palrow2 em{opacity:1}
+
+/* barre latérale */
+html body #side{display:flex;flex-direction:column}
+html body #side h4{text-transform:none;letter-spacing:0;font-size:11px}
+html body #side h4.sub{display:flex;align-items:center;gap:8px;padding:6px 8px;margin:0;border-radius:9px;font-size:13px;font-weight:500}
+html body #side h4.sub.clk:hover{background:var(--lg-fill);cursor:pointer}
+html body #side h4 svg,html body #side .stabit .dot svg,.newgroup svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+html body #side .stabit .dot{width:15px;height:15px;border-radius:4px;display:flex;align-items:center;justify-content:center;font:600 10px sans-serif;overflow:hidden;flex:0 0 15px}
+html body #side .stabit .dot img{width:100%;height:100%}
+.newgroup{margin-top:auto;display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--dim);font:inherit;font-size:12px;padding:10px 8px;cursor:pointer;border-radius:9px;flex:0 0 auto}
+.newgroup:hover{color:var(--txt);background:var(--lg-fill)}
+
+/* réglages dans une petite fenêtre */
+html body #sheet .fld>span:first-child{white-space:normal;overflow:visible}
+html body .stabs{scrollbar-width:none}
+@media (max-width:720px){html body .stabs{flex-wrap:wrap}html body .stabs button{flex:1 0 76px;padding:5px 4px;font-size:10.5px}}
+
+/* alignement des rubriques, carte d'accueil dans peu de place */
+html body #side h4.sub{justify-content:flex-start;text-align:left}
+html body #start{container-type:inline-size}
+@container (max-width:470px){
+ html body .welcome{flex-direction:column;text-align:center;gap:12px;padding:22px 18px}
+ html body .welcome .art{flex:0 0 72px;width:108px}
+}
+
+/* mouvement des menus et des feuilles */
+html body #pmenu,html body #tabmenu{transform-origin:top center}
+html body #panel.on{animation:lg-pop .28s var(--spring)}
+html body .pal:not([hidden]) .palbox{animation:lg-pop .3s var(--spring)}
+html body .pal .palit{transition:background .12s}
+html body button:active{transform:scale(.96)}
+html body .tab:active,html body .tb button:active{transform:none}
+html body :focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:1px}
+
+/* barres de défilement fines, comme sur Mac */
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(128,128,128,.45);border-radius:8px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background-color:rgba(128,128,128,.7)}
+::selection{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+
+/* choix du fond : une grille, tout visible d'un coup */
+html body .wstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;max-width:none;width:290px;overflow:visible;box-sizing:border-box}
+html body #sheet .wstrip{width:100%;grid-template-columns:repeat(4,1fr);padding:10px 0 14px;gap:10px}
+html body .wthumb{width:100%;height:auto;aspect-ratio:16/10;padding:0}
+
+/* fonds clairs : texte foncé, verre blanc */
+html body #start.pic.lightpic:not(.nowall) h2,html body #start.pic.lightpic:not(.nowall) .grid a span{color:#1d1d1f;text-shadow:0 1px 3px rgba(255,255,255,.7)}
+html body #start.pic.lightpic:not(.nowall) .intro,html body #start.pic.lightpic:not(.nowall) .col .pcard,html body #start.pic.lightpic:not(.nowall) .rcard,html body #start.pic.lightpic:not(.nowall) .recent .empty,html body #start.pic.lightpic .editstart{background-color:rgba(255,255,255,.55);color:#1d1d1f}
+html body #start.pic.lightpic:not(.nowall) .intro h3,html body #start.pic.lightpic:not(.nowall) .intro p,html body #start.pic.lightpic:not(.nowall) .pcard small,html body #start.pic.lightpic:not(.nowall) .rcard small,html body #start.pic.lightpic:not(.nowall) .recent .empty,html body #start.pic.lightpic:not(.nowall) .pcard b,html body #start.pic.lightpic:not(.nowall) .rcard b{color:#2c2c32}
+
+/* menus : assez opaques pour rester lisibles sur une image vive */
+html body #pmenu,html body #tabmenu{background:color-mix(in srgb,var(--win) 82%,transparent)}
+
+/* favoris qu'on range */
+html body #tiles .tile .del{display:none}
+html body #tiles .tile{touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .2s var(--ease),opacity .15s}
+html body #tiles .tile.drag{transition:none;z-index:5;opacity:.85;pointer-events:none;position:relative}
+html body #tiles .tile.over i{outline:3px solid var(--acc);outline-offset:3px}
+
+/* mode lecture */
+html body .rdr.th-gray{background:#48484a;color:#e9e9eb}
+html body .rdr{animation:lg-rise .3s var(--ease)}
+html body .rdrc button{border-radius:999px;padding:4px 13px}
+.rdrpop{position:absolute;top:50px;right:12px;width:236px;padding:10px;border-radius:18px;background:color-mix(in srgb,var(--win) 88%,transparent);color:var(--txt);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-rim),var(--lg-shadow);-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);z-index:2;animation:lg-pop .25s var(--spring)}
+.rdrpop[hidden]{display:none}
+.rdrpop button{border:0;background:var(--lg-fill);color:var(--txt);cursor:pointer;font:inherit}
+.rdrsize{display:flex;gap:6px}
+.rdrsize button{flex:1;height:34px;border-radius:10px;font-family:Georgia,serif}
+.rdrsize button:first-child{font-size:13px}
+.rdrsize button:last-child{font-size:21px}
+.rdrdots{display:flex;justify-content:space-between;padding:12px 6px}
+.rdrpop .rdrdots button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:#fbfaf7}
+.rdrpop .rdrdots button[data-th="sepia"]{background:#f4ecd8}
+.rdrpop .rdrdots button[data-th="gray"]{background:#48484a}
+.rdrpop .rdrdots button[data-th="dark"]{background:#111214}
+.rdrpop .rdrdots button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.rdrfonts{display:flex;flex-direction:column;gap:2px}
+.rdrpop .rdrfonts button{background:none;text-align:left;padding:7px 10px;border-radius:9px;font-size:14px}
+.rdrpop .rdrfonts button.on{background:var(--acc);color:#fff}
+/* les icônes noires sur fond transparent restent visibles en sombre */
+html body #start .tile i img{background:#fff;border-radius:12px;padding:4px;box-sizing:border-box}
+html body .pmenu .mi{white-space:nowrap}
+html body .rdr #rdrClose{color:inherit;opacity:1;width:28px;height:28px;border:0;border-radius:50%;background:rgba(128,128,128,.2);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 28px;padding:0}
+
+html body #sheet .tbgrid{grid-template-columns:repeat(4,1fr);gap:8px}
+html body #sheet .tbgrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:auto;min-height:66px;border-radius:14px;padding:9px 4px;font-size:10.5px;line-height:1.25}
+html body #sheet .tbgrid button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+html body #sheet.lib .tr.child>span:first-child{padding-left:18px}
+html body #sheet.lib .tr:not(.child){font-weight:600}
+
+/* barre pleine : priorités */
+html body .bar .addr{min-width:min(200px,34vw)}
+html body #tabs .tab.tb-off,html body .bar .tb-off{display:none}
+html body .tb-group{flex:0 0 auto}
+html body .tabbar .tabs{overflow-x:auto;scrollbar-width:none;min-width:0}
+html body .tabbar .tabs::-webkit-scrollbar{display:none}
+html body .tabbar .tab{flex:1 0 84px;min-width:84px}
+html body .tabbar .tab.on{min-width:150px}
+html body .tabbar .tab.pin,html body .tabbar .tab.pin.on{flex:0 0 34px;min-width:34px}
+html body[data-layout="compact"] .bar .tab{flex:1 1 0;max-width:150px;min-width:30px}
+html body[data-layout="compact"] .bar .tab u{display:none}
+html body[data-layout="compact"] .bar .addr{min-width:min(220px,34vw)}
+
+/* menus */
+html body .pmenu .mi.dressed,html body #tabmenu button.dressed{display:flex;align-items:center;gap:8px;width:100%;text-align:left}
+.mmark{width:15px;height:15px;flex:0 0 15px;display:flex}
+html body .mmark svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+html body .pmenu .mi:focus-visible,html body #tabmenu button:focus-visible{background:var(--acc);color:#fff;outline:none}
+
+/* curseur en flèche sur l'interface, comme sur Mac (la main reste pour les liens) */
+html body button,html body .tab,html body .tile,html body .tr,html body .palit,html body .sugg-row,html body .ov .card,html body h4.clk{cursor:default}
+html body .bar,html body .tabbar,html body .favbar,html body .rail,html body #side,html body .pmenu,html body #tabmenu{user-select:none;-webkit-user-select:none}
+
+/* pastilles grises quand la fenêtre n'est pas active */
+html body.inactive .lights i{background:#8e8e93;opacity:.55}
+
+/* glissement de la barre latérale */
+html body .side{transition:width .28s var(--ease)}
+html body .side.open>*{min-width:200px}
+@media (prefers-reduced-motion:reduce){html body .side{transition:none}}
+
+/* barre latérale : la bonne teinte aussi en thème « Automatique » sombre */
+html body #side{background:color-mix(in srgb,var(--win) 82%,transparent);border-right:1px solid var(--line)}
+html body #side #stab{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html body #side .stabit:hover{background:var(--lg-fill)}
+html body #side .stabit.on{background:var(--lg-fill);box-shadow:inset 0 1px 0 var(--lg-rim),0 1px 3px rgba(0,0,0,.2)}
+
+/* les sept volets des réglages sur une seule ligne dès que la place existe */
+html body #sheet .sheet:has(.stabs){width:min(600px,calc(100vw - 32px));max-width:none}
+html body .stabs{justify-content:center;gap:2px}
+@media (min-width:620px){html body .stabs{flex-wrap:nowrap}html body .stabs button{flex:1 1 0;min-width:0;padding-left:2px;padding-right:2px;font-size:11px;white-space:nowrap}}
+
+/* pas d'effet au passage de la souris sur les favoris : ils restent en place, comme dans Safari */
+html body .grid a,html body .grid a:hover,html body .tile:hover{transform:none}
+html body #tiles .tile.drag{transform-origin:center}
+html body #start .grid a:hover{box-shadow:none}
+html body .ov .card:hover{transform:none}
+/* la barre d'adresse a déjà son contour : pas de second anneau sur le champ */
+html body input:focus-visible,html body select:focus-visible,html body textarea:focus-visible{outline:none}
+
+/* aperçu au clavier, largeur de la barre latérale */
+html body .ov .card.sel{outline:3px solid var(--acc);outline-offset:2px}
+html body #side.open{width:var(--sidew,240px)}
+#sideGrip{display:none;flex:0 0 5px;width:5px;margin-left:-5px;cursor:col-resize;z-index:4;align-self:stretch}
+.side.open+#sideGrip{display:block}
+html body.sizing,html body.sizing *{cursor:col-resize!important;user-select:none}
+html body.sizing #side{transition:none}
+/* toutes les tuiles de même taille : l'icône posée sur un carré blanc plein */
+html body #start .tile i:has(img){background:#fff!important}
+html body #start .tile i img{width:66%;height:66%;padding:0;background:none;border-radius:8px;object-fit:contain}
+
+/* fond par défaut : verre dépoli neutre, sans teintes colorées */
+html body #start:not(.pic):not(.nowall){background:linear-gradient(180deg,rgba(128,128,128,.10),rgba(128,128,128,.04)),var(--win)}
+html[data-theme="dark"] body #start:not(.pic):not(.nowall){background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02)),var(--win)}
+/* cartes grises translucides, comme dans Safari */
+html body .intro,html body .col .pcard{background:rgba(128,128,128,.16);-webkit-backdrop-filter:blur(30px) saturate(120%);backdrop-filter:blur(30px) saturate(120%);border:0;box-shadow:none}
+/* rapport de confidentialité : grande carte, bouclier vert, lien en bas */
+html body .col .pcard{flex-direction:column;align-items:flex-start;gap:14px;min-height:190px;padding:28px 32px;position:relative}
+html body .col .pcard .pico{width:44px;height:44px;background:none;border-radius:0;color:#34c759}
+html body .col .pcard .pico svg{width:42px;height:42px;stroke-width:1.4}
+html body .col .pcard .ptxt{display:flex;flex-direction:column;gap:6px;flex:1;width:100%}
+html body .col .pcard b{font-size:13px;font-weight:500;line-height:1.4}
+html body .col .pcard small{font-size:12px}
+html body .col .pcard .more{margin-top:auto;padding-top:18px;font-size:11px;color:var(--acc);text-decoration:none;align-self:flex-start}
+html body .col .pcard .more:hover{text-decoration:underline}
+/* plus aucune tache de couleur sur le fond par défaut */
+html body #start:not(.pic):not(.nowall)::before,html body #start:not(.pic):not(.nowall)::after{display:none!important;background:none!important}
+html[data-theme="dark"] body:not(.priv),html[data-theme="dark"] body:not(.priv) .main{background-image:none;background-color:#2b2b2d}
+html[data-theme="light"] body:not(.priv),html[data-theme="light"] body:not(.priv) .main{background-image:none;background-color:#ececec}
+
+/* ── Mica : fenêtre translucide, le fond d'écran de Windows se devine à travers ── */
+html.mica,html.mica body,html.mica body:not(.priv),html.mica .main{background:transparent!important;background-image:none!important}
+html.mica body:not(.priv) .bar{background:color-mix(in srgb,var(--win) 35%,transparent)}
+html.mica body #start:not(.pic):not(.nowall){background:transparent!important}
+html.mica body #side{background:color-mix(in srgb,var(--win) 40%,transparent)}
+html.mica body .tabs,html.mica body #tabs{background:transparent}
+
+/* ═══ Barre d'adresse façon Safari ═══ */
+html body .addr{display:flex;align-items:center;justify-content:center;gap:6px;position:relative;padding:0 12px;overflow:visible}
+html body .addr input{flex:0 1 auto;min-width:0;max-width:calc(100% - 96px);text-align:left!important;font-size:13px;text-overflow:ellipsis;caret-color:var(--acc)}
+html body .addr input::placeholder{color:var(--dim);opacity:.9}
+html body .addr #lock{flex:0 0 14px;width:14px;height:14px;color:var(--dim);opacity:1}
+html body .addr #lock svg{width:13px;height:13px;stroke-width:1.7}
+html body .addr #lock.insecure{color:#ff453a}
+/* boutons posés sur les bords, le texte reste centré */
+html body .addr #pag{position:absolute;left:8px;top:50%;transform:translateY(-50%)}
+html body .addr #reloadBtn,html body .addr #urlClr{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:var(--dim)}
+html body .addr #shield{position:absolute;right:32px;top:50%;transform:translateY(-50%)}
+html body .addr #urlClr[hidden]{display:none}
+html body .addr #urlClr svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+html body .addr #urlClr:hover{color:var(--txt)}
+/* en saisie : alignement à gauche, croix à la place de recharger */
+html body .addr.editing{justify-content:flex-start}
+html body .addr.editing input{flex:1 1 auto;max-width:none}
+html body .addr.editing #reloadBtn,html body .addr.editing #pag,html body .addr.editing #shield{display:none}
+html body .addr.editing input{padding-right:26px}
+html body .addr:focus-within{box-shadow:inset 0 1px 0 var(--lg-rim),0 0 0 3px color-mix(in srgb,var(--acc) 78%,transparent)}
+/* « — Rechercher dans Google » : texte fantôme derrière le curseur */
+#ghost{display:none;position:absolute;top:0;bottom:0;align-items:center;white-space:pre;pointer-events:none;color:transparent;letter-spacing:.1px;max-width:calc(100% - 60px);overflow:hidden}
+#ghost.on{display:flex}
+#ghost s{text-decoration:none;visibility:hidden}
+#ghost em{font-style:normal;color:color-mix(in srgb,var(--acc) 70%,var(--dim))}
+/* chargement : le liseré bleu suit l'arrondi du champ */
+html body .addr .prog{left:0;right:0;top:0;bottom:0;height:auto;border-radius:inherit;overflow:hidden}
+html body .addr .prog i{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--acc);border-radius:0 2px 2px 0}
+
+/* ═══ Liste de suggestions ═══ */
+html body #sugg{border-radius:22px;padding:8px;border:.5px solid var(--lg-edge)}
+html body #sugg h6{margin:10px 10px 4px;font-size:11px;font-weight:600;color:var(--dim)}
+html body #sugg .sg{gap:10px;padding:6px 8px;border-radius:12px;min-height:34px}
+html body #sugg .sg i{flex:0 0 28px;width:28px;height:28px;border-radius:8px;background:rgba(128,128,128,.28);align-items:center;justify-content:center;color:var(--txt)}
+html body #sugg .sg.on i{background:rgba(255,255,255,.22);color:#fff}
+html body #sugg .sg svg{width:15px;height:15px}
+html body #sugg .sg .t{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+html body #sugg .sg b{font-size:13px;font-weight:500}
+html body #sugg .sg.two b{font-weight:600}
+html body #sugg .sg small{margin:0;max-width:none;font-size:11px;color:var(--acc)}
+html body #sugg .sg.on small{color:rgba(255,255,255,.85)}
+
+/* ═══ Forme exacte : capsule translucide de 34 px ═══ */
+html body .bar .addr{height:34px;min-height:34px;border-radius:999px;border:0;background:var(--lg-fill);max-width:none;flex:0 1 min(560px,46vw);padding:0 14px;
+ box-shadow:inset 0 1px 0 var(--lg-rim),0 0 0 .5px var(--lg-edge);-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%)}
+html body.onstart .bar .addr{flex-basis:min(310px,40vw)}
+html body .bar .addr:focus-within{background:var(--lg-fill);border:0;box-shadow:inset 0 1px 0 var(--lg-rim),0 0 0 3px color-mix(in srgb,var(--acc) 78%,transparent)}
+html body[data-layout="compact"] .bar .addr{flex:1 1 320px;max-width:none}
+html body.priv .bar .addr{background:#111}
+html body.onstart .bar .addr{flex-basis:min(560px,46vw)}
+
+/* un seul contour au focus : celui de la capsule, jamais celui du champ intérieur */
+html body .addr input,html body .addr input:focus,html body .addr input:focus-visible{outline:none!important;box-shadow:none!important;border-radius:0;background:none}
+html body .addr button:focus-visible{outline:none;box-shadow:none}
+
+/* capture de la page affichée sous les menus */
+#siteSnap{position:fixed;z-index:1;object-fit:fill;pointer-events:none;background:#fff;border:0}
