@@ -744,3 +744,13 @@ document.addEventListener("keydown",function(e){
  }
  addEventListener("resize",sync); document.addEventListener("fullscreenchange",sync); sync();
 })();
+
+/* coffre de mots de passe : masque la vue native pendant l'affichage, la rend à la fermeture */
+(function(){
+ var base=vaultView;
+ vaultView=function(pre){
+  base(pre); syncSite();
+  var s=document.getElementById("sheet"); if(!s) return;
+  new MutationObserver(function(_,o){ if(document.getElementById("sheet")!==s){ o.disconnect(); syncSite(); } }).observe(document.body,{childList:true});
+ };
+})();

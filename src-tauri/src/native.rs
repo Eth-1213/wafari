@@ -58,6 +58,7 @@ fn shortcut(key: u32, ctrl: bool, shift: bool, alt: bool) -> Option<&'static str
         (0x4C, _) => "l",
         (0x42, true) => "b",
         (0x44, true) => "d",
+        (0x45, true) => "e",
         (0x48, true) => "h",
         (0xBC, false) => ",",
         (0xDB, false) => "[",

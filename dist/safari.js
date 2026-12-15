@@ -290,6 +290,7 @@ function settings(){
   privacy:["Confidentialité",function(){
    check("Bloquer les traqueurs et les publicités",SET.shield!==false,function(v){ setOption("shield",v); pushShield(); });
    button("Navigation privée","Nouvel onglet privé",function(){ d.remove(); setPriv(true); });
+   button("Mots de passe","Gérer…",function(){ d.remove(); vaultView(""); });
    button("Données de navigation","Effacer…",function(){ d.remove(); clearDialog(); });
   }],
   sites:["Sites web",function(){ siteRows(pane); }],

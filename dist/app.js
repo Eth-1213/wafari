@@ -416,6 +416,49 @@ function palRender(){
  if(!PALROWS.length){ var e=document.createElement("div"); e.className="palempty"; e.textContent="Aucun resultat"; l.appendChild(e); }
  palPaint();
 }
+var VAULT=(function(){try{return JSON.parse(LS.getItem("nav.vault")||"[]")}catch(e){return []}})();
+function saveVault(){ try{ LS.setItem("nav.vault",JSON.stringify(VAULT.slice(0,200))) }catch(e){} }
+function genPw(n){ var a="abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*+-",o=""; n=n||18; var r=new Uint32Array(1), max=4294967296-(4294967296%a.length); while(o.length<n){ crypto.getRandomValues(r); if(r[0]<max) o+=a.charAt(r[0]%a.length) } return o }
+function vaultSite(){ var t=tab(); try{ return new URL(t.url||"").hostname.replace(/^www\./,"") }catch(e){ return "" } }
+function vaultView(pre){
+ var old=document.getElementById("sheet"); if(old) old.remove();
+ var d=document.createElement("div"); d.id="sheet";
+ d.innerHTML='<div class="sheet wide"><h3>Mots de passe</h3>'+'<p class="note small">Enregistres sur cet ordinateur uniquement. Aucune synchronisation, aucun envoi.</p>'+'<input id="vq" placeholder="Rechercher un site" spellcheck="false">'+'<div class="vlist" id="vlist"></div>'+'<div class="vadd"><input id="vs" placeholder="Site, ex. lemonde.fr"><input id="vu" placeholder="Identifiant"><input id="vp" placeholder="Mot de passe"><button id="vg">Suggerer</button><button id="va" class="pri">Enregistrer</button></div>'+'<div class="acts"><button id="vClose" class="pri">Termine</button></div></div>';
+ document.body.appendChild(d);
+ var q=d.querySelector("#vq"), vs=d.querySelector("#vs"), vu=d.querySelector("#vu"), vp=d.querySelector("#vp");
+ q.value=pre||""; vs.value=pre||"";
+ function paint(){
+  var t=(q.value||"").trim().toLowerCase(), l=d.querySelector("#vlist"); l.innerHTML="";
+  var rows=VAULT.filter(function(x){ return !t || (x.s||"").toLowerCase().indexOf(t)>=0 || (x.u||"").toLowerCase().indexOf(t)>=0 });
+  if(!rows.length){ var e=document.createElement("div"); e.className="vempty"; e.textContent="Aucun mot de passe enregistre"; l.appendChild(e); return }
+  rows.forEach(function(x){
+   var r=document.createElement("div"); r.className="vrow";
+   r.innerHTML='<div class="vinfo"><b></b><small></small><em></em></div><div class="vact"><button data-a="show">Voir</button><button data-a="user">Copier l identifiant</button><button data-a="pass">Copier</button><button data-a="del">Supprimer</button></div>';
+   r.querySelector("b").textContent=x.s; r.querySelector("small").textContent=x.u||"sans identifiant";
+   var em=r.querySelector("em"); em.textContent="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022";
+   r.querySelectorAll("button").forEach(function(b){
+    b.onclick=function(){
+     var a=b.getAttribute("data-a");
+     if(a==="show"){ em.textContent=(em.textContent.indexOf("\u2022")===0)?x.p:"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"; return }
+     if(a==="user"){ try{ navigator.clipboard.writeText(x.u||""); toast("Identifiant copie") }catch(e){} return }
+     if(a==="pass"){ try{ navigator.clipboard.writeText(x.p||""); toast("Mot de passe copie") }catch(e){} return }
+     if(a==="del"){ VAULT=VAULT.filter(function(y){ return y!==x }); saveVault(); paint(); toast("Supprime") }
+    };
+   });
+   l.appendChild(r);
+  });
+ }
+ paint();
+ q.oninput=paint;
+ d.querySelector("#vg").onclick=function(){ vp.value=genPw(18); vp.focus() };
+ d.querySelector("#va").onclick=function(){
+  if(!vs.value.trim()){ toast("Indique le site"); return }
+  VAULT.unshift({s:vs.value.trim().replace(/^https?:\/\//,""),u:vu.value.trim(),p:vp.value,t:Date.now()});
+  saveVault(); vs.value=vaultSite(); vu.value=""; vp.value=""; paint(); toast("Mot de passe enregistre");
+ };
+ d.querySelector("#vClose").onclick=function(){ d.remove() };
+ d.onclick=function(ev){ if(ev.target===d) d.remove() };
+}
 function startClock(){ clock(); bindSearch(); setInterval(clock,30000); }
 function siteReport(){
  var t=tab(), h="", https="", ex="";
@@ -938,6 +981,7 @@ try{
 try{var _rl=document.getElementById("reloadBtn"); if(_rl) _rl.onclick=reload;}catch(e){}
 try{var _ob=document.getElementById("ovBtn"); if(_ob) _ob.onclick=overview; var _ov=document.getElementById("ov"); if(_ov) _ov.onclick=function(e){ if(e.target.id==="ov") closeOv(); };}catch(e){}
 addEventListener("keydown",function(e){ if(e.key==="Escape") closeOv(); if(e.ctrlKey&&e.shiftKey&&(e.key==="O"||e.key==="o")){ e.preventDefault(); overview(); }
+ if((e.ctrlKey||e.metaKey)&&e.shiftKey&&(e.key==="e"||e.key==="E")){ e.preventDefault(); vaultView(""); }
  if((e.ctrlKey||e.metaKey)&&(e.key==="k"||e.key==="K")){ e.preventDefault(); palOpen(); }
  if((e.ctrlKey||e.metaKey)&&(e.key==="f"||e.key==="F")){ e.preventDefault(); openFind(); }
  if(e.key==="Escape") palClose(); });
