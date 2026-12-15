@@ -53,6 +53,14 @@ pub struct SiteBlocked {
 }
 
 #[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SiteAutofill {
+    pub tab_id: String,
+    pub new_password: bool,
+    pub user: String,
+}
+
+#[derive(Clone, serde::Serialize)]
 pub struct SiteShortcut {
     pub key: String,
     pub ctrl: bool,

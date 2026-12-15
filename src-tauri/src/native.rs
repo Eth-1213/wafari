@@ -1,7 +1,7 @@
 //! Accès direct à WebView2 : historique réel, raccourcis clavier quand la page a le focus,
 //! et blocage des requêtes publicitaires.
 
-use crate::{blocker, Shield, SiteBlocked, SiteShortcut, SiteState};
+use crate::{blocker, Shield, SiteAutofill, SiteBlocked, SiteShortcut, SiteState};
 use tauri::{AppHandle, Emitter, Manager, Webview};
 use webview2_com::{
     take_pwstr, AcceleratorKeyPressedEventHandler, CapturePreviewCompletedHandler,
@@ -121,8 +121,8 @@ unsafe fn install(
         &mut token,
     )?;
 
-    // Clic sur la clé de saisie automatique : la page envoie un message, qui ne porte aucune donnée.
-    // L'onglet est celui de la vue qui a écrit, jamais une valeur donnée par la page.
+    // Clic sur la clé de saisie automatique : la page envoie un message (nature de la demande et
+    // identifiant saisi, qui ne servent que d'affichage). L'onglet est celui de la vue qui écrit.
     let (a, id) = (app.clone(), tab_id.clone());
     core.add_WebMessageReceived(
         &WebMessageReceivedEventHandler::create(Box::new(move |_, args| {
@@ -131,11 +131,16 @@ unsafe fn install(
             if args.TryGetWebMessageAsString(&mut text).is_err() {
                 return Ok(());
             }
-            if take_pwstr(text) == "wafari-autofill" {
+            // « wafari-autofill:<new|use>:<identifiant saisi> » : l'onglet est celui de la vue, pas celui du message.
+            let message = take_pwstr(text);
+            if let Some(rest) = message.strip_prefix("wafari-autofill:") {
+                let (kind, user) = rest.split_once(':').unwrap_or((rest, ""));
                 let _ = a.emit(
                     "wafari-autofill-request",
-                    SiteBlocked {
+                    SiteAutofill {
                         tab_id: id.clone(),
+                        new_password: kind == "new",
+                        user: user.chars().take(200).collect(),
                     },
                 );
             }

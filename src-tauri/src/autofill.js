@@ -42,7 +42,9 @@
     b.addEventListener("mousedown", function (e) { e.preventDefault(); });
     b.addEventListener("click", function (e) {
       if (!e.isTrusted) return;
-      try { window.chrome.webview.postMessage("wafari-autofill"); } catch (x) {}
+      var pw = field.type === "password" ? field : passwords(field.form || document)[0], us = pw && userFor(pw);
+      var fresh = pw && (/new-password/i.test(pw.getAttribute("autocomplete") || "") || passwords(pw.form || document).length > 1);
+      try { window.chrome.webview.postMessage("wafari-autofill:" + (fresh ? "new" : "use") + ":" + (us ? us.value.slice(0, 200) : "")); } catch (x) {}
     });
     document.documentElement.appendChild(host);
     return host;
@@ -76,7 +78,7 @@
       var pw = field && field.type === "password" ? field : passwords((field && field.form) || document)[0] || passwords()[0];
       var us = field && field.type !== "password" ? field : pw ? userFor(pw) : null;
       if (us && user) setValue(us, user);
-      if (pw && pass != null) setValue(pw, pass);
+      if (pw && pass != null) passwords((pw.form) || document).forEach(function (e) { setValue(e, pass); });
     }
   });
 })();

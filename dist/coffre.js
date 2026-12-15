@@ -218,12 +218,23 @@ function siteMatch(entry,host){
  if(!s||!h) return false;
  return h===s||h.slice(-(s.length+1))==="."+s||(h.indexOf(".")>0&&s.slice(-(h.length+1))==="."+h);
 }
-function showChooser(t){
+function showChooser(t,ask){
  var host=hostOf(t.url), found=VAULT.filter(function(x){ return siteMatch(x.s,host); });
  var d=sheet('<h3>Remplir un mot de passe</h3><p class="note small"></p><div class="vlist" id="vlist"></div><div class="vtools"><button id="vall">Autres mots de passe…</button></div><div class="acts"><button id="vClose" class="pri">Annuler</button></div>');
  $(d,".note").textContent="Pour "+host;
  var l=$(d,"#vlist");
- if(!found.length){
+ if(ask&&ask.newPassword){
+  var g=document.createElement("button"); g.className="vitem"; g.appendChild(tile("+",30));
+  var gt=document.createElement("span"); gt.className="vtxt"; var gb=document.createElement("b"); gb.textContent="Utiliser un mot de passe sécurisé"; var gs=document.createElement("small"); gs.textContent="Généré ici et enregistré dans le coffre"; gt.appendChild(gb); gt.appendChild(gs); g.appendChild(gt);
+  g.onclick=function(){
+   var pw=genPw(18);
+   nativeInvoke("autofill_fill",{tabId:t.siteId,user:"",pass:pw}).catch(nativeFailure);
+   VAULT.unshift({s:host,u:String(ask.user||"").slice(0,200),p:pw,n:"",t:Date.now()}); persist();
+   toast("Mot de passe sécurisé enregistré dans le coffre"); closeAll();
+  };
+  l.appendChild(g);
+ }
+ if(!found.length&&!(ask&&ask.newPassword)){
   var e=document.createElement("div"); e.className="vempty"; e.textContent="Aucun mot de passe enregistré pour ce site"; l.appendChild(e);
   var add=document.createElement("button"); add.className="vitem"; add.textContent="Ajouter un mot de passe pour "+host; add.onclick=function(){ showForm(null); }; l.appendChild(add);
  }
@@ -242,8 +253,8 @@ var lastAsk=0;
 function askAutofill(p){
  var t=findTab(p&&p.tabId); if(!t||t!==tab()||!t.url) return;
  var now=Date.now(); if(now-lastAsk<1500||document.getElementById("sheet")) return; lastAsk=now;
- if(KEY){ showChooser(t); return; }
- if(readMeta()) showUnlock(function(){ showChooser(t); }); else showCreate();
+ if(KEY){ showChooser(t,p); return; }
+ if(readMeta()) showUnlock(function(){ showChooser(t,p); }); else showCreate();
 }
 (function(){
  var ev=window.__TAURI__&&window.__TAURI__.event;
