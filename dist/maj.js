@@ -20,7 +20,7 @@ function versionApp(){
 function fausse(){
  return {
   version:"9.9.9",
-  downloadAndInstall:function(suivre){
+  download:function(suivre){
    suivre({event:"Started",data:{contentLength:100}});
    var i=0;
    return new Promise(function(fini){
@@ -29,7 +29,8 @@ function fausse(){
      if(i>=10){ clearInterval(t); suivre({event:"Finished"}); fini(); }
     },400);
    });
-  }
+  },
+  install:function(){ return Promise.resolve(); }
  };
 }
 
@@ -68,22 +69,41 @@ function regarde(manuel){
 }
 function enAppliOuDemo(){ return enAppli()||demo(); }
 
+/* Écran de mise à jour : la flèche en plein cadre (maj-ecran.html), au moins 15 secondes. Le téléchargement avance
+   à l'écran ; l'installation, qui redémarre Wafari, ne se lance qu'une fois l'affichage terminé. */
 function installe(){
  if(occupe||!maj) return;
  occupe=true;
- var total=0, fait=0;
- montre("Mise à jour de Wafari…",null,0);
- Promise.resolve(maj.downloadAndInstall(function(e){
-  if(e.event==="Started") total=e.data.contentLength||0;
-  if(e.event==="Progress"){
-   fait+=e.data.chunkLength;
-   if(total){ var p=Math.min(100,Math.floor(100*fait/total)); montre("Mise à jour de Wafari… "+p+" %",null,p); }
-  }
-  if(e.event==="Finished") montre("Installation… Wafari va redémarrer.",null,100);
- })).catch(function(){
+ var f=document.createElement("iframe");
+ f.id="majEcran"; f.title="Mise à jour de Wafari"; f.src="maj-ecran.html?app";
+ f.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%;border:0;z-index:2147483000;background:#1c1c1e";
+ document.body.appendChild(f);
+ var total=0, fait=0, telecharge=false, pret=false, lance=false;
+ function pct(p){ try{ f.contentWindow.postMessage({pct:p},"*"); }catch(e){} }
+ function echec(){
+  removeEventListener("message",surMessage);
+  if(f.parentNode) f.parentNode.removeChild(f);
   occupe=false;
   montre("La mise à jour n’a pas abouti.","Réessayer");
- });
+ }
+ function tente(){
+  if(!telecharge||!pret||lance) return;
+  lance=true;
+  Promise.resolve(maj.install()).then(function(){
+   /* Dans la vraie appli, Wafari est déjà en train de redémarrer. Dans la démonstration : on referme l'écran. */
+   if(demo()){ removeEventListener("message",surMessage); f.parentNode&&f.parentNode.removeChild(f); occupe=false; montre("Démonstration terminée.",null); }
+  }).catch(echec);
+ }
+ function surMessage(e){ if(e.source===f.contentWindow&&e.data&&e.data.majPret){ pret=true; tente(); } }
+ addEventListener("message",surMessage);
+ var suivi=function(e){
+  if(e.event==="Started") total=e.data.contentLength||0;
+  if(e.event==="Progress"){ fait+=e.data.chunkLength; if(total) pct(Math.min(90,Math.floor(90*fait/total))); }
+  if(e.event==="Finished") pct(100);
+ };
+ /* Sans download/install séparés (anciennes versions du module), on retombe sur le comportement d'avant. */
+ var dl=maj.download?maj.download(suivi):Promise.resolve(maj.downloadAndInstall(suivi));
+ Promise.resolve(dl).then(function(){ telecharge=true; pct(100); if(maj.download) tente(); else lance=true; }).catch(echec);
 }
 
 function lanceMaj(){
