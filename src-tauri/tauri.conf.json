@@ -19,13 +19,8 @@
       "nsis"
     ],
     "resources": {
-      "../installer/animation.html": "uninstall/animation.html",
-      "../installer/serveur.ps1": "uninstall/serveur.ps1",
-      "../installer/fenetre.ps1": "uninstall/fenetre.ps1",
-      "../installer/wv2/Microsoft.Web.WebView2.Core.dll": "uninstall/wv2/Microsoft.Web.WebView2.Core.dll",
-      "../installer/wv2/Microsoft.Web.WebView2.WinForms.dll": "uninstall/wv2/Microsoft.Web.WebView2.WinForms.dll",
-      "../installer/wv2/WebView2Loader.x64.dll": "uninstall/wv2/runtimes/win-x64/native/WebView2Loader.dll",
-      "../installer/wv2/WebView2Loader.x86.dll": "uninstall/wv2/runtimes/win-x86/native/WebView2Loader.dll"
+      "../installer/ui/target/release/wafari-ui.exe": "uninstall/wafari-ui.exe",
+      "../installer/ui/assets/desinstallation.pack": "uninstall/desinstallation.pack"
     },
     "icon": [
       "icons/32x32.png",

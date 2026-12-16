@@ -25,6 +25,9 @@ if (!cle) {
   cle = readFileSync(fichier, 'utf8').trim();
 }
 
+// Fenêtre native de l'installateur : à construire avant (le désinstalleur l'embarque).
+execSync(`node "${join(root, 'scripts/build-ui.mjs')}"`, { stdio: 'inherit' });
+
 execSync('npm run tauri build', {
   cwd: root,
   stdio: 'inherit',

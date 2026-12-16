@@ -47,7 +47,7 @@ Var Web
 
 ; Depuis un minuteur, « Quit » laisse la fenêtre ouverte : il faut lui demander de se fermer.
 !macro FermerFenetre
-  ; Arrête le petit serveur de la fenêtre 3D (et ferme Edge) avant de fermer.
+  ; Demande à la fenêtre 3D de se fermer avant de fermer l'installateur.
   FileOpen $R8 "$PLUGINSDIR\stop" w
   FileClose $R8
   Sleep 600
@@ -67,7 +67,7 @@ FunctionEnd
 
 ; Fenêtre 3D : Edge en mode application, servie par serveur.ps1. Si Edge manque ou ne s'ouvre pas,
 ; on garde la fenêtre classique, qui fonctionne exactement comme avant.
-; Attend que la fenêtre dise « ok » ou « ko » (au plus 9 s). Résultat dans $R9 (vide : rien reçu).
+; Attend que la fenêtre dise « ok » ou « ko » (au plus 15 s). Résultat dans $R9 (vide : rien reçu).
 Function AttendreWeb
   StrCpy $R8 0
   attendreweb:
@@ -77,28 +77,19 @@ Function AttendreWeb
   Call Lire
   Pop $R9
   ${If} $R9 == ""
-  ${AndIf} $R8 < 200
+  ${AndIf} $R8 < 100
     Goto attendreweb
   ${EndIf}
 FunctionEnd
 
-; Ouvre la fenêtre 3D : d'abord une vraie fenêtre native sans bords (WebView2), sinon Edge en mode application,
-; sinon on garde la fenêtre classique. La fenêtre de l'installateur est cachée tout de suite (une seule fenêtre à l'écran).
+; Ouvre la fenêtre 3D : un vrai programme Windows (wafari-ui.exe), sans page web, qui rejoue l'animation pré-calculée.
+; La fenêtre de l'installateur est cachée tout de suite (une seule fenêtre à l'écran) ; si la 3D ne s'ouvre pas, on la remontre.
 Function LancerWeb
   StrCpy $Web "non"
   ShowWindow $HWNDPARENT ${SW_HIDE}
   SetOutPath "$PLUGINSDIR"
-  File "serveur.ps1"
-  File "fenetre.ps1"
-  File "animation.html"
-  SetOutPath "$PLUGINSDIR\wv2"
-  File "wv2\Microsoft.Web.WebView2.Core.dll"
-  File "wv2\Microsoft.Web.WebView2.WinForms.dll"
-  SetOutPath "$PLUGINSDIR\wv2\runtimes\win-x64\native"
-  File "/oname=WebView2Loader.dll" "wv2\WebView2Loader.x64.dll"
-  SetOutPath "$PLUGINSDIR\wv2\runtimes\win-x86\native"
-  File "/oname=WebView2Loader.dll" "wv2\WebView2Loader.x86.dll"
-  SetOutPath "$PLUGINSDIR"
+  File "ui\target\release\wafari-ui.exe"
+  File "ui\assets\installation.pack"
   Delete "$PLUGINSDIR\web"
   Delete "$PLUGINSDIR\stop"
   Delete "$PLUGINSDIR\ferme"
@@ -106,23 +97,12 @@ Function LancerWeb
   Delete "$PLUGINSDIR\act_annuler"
   Delete "$PLUGINSDIR\act_telecharger"
   Delete "$PLUGINSDIR\act_pret"
-  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\fenetre.ps1" -Dir "$PLUGINSDIR"` SW_HIDE
+  Exec '"$PLUGINSDIR\wafari-ui.exe" --dir "$PLUGINSDIR"'
   Call AttendreWeb
-  ${If} $R9 != "ok"
-    ; Repli : Edge en mode application (on demande d'abord à la fenêtre native, si elle traîne, de se fermer).
-    FileOpen $R8 "$PLUGINSDIR\stop" w
-    FileClose $R8
-    Sleep 800
-    Delete "$PLUGINSDIR\stop"
-    Delete "$PLUGINSDIR\web"
-    Delete "$PLUGINSDIR\ferme"
-    ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\serveur.ps1" -Dir "$PLUGINSDIR"` SW_HIDE
-    Call AttendreWeb
-  ${EndIf}
   ${If} $R9 == "ok"
     StrCpy $Web "oui"
   ${Else}
-    ; Aucune fenêtre 3D : on arrête celles qui seraient en retard (pas de fenêtre en double), puis on montre la classique.
+    ; Pas de fenêtre 3D : on arrête celle qui serait en retard (jamais de fenêtre en double), puis on montre la classique.
     FileOpen $R8 "$PLUGINSDIR\stop" w
     FileClose $R8
     Sleep 800

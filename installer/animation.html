@@ -42,6 +42,7 @@
 </style>
 </head>
 <body>
+<script>if (/[?&#]desinstaller/.test(location.search + location.hash)) document.body.classList.add('des');</script>
 <div id="box">
   <canvas id="cv"></canvas>
   <div id="bas"><div id="choix"><label id="garde"><span>Garder mes données<small>Favoris, historique et réglages</small></span><input type="checkbox" id="gd" checked><i id="sw"></i></label><button class="btn" id="non">Annuler</button><button class="btn" id="oui">Télécharger</button></div><div id="prog"><b id="tx">Téléchargement…</b><div id="bar"><i id="fi"></i></div><small id="pc">0 %</small></div></div>

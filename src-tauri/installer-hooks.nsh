@@ -13,7 +13,7 @@
 !macroend
 
 ; ---------------------------------------------------------------------------------------------
-; Menu de désinstallation en 3D (même fenêtre Edge que l'installateur).
+; Menu de désinstallation en 3D (même fenêtre native que l'installateur : wafari-ui.exe, sans page web).
 ; Quand on lance uninstall.exe à la main (Paramètres > Applications), on affiche d'abord la fenêtre 3D
 ; (corbeille, « Garder mes données », Annuler / Désinstaller). Au clic, on relance ce même désinstalleur
 ; en silencieux (/S), puis on efface les données seulement si la case est décochée.
@@ -79,7 +79,7 @@ Function un.DesFermer
   Sleep 700
 FunctionEnd
 
-; Attend « ok » ou « ko » de la fenêtre (au plus 9 s) : empile « ok » ou autre chose.
+; Attend « ok » ou « ko » de la fenêtre (au plus 15 s) : empile « ok » ou autre chose.
 Function un.DesAttendreWeb
   Push $1
   Push $0
@@ -92,7 +92,7 @@ Function un.DesAttendreWeb
   Pop $0
   StrCmp $0 "ok" fini
   StrCmp $0 "ko" fini
-  IntCmp $1 200 fini attendre fini
+  IntCmp $1 100 fini attendre fini
   fini:
   Exch $0
   Exch
@@ -111,17 +111,15 @@ Function un.DesGUIInit
   Call un.DesContient
   Pop $0
   StrCmp $0 1 sortie
-  IfFileExists "$INSTDIR\uninstall\animation.html" 0 sortie
-  IfFileExists "$INSTDIR\uninstall\serveur.ps1" 0 sortie
+  IfFileExists "$INSTDIR\uninstall\wafari-ui.exe" 0 sortie
+  IfFileExists "$INSTDIR\uninstall\desinstallation.pack" 0 sortie
 
   InitPluginsDir
   ; Une seule fenêtre à l'écran : on cache celle du désinstalleur tout de suite (on la remontre si la 3D échoue).
   ShowWindow $HWNDPARENT ${SW_HIDE}
-  CopyFiles /SILENT "$INSTDIR\uninstall\serveur.ps1" "$PLUGINSDIR\serveur.ps1"
-  CopyFiles /SILENT "$INSTDIR\uninstall\fenetre.ps1" "$PLUGINSDIR\fenetre.ps1"
-  CopyFiles /SILENT "$INSTDIR\uninstall\animation.html" "$PLUGINSDIR\animation.html"
-  CreateDirectory "$PLUGINSDIR\wv2"
-  CopyFiles /SILENT "$INSTDIR\uninstall\wv2\*.*" "$PLUGINSDIR\wv2"
+  ; On travaille sur une copie : le programme en cours ne doit pas bloquer la suppression du dossier d'installation.
+  CopyFiles /SILENT "$INSTDIR\uninstall\wafari-ui.exe" "$PLUGINSDIR\wafari-ui.exe"
+  CopyFiles /SILENT "$INSTDIR\uninstall\desinstallation.pack" "$PLUGINSDIR\desinstallation.pack"
   Delete "$PLUGINSDIR\web"
   Delete "$PLUGINSDIR\stop"
   Delete "$PLUGINSDIR\ferme"
@@ -130,23 +128,11 @@ Function un.DesGUIInit
   Delete "$PLUGINSDIR\act_annuler"
   Delete "$PLUGINSDIR\act_desinstaller"
   Delete "$PLUGINSDIR\act_pret"
-  ; 1) fenêtre native sans bords (WebView2)
-  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\fenetre.ps1" -Dir "$PLUGINSDIR" -Mode desinstaller` SW_HIDE
+  Exec '"$PLUGINSDIR\wafari-ui.exe" --desinstaller --dir "$PLUGINSDIR"'
   Call un.DesAttendreWeb
   Pop $0
   StrCmp $0 "ok" fenetre
-  ; 2) repli : Edge en mode application
-  FileOpen $0 "$PLUGINSDIR\stop" w
-  FileClose $0
-  Sleep 800
-  Delete "$PLUGINSDIR\stop"
-  Delete "$PLUGINSDIR\web"
-  Delete "$PLUGINSDIR\ferme"
-  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\serveur.ps1" -Dir "$PLUGINSDIR" -Mode desinstaller` SW_HIDE
-  Call un.DesAttendreWeb
-  Pop $0
-  StrCmp $0 "ok" fenetre
-  ; 3) repli : fenêtres Windows habituelles (après avoir arrêté les fenêtres 3D en retard : jamais de fenêtre en double)
+  ; Pas de fenêtre 3D : fenêtres Windows habituelles (après avoir arrêté celle qui serait en retard).
   FileOpen $0 "$PLUGINSDIR\stop" w
   FileClose $0
   Sleep 800

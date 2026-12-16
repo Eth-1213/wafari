@@ -16,6 +16,8 @@ jobs:
           node-version: 20
       - uses: dtolnay/rust-toolchain@stable
       - run: npm install
+      - name: Fenêtre native de l'installateur
+        run: node scripts/build-ui.mjs
       - name: Tests et compilation
         shell: pwsh
         run: |
