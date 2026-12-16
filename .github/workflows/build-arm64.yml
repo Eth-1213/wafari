@@ -1,0 +1,70 @@
+name: build-wafari-arm64
+on:
+  workflow_dispatch:
+  # Essai sur un fork : pousser un changement de ce fichier lance la construction (retirer avant d'envoyer chez Gabriel).
+  push:
+    branches: [claude/installateur-c9acwj]
+    paths: ['.github/essai-arm64.txt']
+permissions:
+  contents: write
+jobs:
+  build:
+    # Exécuteur Windows ARM64 natif : pas de compilation croisée.
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Version
+        shell: pwsh
+        run: |
+          $v = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          "VERSION=$v" >> $env:GITHUB_ENV
+      - run: npm install
+      - name: Fenêtre native (ARM64)
+        shell: pwsh
+        run: node scripts/build-ui.mjs
+      - name: Construction et signature (ARM64)
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if (-not $env:TAURI_SIGNING_PRIVATE_KEY) { Write-Host "::error::Secret TAURI_SIGNING_PRIVATE_KEY absent."; exit 1 }
+          npm run tauri build -- --bundles nsis
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem src-tauri/target/release/bundle/nsis | ForEach-Object { Write-Host $_.Name }
+      - name: Fichiers et latest.json
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = $env:VERSION
+          $nom = "Wafari_${v}_arm64-setup.exe"
+          $src = "src-tauri/target/release/bundle/nsis/$nom"
+          if (-not (Test-Path $src)) { Write-Host "::error::$nom introuvable"; exit 1 }
+          $dir = "releases/v$v"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item $src, "$src.sig" $dir
+          $repo = "https://github.com/${{ github.repository }}"
+          $latest = $null
+          try { $latest = Invoke-RestMethod "$repo/releases/download/v$v/latest.json" } catch { }
+          if (-not $latest) { $latest = [pscustomobject]@{ version = $v; pub_date = (Get-Date).ToUniversalTime().ToString("o"); platforms = [pscustomobject]@{} } }
+          $entree = [pscustomobject]@{ signature = (Get-Content "$src.sig" -Raw).Trim(); url = "$repo/releases/download/v$v/$nom" }
+          $latest.platforms | Add-Member -NotePropertyName 'windows-aarch64' -NotePropertyValue $entree -Force
+          $latest | ConvertTo-Json -Depth 6 | Set-Content "$dir/latest.json" -Encoding UTF8
+          Get-Content "$dir/latest.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installateur-arm64
+          path: releases/v${{ env.VERSION }}/*
+      - name: Ajout à la release (la version x64 doit exister)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = $env:VERSION
+          $d = "releases/v$v"
+          gh release upload "v$v" "$d/Wafari_${v}_arm64-setup.exe" "$d/Wafari_${v}_arm64-setup.exe.sig" "$d/latest.json" --clobber -R ${{ github.repository }}
