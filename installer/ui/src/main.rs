@@ -191,6 +191,19 @@ impl Appli {
 
     /// Image de l'animation à afficher maintenant.
     fn image(&mut self) -> Option<(u32, u32, Vec<u8>)> {
+        // Le rendu 3D se prépare en arrière-plan : la fenêtre s'ouvre tout de suite sur les images pré-calculées.
+        // S'il est prêt pendant les premières secondes (l'intro est quasi noire : le changement ne se voit pas), il prend le relais.
+        if let Some(rx) = &self.rx_live {
+            if let Ok(r) = rx.try_recv() {
+                self.rx_live = None;
+                if self.temps() < 3.0 {
+                    self.live = r;
+                    journal(if self.live.is_some() { "rendu 3D en service" } else { "rendu 3D absent" });
+                } else {
+                    journal("rendu 3D prêt trop tard : images pré-calculées conservées");
+                }
+            }
+        }
         if self.live.is_some() {
             let tt = self.temps().min(live::FIN_INTRO);
             let el = if self.phase == Phase::Choix { None } else { Some(self.t_clic.elapsed().as_secs_f32() + if self.maj { 5.0 } else { 0.0 }) };
@@ -347,11 +360,6 @@ impl ApplicationHandler for Appli {
     fn resumed(&mut self, el: &ActiveEventLoop) {
         if self.fenetre.is_some() {
             return;
-        }
-        // Préchargement du rendu 3D : on lui laisse un court délai ; sinon on garde les images pré-calculées.
-        if let Some(rx) = self.rx_live.take() {
-            self.live = rx.recv_timeout(Duration::from_millis(4000)).ok().flatten();
-            self.debut = Instant::now();
         }
         self.t_clic = Instant::now();
         let titre = if self.des { "Désinstaller Wafari" } else { "Wafari" };
