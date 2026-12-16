@@ -79,6 +79,26 @@ Function un.DesFermer
   Sleep 700
 FunctionEnd
 
+; Attend « ok » ou « ko » de la fenêtre (au plus 9 s) : empile « ok » ou autre chose.
+Function un.DesAttendreWeb
+  Push $1
+  Push $0
+  StrCpy $1 0
+  attendre:
+  Sleep 150
+  IntOp $1 $1 + 1
+  Push "web"
+  Call un.DesLire
+  Pop $0
+  StrCmp $0 "ok" fini
+  StrCmp $0 "ko" fini
+  IntCmp $1 60 fini attendre fini
+  fini:
+  Exch $0
+  Exch
+  Pop $1
+FunctionEnd
+
 ; MUI définit déjà un.onGUIInit : il appelle celle-ci à l'ouverture du désinstalleur.
 !define MUI_CUSTOMFUNCTION_UNGUIINIT un.DesGUIInit
 Function un.DesGUIInit
@@ -95,8 +115,13 @@ Function un.DesGUIInit
   IfFileExists "$INSTDIR\uninstall\serveur.ps1" 0 sortie
 
   InitPluginsDir
+  ; Une seule fenêtre à l'écran : on cache celle du désinstalleur tout de suite (on la remontre si la 3D échoue).
+  ShowWindow $HWNDPARENT ${SW_HIDE}
   CopyFiles /SILENT "$INSTDIR\uninstall\serveur.ps1" "$PLUGINSDIR\serveur.ps1"
+  CopyFiles /SILENT "$INSTDIR\uninstall\fenetre.ps1" "$PLUGINSDIR\fenetre.ps1"
   CopyFiles /SILENT "$INSTDIR\uninstall\animation.html" "$PLUGINSDIR\animation.html"
+  CreateDirectory "$PLUGINSDIR\wv2"
+  CopyFiles /SILENT "$INSTDIR\uninstall\wv2\*.*" "$PLUGINSDIR\wv2"
   Delete "$PLUGINSDIR\web"
   Delete "$PLUGINSDIR\stop"
   Delete "$PLUGINSDIR\ferme"
@@ -105,21 +130,27 @@ Function un.DesGUIInit
   Delete "$PLUGINSDIR\act_annuler"
   Delete "$PLUGINSDIR\act_desinstaller"
   Delete "$PLUGINSDIR\act_pret"
-  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\serveur.ps1" -Dir "$PLUGINSDIR" -Mode desinstaller` SW_HIDE
-
-  StrCpy $1 0
-  attendreweb:
-  Sleep 150
-  IntOp $1 $1 + 1
-  Push "web"
-  Call un.DesLire
+  ; 1) fenêtre native sans bords (WebView2)
+  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\fenetre.ps1" -Dir "$PLUGINSDIR" -Mode desinstaller` SW_HIDE
+  Call un.DesAttendreWeb
   Pop $0
   StrCmp $0 "ok" fenetre
-  StrCmp $0 "ko" sortie
-  IntCmp $1 60 sortie attendreweb sortie
+  ; 2) repli : Edge en mode application
+  FileOpen $0 "$PLUGINSDIR\stop" w
+  FileClose $0
+  Sleep 800
+  Delete "$PLUGINSDIR\stop"
+  Delete "$PLUGINSDIR\web"
+  Delete "$PLUGINSDIR\ferme"
+  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\serveur.ps1" -Dir "$PLUGINSDIR" -Mode desinstaller` SW_HIDE
+  Call un.DesAttendreWeb
+  Pop $0
+  StrCmp $0 "ok" fenetre
+  ; 3) repli : fenêtres Windows habituelles
+  ShowWindow $HWNDPARENT ${SW_SHOW}
+  Goto sortie
 
   fenetre:
-  ShowWindow $HWNDPARENT ${SW_HIDE}
   attendrechoix:
   Sleep 150
   IfFileExists "$PLUGINSDIR\act_annuler" annuler

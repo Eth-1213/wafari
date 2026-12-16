@@ -3878,13 +3878,16 @@ try {
   if (des) { document.body.classList.add('des'); document.getElementById('oui').textContent = 'Désinstaller'; document.title = 'Désinstaller Wafari'; }
   const demo = location.protocol === 'file:' || qs.has('demo');   /* aperçu : on simule le téléchargement */
   const cvEl = document.getElementById('cv'), choixEl = document.getElementById('choix'), progEl = document.getElementById('prog');
-  const action = x => { if (demo) { if (x === 'annuler') location.reload(); } else fetch('/action?x=' + x + (des && x === 'desinstaller' ? '&garde=' + (document.getElementById('gd').checked ? 1 : 0) : ''), { cache: 'no-store' }).catch(() => {}); };
+  const nat = window.chrome && window.chrome.webview;   /* fenêtre native (WebView2) : les actions passent par postMessage */
+  const action = x => { if (nat) { nat.postMessage('action:' + x + (des && x === 'desinstaller' ? ':' + (document.getElementById('gd').checked ? 1 : 0) : '')); return; } if (demo) { if (x === 'annuler') location.reload(); } else fetch('/action?x=' + x + (des && x === 'desinstaller' ? '&garde=' + (document.getElementById('gd').checked ? 1 : 0) : ''), { cache: 'no-store' }).catch(() => {}); };
   function demarrer() {
     if (etat !== 'attente') return;
     etat = 'install'; tClic = performance.now(); choixEl.classList.remove('on'); choixEl.style.opacity = 0;
     document.getElementById('cv').style.transform = 'translateY(-8px)';
     action(des ? 'desinstaller' : 'telecharger');
   }
+  /* Fenêtre sans bords : on la déplace en glissant n'importe où hors des boutons. */
+  if (nat) document.addEventListener('mousedown', e => { if (e.button === 0 && !e.target.closest('button,label,input')) nat.postMessage('drag'); });
   document.getElementById('oui').onclick = demarrer;
   document.getElementById('non').onclick = () => action('annuler');
   addEventListener('keydown', e => { if (etat === 'attente' && choixEl.classList.contains('on')) { if (e.key === 'Enter') demarrer(); if (e.key === 'Escape') action('annuler'); } });

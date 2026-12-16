@@ -67,19 +67,8 @@ FunctionEnd
 
 ; Fenêtre 3D : Edge en mode application, servie par serveur.ps1. Si Edge manque ou ne s'ouvre pas,
 ; on garde la fenêtre classique, qui fonctionne exactement comme avant.
-Function LancerWeb
-  StrCpy $Web "non"
-  SetOutPath "$PLUGINSDIR"
-  File "serveur.ps1"
-  File "animation.html"
-  Delete "$PLUGINSDIR\web"
-  Delete "$PLUGINSDIR\stop"
-  Delete "$PLUGINSDIR\ferme"
-  Delete "$PLUGINSDIR\etat"
-  Delete "$PLUGINSDIR\act_annuler"
-  Delete "$PLUGINSDIR\act_telecharger"
-  Delete "$PLUGINSDIR\act_pret"
-  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\serveur.ps1" -Dir "$PLUGINSDIR"` SW_HIDE
+; Attend que la fenêtre dise « ok » ou « ko » (au plus 9 s). Résultat dans $R9 (vide : rien reçu).
+Function AttendreWeb
   StrCpy $R8 0
   attendreweb:
   Sleep 150
@@ -91,9 +80,49 @@ Function LancerWeb
   ${AndIf} $R8 < 60
     Goto attendreweb
   ${EndIf}
+FunctionEnd
+
+; Ouvre la fenêtre 3D : d'abord une vraie fenêtre native sans bords (WebView2), sinon Edge en mode application,
+; sinon on garde la fenêtre classique. La fenêtre de l'installateur est cachée tout de suite (une seule fenêtre à l'écran).
+Function LancerWeb
+  StrCpy $Web "non"
+  ShowWindow $HWNDPARENT ${SW_HIDE}
+  SetOutPath "$PLUGINSDIR"
+  File "serveur.ps1"
+  File "fenetre.ps1"
+  File "animation.html"
+  SetOutPath "$PLUGINSDIR\wv2"
+  File "wv2\Microsoft.Web.WebView2.Core.dll"
+  File "wv2\Microsoft.Web.WebView2.WinForms.dll"
+  SetOutPath "$PLUGINSDIR\wv2\runtimes\win-x64\native"
+  File "/oname=WebView2Loader.dll" "wv2\WebView2Loader.x64.dll"
+  SetOutPath "$PLUGINSDIR\wv2\runtimes\win-x86\native"
+  File "/oname=WebView2Loader.dll" "wv2\WebView2Loader.x86.dll"
+  SetOutPath "$PLUGINSDIR"
+  Delete "$PLUGINSDIR\web"
+  Delete "$PLUGINSDIR\stop"
+  Delete "$PLUGINSDIR\ferme"
+  Delete "$PLUGINSDIR\etat"
+  Delete "$PLUGINSDIR\act_annuler"
+  Delete "$PLUGINSDIR\act_telecharger"
+  Delete "$PLUGINSDIR\act_pret"
+  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\fenetre.ps1" -Dir "$PLUGINSDIR"` SW_HIDE
+  Call AttendreWeb
+  ${If} $R9 != "ok"
+    ; Repli : Edge en mode application (on demande d'abord à la fenêtre native, si elle traîne, de se fermer).
+    FileOpen $R8 "$PLUGINSDIR\stop" w
+    FileClose $R8
+    Sleep 800
+    Delete "$PLUGINSDIR\stop"
+    Delete "$PLUGINSDIR\web"
+    Delete "$PLUGINSDIR\ferme"
+    ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\serveur.ps1" -Dir "$PLUGINSDIR"` SW_HIDE
+    Call AttendreWeb
+  ${EndIf}
   ${If} $R9 == "ok"
     StrCpy $Web "oui"
-    ShowWindow $HWNDPARENT ${SW_HIDE}
+  ${Else}
+    ShowWindow $HWNDPARENT ${SW_SHOW}
   ${EndIf}
 FunctionEnd
 
