@@ -71,7 +71,8 @@ struct Appli {
     surface: Option<softbuffer::Surface<Rc<Window>, Rc<Window>>>,
     debut: Instant,
     phase: Phase,
-    t_phase: Instant,
+    t_clic: Instant,
+    t_fin: Instant,
     garde: bool,
     pourcent_recu: f32,
     affiche: f32,
@@ -100,8 +101,13 @@ impl Appli {
     fn temps(&self) -> f32 {
         self.debut.elapsed().as_secs_f32()
     }
+    /// Temps écoulé depuis le clic sur le bouton principal (ne repart jamais à zéro : l'animation ne revient pas en arrière).
     fn el(&self) -> f32 {
-        self.t_phase.elapsed().as_secs_f32()
+        self.t_clic.elapsed().as_secs_f32()
+    }
+    /// Temps écoulé depuis la fin du travail (message final, puis fondu).
+    fn el_fin(&self) -> f32 {
+        self.t_fin.elapsed().as_secs_f32()
     }
 
     fn min_secondes(&self) -> f32 {
@@ -137,7 +143,7 @@ impl Appli {
                     self.fichiers.ecrit("act_telecharger", "1");
                 }
                 self.phase = Phase::Travail;
-                self.t_phase = Instant::now();
+                self.t_clic = Instant::now();
             }
         }
     }
@@ -209,14 +215,14 @@ impl Appli {
             if self.phase == Phase::Travail && self.pourcent_recu >= 100.0 && t >= self.min_secondes() && self.affiche > 99.4 {
                 self.affiche = 100.0;
                 self.phase = Phase::Fin;
-                self.t_phase = Instant::now();
+                self.t_fin = Instant::now();
             }
         }
-        if self.phase == Phase::Fin && self.el() > 1.5 + 0.7 && !self.pret_envoye {
+        if self.phase == Phase::Fin && self.el_fin() > 1.5 + 0.7 && !self.pret_envoye {
             self.pret_envoye = true;
             self.fichiers.ecrit("act_pret", "1");
         }
-        if self.pret_envoye && self.el() > 1.5 + 0.7 + 3.0 {
+        if self.pret_envoye && self.el_fin() > 1.5 + 0.7 + 3.0 {
             self.quitte(el);
         }
     }
@@ -235,7 +241,7 @@ impl Appli {
         let (texte, pourcent, op_prog): (String, f32, f32) = match self.phase {
             Phase::Choix => (String::new(), 0.0, 0.0),
             _ => {
-                let t = self.el_travail();
+                let t = self.el();
                 let titre = if self.phase == Phase::Fin {
                     if self.des { "Wafari a été désinstallé." } else { "Wafari est installé !" }
                 } else if self.des {
@@ -248,7 +254,7 @@ impl Appli {
                 (titre.to_string(), self.affiche, cl((t - 0.8) / 0.8))
             }
         };
-        let el = if self.phase == Phase::Choix { 0.0 } else { self.el_travail() };
+        let el = if self.phase == Phase::Choix { 0.0 } else { self.el() };
         let (dy, op_canvas) = if self.des {
             (0.0, if self.phase == Phase::Choix { 1.0 } else { 1.0 - eio((el - 3.4) / 2.2) })
         } else if self.phase == Phase::Choix {
@@ -285,7 +291,7 @@ impl Appli {
         }
         // Fondu de sortie de toute la fenêtre.
         if self.phase == Phase::Fin {
-            let a = 1.0 - cl((self.el() - 1.5) / 0.7);
+            let a = 1.0 - cl((self.el_fin() - 1.5) / 0.7);
             plateforme::opacite(&fen, a);
         }
         if !self.web_ecrit {
@@ -295,15 +301,6 @@ impl Appli {
             fen.focus_window();
         }
         self.dernier_frame = Instant::now();
-    }
-
-    /// Temps écoulé depuis le clic (ne s'arrête pas à la fin : sert aux animations).
-    fn el_travail(&self) -> f32 {
-        match self.phase {
-            Phase::Choix => 0.0,
-            Phase::Travail => self.el(),
-            Phase::Fin => self.min_secondes().max(1.0) + self.el(),
-        }
     }
 }
 
@@ -506,7 +503,8 @@ fn main() {
         surface: None,
         debut: Instant::now(),
         phase: Phase::Choix,
-        t_phase: Instant::now(),
+        t_clic: Instant::now(),
+        t_fin: Instant::now(),
         garde: true,
         pourcent_recu: 0.0,
         affiche: 0.0,

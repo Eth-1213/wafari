@@ -30,6 +30,7 @@ RequestExecutionLevel user
 BrandingText " "
 
 !define MUI_ICON "installateur.ico"
+!define MUI_CUSTOMFUNCTION_GUIINIT GuiInit
 Page custom PageInstallation
 !insertmacro MUI_LANGUAGE "French"
 
@@ -86,7 +87,7 @@ FunctionEnd
 ; La fenêtre de l'installateur est cachée tout de suite (une seule fenêtre à l'écran) ; si la 3D ne s'ouvre pas, on la remontre.
 Function LancerWeb
   StrCpy $Web "non"
-  ShowWindow $HWNDPARENT ${SW_HIDE}
+  InitPluginsDir
   SetOutPath "$PLUGINSDIR"
   File "ui\target\release\wafari-ui.exe"
   File "ui\assets\installation.pack"
@@ -107,8 +108,33 @@ Function LancerWeb
     FileClose $R8
     Sleep 800
     Delete "$PLUGINSDIR\stop"
-    ShowWindow $HWNDPARENT ${SW_SHOW}
+    Call MontrerFenetre
   ${EndIf}
+FunctionEnd
+
+; La fenêtre de l'installateur ne doit jamais se voir quand la fenêtre 3D est là : invisible (et sans bouton dans la
+; barre des tâches) dès l'ouverture, avant même son affichage. On la remontre seulement si la 3D ne s'ouvre pas.
+Var ExStyle
+Function CacherFenetre
+  Push $0
+  System::Call 'user32::GetWindowLong(p $HWNDPARENT, i -20) i .r0'
+  StrCpy $ExStyle $0
+  IntOp $0 $0 | 0x80020
+  System::Call 'user32::SetWindowLong(p $HWNDPARENT, i -20, i r0)'
+  System::Call 'user32::SetLayeredWindowAttributes(p $HWNDPARENT, i 0, i 0, i 2)'
+  Pop $0
+FunctionEnd
+
+Function MontrerFenetre
+  System::Call 'user32::SetLayeredWindowAttributes(p $HWNDPARENT, i 0, i 255, i 2)'
+  System::Call 'user32::SetWindowLong(p $HWNDPARENT, i -20, i $ExStyle)'
+  ShowWindow $HWNDPARENT ${SW_SHOW}
+FunctionEnd
+
+; Appelée par MUI avant l'affichage de la fenêtre : on ouvre la 3D tout de suite (la fenêtre classique reste invisible).
+Function GuiInit
+  Call CacherFenetre
+  Call LancerWeb
 FunctionEnd
 
 Function Lire
@@ -188,6 +214,7 @@ FunctionEnd
 
 ; Fenêtre 3D : on attend que l'affichage (15 s minimum) soit terminé, puis on ouvre Wafari et on ferme.
 Function AttendrePret
+  ShowWindow $HWNDPARENT ${SW_HIDE}
   ${If} ${FileExists} "$PLUGINSDIR\act_pret"
   ${OrIf} ${FileExists} "$PLUGINSDIR\ferme"
     ${NSD_KillTimer} AttendrePret
@@ -201,7 +228,10 @@ Function Suivre
   ${If} $Web == "oui"
   ${AndIf} ${FileExists} "$PLUGINSDIR\ferme"
     StrCpy $Web "non"
-    ShowWindow $HWNDPARENT ${SW_SHOW}
+    Call MontrerFenetre
+  ${EndIf}
+  ${If} $Web == "oui"
+    ShowWindow $HWNDPARENT ${SW_HIDE}
   ${EndIf}
   Push "pct"
   Call Lire
@@ -258,6 +288,9 @@ FunctionEnd
 
 ; Fenêtre 3D : le téléchargement ne commence qu'au clic sur « Télécharger ». « Annuler » (ou fermer la fenêtre) quitte.
 Function Choix
+  ${If} $Web == "oui"
+    ShowWindow $HWNDPARENT ${SW_HIDE}
+  ${EndIf}
   ${If} ${FileExists} "$PLUGINSDIR\act_annuler"
   ${OrIf} ${FileExists} "$PLUGINSDIR\ferme"
     ${NSD_KillTimer} Choix
@@ -278,8 +311,8 @@ Function PageInstallation
   Pop $Dlg
   Call CreerEcran
   StrCpy $Dernier ""
-  Call LancerWeb
   ${If} $Web == "oui"
+    ShowWindow $HWNDPARENT ${SW_HIDE}
     ${NSD_CreateTimer} Choix 150
   ${Else}
     Call Telecharger
