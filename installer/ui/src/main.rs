@@ -281,7 +281,10 @@ impl Appli {
     fn dessine(&mut self) {
         let Some(fen) = self.fenetre.clone() else { return };
         let taille = fen.inner_size();
-        let (Some(w), Some(h)) = (NonZeroU32::new(taille.width), NonZeroU32::new(taille.height)) else { return };
+        let (Some(w), Some(h)) = (NonZeroU32::new(taille.width), NonZeroU32::new(taille.height)) else {
+            if !self.web_ecrit { journal(&format!("taille de fenêtre nulle : {}x{}", taille.width, taille.height)); }
+            return;
+        };
         let e = taille.width as f32 / FEN_L;
         let img = self.image();
         let hc = self.hauteur_canvas();
@@ -415,8 +418,16 @@ impl ApplicationHandler for Appli {
                 }
             }
         }
+        journal("fenêtre créée");
         self.fenetre = Some(fen.clone());
         self.debut = Instant::now();
+        // Fenêtre « calque » : tant qu'aucune image n'est posée, elle n'affiche rien. On la rend visible tout de suite et on
+        // dessine la première image sans attendre l'événement de dessin (Windows ne l'envoie pas toujours à une fenêtre cachée).
+        #[cfg(windows)]
+        fen.set_visible(true);
+        self.avance(el);
+        self.dessine();
+        journal("première image dessinée");
         fen.request_redraw();
     }
 
@@ -640,6 +651,7 @@ fn main() {
         });
         Some(rx)
     };
+    journal("boucle d'événements");
     let Ok(boucle) = EventLoop::new() else {
         fichiers.ecrit("web", "ko");
         return;
