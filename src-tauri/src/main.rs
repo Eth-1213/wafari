@@ -474,6 +474,15 @@ mod arrondi {
 
 fn main() {
     tauri::Builder::default()
+        // Une seule fenêtre : si on relance l'appli, on ramène la fenêtre existante devant.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _dir| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Shield::default())
         .invoke_handler(tauri::generate_handler![
             recents,
