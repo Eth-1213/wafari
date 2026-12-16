@@ -11,5 +11,5 @@ mkdirSync(out, { recursive: true });
 const makensis = join(process.env.LOCALAPPDATA, 'tauri', 'NSIS', 'makensis.exe');
 const file = join(out, 'Installer-Wafari.exe'); // nom fixe : le lien « latest » ne change jamais
 const { version } = JSON.parse(readFileSync(join(root, 'src-tauri/tauri.conf.json'), 'utf8'));
-execFileSync(makensis, ['/V2', '/INPUTCHARSET', 'UTF8', `/DOUTFILE=${file}`, `/DVERSION=${version}`, join(root, 'installer', 'web.nsi')], { stdio: 'inherit' });
+execFileSync(makensis, ['/V2', '/INPUTCHARSET', 'UTF8', `/DOUTFILE=${file}`, `/DVERSION=${version}`, ...(process.env.WAFARI_REPO ? [`/DREPO=${process.env.WAFARI_REPO}`] : []), join(root, 'installer', 'web.nsi')], { stdio: 'inherit' });
 console.log(`Installateur en ligne : ${file}`);

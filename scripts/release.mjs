@@ -12,7 +12,8 @@ import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const { version } = JSON.parse(readFileSync(join(root, 'src-tauri/tauri.conf.json'), 'utf8'));
-const repo = 'https://github.com/Gmo657/wafari';
+// Dépôt où les fichiers seront publiés (par défaut celui de Gabriel ; WAFARI_REPO sert à tester sur un fork).
+const repo = process.env.WAFARI_REPO ?? 'https://github.com/Gmo657/wafari';
 
 let cle = process.env.TAURI_SIGNING_PRIVATE_KEY;
 if (!cle) {
