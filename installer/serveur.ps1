@@ -1,7 +1,7 @@
 # Petit serveur local pour la fenetre 3D de l'installateur : sert animation.html et l'avancement (/etat),
 # ouvre Edge en mode application et signale a l'installateur s'il a pu s'ouvrir ("web"), s'il est ferme ("ferme").
 # Il s'arrete quand l'installateur cree le fichier "stop". Rien n'ecoute en dehors de cet ordinateur (127.0.0.1).
-param([string]$Dir)
+param([string]$Dir, [string]$Mode = '')
 $ErrorActionPreference = 'Stop'
 function Ecrire($nom, $v) { try { [IO.File]::WriteAllText("$Dir\$nom", $v) } catch {} }
 $l = $null; $e = $null
@@ -18,7 +18,7 @@ try {
   if (-not $port) { Ecrire 'web' 'ko'; exit }
   $html = [IO.File]::ReadAllBytes("$Dir\animation.html")
   $e = Start-Process -FilePath $edge -PassThru -ArgumentList @(
-    "--app=http://127.0.0.1:$port/", '--window-size=480,600', "--user-data-dir=$Dir\edge",
+    "--app=http://127.0.0.1:$port/$(if ($Mode -eq 'desinstaller') { '?desinstaller' })", '--window-size=480,600', "--user-data-dir=$Dir\edge",
     '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--disable-features=Translate')
   Ecrire 'web' 'ok'
   $t = $l.GetContextAsync()
@@ -30,7 +30,10 @@ try {
         if ($c.Request.Url.AbsolutePath -eq '/action') {
           # Choix fait dans la fenetre : telecharger, annuler, ou pret (affichage termine).
           $x = [string]$c.Request.QueryString['x']
-          if ($x -in @('telecharger', 'annuler', 'pret')) { Ecrire "act_$x" '1' }
+          if ($x -in @('telecharger', 'desinstaller', 'annuler', 'pret')) {
+            if ($x -eq 'desinstaller') { Ecrire 'garde' $(if ([string]$c.Request.QueryString['garde'] -eq '0') { '0' } else { '1' }) }
+            Ecrire "act_$x" '1'
+          }
           $b = [byte[]]@()
           $c.Response.ContentType = 'text/plain'
         } elseif ($c.Request.Url.AbsolutePath -eq '/etat') {

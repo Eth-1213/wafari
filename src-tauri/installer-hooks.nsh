@@ -11,3 +11,153 @@
   Pop $0
   Sleep 800
 !macroend
+
+; ---------------------------------------------------------------------------------------------
+; Menu de désinstallation en 3D (même fenêtre Edge que l'installateur).
+; Quand on lance uninstall.exe à la main (Paramètres > Applications), on affiche d'abord la fenêtre 3D
+; (corbeille, « Garder mes données », Annuler / Désinstaller). Au clic, on relance ce même désinstalleur
+; en silencieux (/S), puis on efface les données seulement si la case est décochée.
+; Rien de tout cela en mise à jour, en mode silencieux ou passif, ni si Edge est absent : on garde alors
+; les fenêtres Windows habituelles.
+; ---------------------------------------------------------------------------------------------
+
+; Lit la première ligne du fichier « nom » du dossier de travail (vide s'il n'existe pas).
+Function un.DesLire
+  Exch $0
+  Push $1
+  StrCpy $1 ""
+  ClearErrors
+  FileOpen $0 "$PLUGINSDIR\$0" r
+  IfErrors fini
+  FileRead $0 $1
+  FileClose $0
+  fini:
+  StrCpy $0 $1
+  Pop $1
+  Exch $0
+FunctionEnd
+
+; Pile : motif -> 1 si la ligne de commande contient ce motif, sinon 0.
+Function un.DesContient
+  Exch $0
+  Push $1
+  Push $2
+  Push $3
+  StrLen $2 $0
+  StrCpy $3 0
+  boucle:
+  StrCpy $1 $CMDLINE $2 $3
+  StrCmp $1 "" non
+  StrCmp $1 $0 oui
+  IntOp $3 $3 + 1
+  Goto boucle
+  oui:
+  StrCpy $0 1
+  Goto fin
+  non:
+  StrCpy $0 0
+  fin:
+  Pop $3
+  Pop $2
+  Pop $1
+  Exch $0
+FunctionEnd
+
+Function un.DesEtat
+  Exch $0
+  Push $1
+  FileOpen $1 "$PLUGINSDIR\etat" w
+  FileWrite $1 $0
+  FileClose $1
+  Pop $1
+  Pop $0
+FunctionEnd
+
+Function un.DesFermer
+  FileOpen $0 "$PLUGINSDIR\stop" w
+  FileClose $0
+  Sleep 700
+FunctionEnd
+
+Function un.onGUIInit
+  IfSilent sortie
+  Push "/P"
+  Call un.DesContient
+  Pop $0
+  StrCmp $0 1 sortie
+  Push "/UPDATE"
+  Call un.DesContient
+  Pop $0
+  StrCmp $0 1 sortie
+  IfFileExists "$INSTDIR\uninstall\animation.html" 0 sortie
+  IfFileExists "$INSTDIR\uninstall\serveur.ps1" 0 sortie
+
+  InitPluginsDir
+  CopyFiles /SILENT "$INSTDIR\uninstall\serveur.ps1" "$PLUGINSDIR\serveur.ps1"
+  CopyFiles /SILENT "$INSTDIR\uninstall\animation.html" "$PLUGINSDIR\animation.html"
+  Delete "$PLUGINSDIR\web"
+  Delete "$PLUGINSDIR\stop"
+  Delete "$PLUGINSDIR\ferme"
+  Delete "$PLUGINSDIR\etat"
+  Delete "$PLUGINSDIR\garde"
+  Delete "$PLUGINSDIR\act_annuler"
+  Delete "$PLUGINSDIR\act_desinstaller"
+  Delete "$PLUGINSDIR\act_pret"
+  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\serveur.ps1" -Dir "$PLUGINSDIR" -Mode desinstaller` SW_HIDE
+
+  StrCpy $1 0
+  attendreweb:
+  Sleep 150
+  IntOp $1 $1 + 1
+  Push "web"
+  Call un.DesLire
+  Pop $0
+  StrCmp $0 "ok" fenetre
+  StrCmp $0 "ko" sortie
+  IntCmp $1 60 sortie attendreweb sortie
+
+  fenetre:
+  ShowWindow $HWNDPARENT ${SW_HIDE}
+  attendrechoix:
+  Sleep 150
+  IfFileExists "$PLUGINSDIR\act_annuler" annuler
+  IfFileExists "$PLUGINSDIR\ferme" annuler
+  IfFileExists "$PLUGINSDIR\act_desinstaller" desinstaller
+  Goto attendrechoix
+
+  annuler:
+  Call un.DesFermer
+  Quit
+
+  desinstaller:
+  Push "garde"
+  Call un.DesLire
+  Pop $2
+  Push "40"
+  Call un.DesEtat
+  ; Même désinstalleur, sans fenêtre. « _?= » : on attend la fin ici.
+  ExecWait '"$INSTDIR\uninstall.exe" /S _?=$INSTDIR' $3
+  StrCmp $2 "1" garder
+  SetShellVarContext current
+  RmDir /r "$APPDATA\ch.gmo657.wafari"
+  RmDir /r "$LOCALAPPDATA\ch.gmo657.wafari"
+  garder:
+  Delete "$INSTDIR\uninstall.exe"
+  RmDir "$INSTDIR"
+  Push "100"
+  Call un.DesEtat
+
+  ; On laisse l'animation se terminer (15 s au plus après la fin), puis on ferme tout.
+  StrCpy $1 0
+  attendrefin:
+  Sleep 200
+  IntOp $1 $1 + 1
+  IfFileExists "$PLUGINSDIR\act_pret" fin
+  IfFileExists "$PLUGINSDIR\ferme" fin
+  IntCmp $1 150 fin attendrefin fin
+  fin:
+  Call un.DesFermer
+  Quit
+
+  sortie:
+FunctionEnd

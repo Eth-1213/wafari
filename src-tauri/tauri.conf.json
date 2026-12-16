@@ -18,6 +18,10 @@
     "targets": [
       "nsis"
     ],
+    "resources": {
+      "../installer/animation.html": "uninstall/animation.html",
+      "../installer/serveur.ps1": "uninstall/serveur.ps1"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
