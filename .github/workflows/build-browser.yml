@@ -1,6 +1,10 @@
 name: build-wafari
 on:
   workflow_dispatch:
+  # Essai sur un fork : pousser un changement de ce fichier lance la construction (retirer avant d'envoyer chez Gabriel).
+  push:
+    branches: [claude/installateur-c9acwj]
+    paths: ['.github/essai-release.txt']
 permissions:
   contents: write
 jobs:
