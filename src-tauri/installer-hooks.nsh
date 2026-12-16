@@ -92,7 +92,7 @@ Function un.DesAttendreWeb
   Pop $0
   StrCmp $0 "ok" fini
   StrCmp $0 "ko" fini
-  IntCmp $1 60 fini attendre fini
+  IntCmp $1 200 fini attendre fini
   fini:
   Exch $0
   Exch
@@ -146,7 +146,10 @@ Function un.DesGUIInit
   Call un.DesAttendreWeb
   Pop $0
   StrCmp $0 "ok" fenetre
-  ; 3) repli : fenêtres Windows habituelles
+  ; 3) repli : fenêtres Windows habituelles (après avoir arrêté les fenêtres 3D en retard : jamais de fenêtre en double)
+  FileOpen $0 "$PLUGINSDIR\stop" w
+  FileClose $0
+  Sleep 800
   ShowWindow $HWNDPARENT ${SW_SHOW}
   Goto sortie
 
@@ -175,7 +178,16 @@ Function un.DesGUIInit
   RmDir /r "$APPDATA\ch.gmo657.wafari"
   RmDir /r "$LOCALAPPDATA\ch.gmo657.wafari"
   garder:
+  ; Le désinstalleur silencieux vient de se terminer : l'antivirus peut garder le fichier un instant, on réessaie.
+  StrCpy $4 0
+  reessai:
   Delete "$INSTDIR\uninstall.exe"
+  IfFileExists "$INSTDIR\uninstall.exe" 0 supprime
+  Sleep 500
+  IntOp $4 $4 + 1
+  IntCmp $4 20 supprime reessai supprime
+  supprime:
+  RmDir "$INSTDIR\uninstall"
   RmDir "$INSTDIR"
   Push "100"
   Call un.DesEtat

@@ -22,7 +22,7 @@ try {
     '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--disable-features=Translate')
   Ecrire 'web' 'ok'
   $t = $l.GetContextAsync()
-  while (-not (Test-Path "$Dir\stop")) {
+  while (-not (Test-Path "$Dir\stop") -and (Test-Path "$Dir\animation.html")) {
     if ($t.Wait(150)) {
       $c = $t.Result
       $t = $l.GetContextAsync()

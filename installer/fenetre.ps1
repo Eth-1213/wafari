@@ -84,7 +84,7 @@ public static class WafariNat {
   })
   # L'installateur cree "stop" quand il a fini : on ferme.
   $st = New-Object Windows.Forms.Timer; $st.Interval = 150
-  $st.add_Tick({ if (Test-Path "$($script:Dir)\stop") { $script:fin = $true; $script:f.Close() } })
+  $st.add_Tick({ if ((Test-Path "$($script:Dir)\stop") -or -not (Test-Path "$($script:Dir)\animation.html")) { $script:fin = $true; $script:f.Close() } })
   $st.Start()
   $f.add_FormClosed({ if (-not $script:fin) { Ecrire 'ferme' '1' } })
   $f.add_Shown({ $f.Activate(); [void]$wv.EnsureCoreWebView2Async() })

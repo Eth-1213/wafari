@@ -77,7 +77,7 @@ Function AttendreWeb
   Call Lire
   Pop $R9
   ${If} $R9 == ""
-  ${AndIf} $R8 < 60
+  ${AndIf} $R8 < 200
     Goto attendreweb
   ${EndIf}
 FunctionEnd
@@ -122,6 +122,11 @@ Function LancerWeb
   ${If} $R9 == "ok"
     StrCpy $Web "oui"
   ${Else}
+    ; Aucune fenêtre 3D : on arrête celles qui seraient en retard (pas de fenêtre en double), puis on montre la classique.
+    FileOpen $R8 "$PLUGINSDIR\stop" w
+    FileClose $R8
+    Sleep 800
+    Delete "$PLUGINSDIR\stop"
     ShowWindow $HWNDPARENT ${SW_SHOW}
   ${EndIf}
 FunctionEnd
@@ -182,6 +187,17 @@ FunctionEnd
 ; Ouvre Wafari (installé juste avant).
 Function LancerWafari
   ReadRegStr $R7 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${CLE}" "InstallLocation"
+  ; Le registre donne parfois le chemin entre guillemets : on les retire.
+  StrCpy $R6 $R7 1
+  ${If} $R6 == '"'
+    StrCpy $R7 $R7 "" 1
+  ${EndIf}
+  StrLen $R6 $R7
+  IntOp $R6 $R6 - 1
+  StrCpy $R5 $R7 1 $R6
+  ${If} $R5 == '"'
+    StrCpy $R7 $R7 $R6
+  ${EndIf}
   ${If} $R7 == ""
     StrCpy $R7 "$LOCALAPPDATA\${NOM}"
   ${EndIf}
