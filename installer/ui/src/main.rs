@@ -8,7 +8,7 @@
 mod draw;
 mod pack;
 
-use draw::{Bouton, Polices, Vue, HAUTEUR, LARGEUR};
+use draw::{Bouton, Polices, Vue, DX, DY, FEN_H, FEN_L, HAUTEUR};
 use pack::Pack;
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
@@ -68,6 +68,7 @@ struct Appli {
     pack: Pack,
     polices: Polices,
     fenetre: Option<Rc<Window>>,
+    #[cfg(not(windows))]
     surface: Option<softbuffer::Surface<Rc<Window>, Rc<Window>>>,
     debut: Instant,
     phase: Phase,
@@ -231,17 +232,13 @@ impl Appli {
         let Some(fen) = self.fenetre.clone() else { return };
         let taille = fen.inner_size();
         let (Some(w), Some(h)) = (NonZeroU32::new(taille.width), NonZeroU32::new(taille.height)) else { return };
-        let e = taille.width as f32 / LARGEUR;
+        let e = taille.width as f32 / FEN_L;
         let img = self.image();
-        let fond_img = img.as_ref().map(|(w, h, d)| {
-            let i = (((*h as usize) - 1) * (*w as usize)) * 4;
-            [d[i], d[i + 1], d[i + 2]]
-        });
         let hc = self.hauteur_canvas();
+        let el = if self.phase == Phase::Choix { 0.0 } else { self.el() };
         let (texte, pourcent, op_prog): (String, f32, f32) = match self.phase {
             Phase::Choix => (String::new(), 0.0, 0.0),
             _ => {
-                let t = self.el();
                 let titre = if self.phase == Phase::Fin {
                     if self.des { "Wafari a été désinstallé." } else { "Wafari est installé !" }
                 } else if self.des {
@@ -251,10 +248,9 @@ impl Appli {
                 } else {
                     "Téléchargement…"
                 };
-                (titre.to_string(), self.affiche, cl((t - 0.8) / 0.8))
+                (titre.to_string(), self.affiche, cl((el - 0.8) / 0.8))
             }
         };
-        let el = if self.phase == Phase::Choix { 0.0 } else { self.el() };
         let (dy, op_canvas) = if self.des {
             (0.0, if self.phase == Phase::Choix { 1.0 } else { 1.0 - eio((el - 3.4) / 2.2) })
         } else if self.phase == Phase::Choix {
@@ -268,7 +264,7 @@ impl Appli {
             hauteur_canvas: hc,
             decalage_y: dy,
             opacite_canvas: op_canvas,
-            fond: fond_img.unwrap_or([28, 28, 30]),
+            opacite_fond: cl(self.temps() / 1.2),
             opacite_choix: self.opacite_choix(),
             opacite_prog: op_prog,
             survol: self.survol,
@@ -279,20 +275,24 @@ impl Appli {
         };
         let Some(mut pm) = Pixmap::new(taille.width, taille.height) else { return };
         draw::dessine(&mut pm, &self.polices, &vue, e);
-        let Some(surf) = self.surface.as_mut() else { return };
-        if surf.resize(w, h).is_err() {
-            return;
-        }
-        if let Ok(mut buf) = surf.buffer_mut() {
-            for (dst, src) in buf.iter_mut().zip(pm.data().chunks_exact(4)) {
-                *dst = ((src[0] as u32) << 16) | ((src[1] as u32) << 8) | src[2] as u32;
-            }
-            let _ = buf.present();
-        }
         // Fondu de sortie de toute la fenêtre.
-        if self.phase == Phase::Fin {
-            let a = 1.0 - cl((self.el_fin() - 1.5) / 0.7);
-            plateforme::opacite(&fen, a);
+        let alpha = if self.phase == Phase::Fin { 1.0 - cl((self.el_fin() - 1.5) / 0.7) } else { 1.0 };
+        let _ = (w, h);
+        #[cfg(windows)]
+        plateforme::presente(&fen, &pm, alpha);
+        #[cfg(not(windows))]
+        {
+            let _ = alpha;
+            let Some(surf) = self.surface.as_mut() else { return };
+            if surf.resize(w, h).is_err() {
+                return;
+            }
+            if let Ok(mut buf) = surf.buffer_mut() {
+                for (dst, src) in buf.iter_mut().zip(pm.data().chunks_exact(4)) {
+                    *dst = ((src[0] as u32) << 16) | ((src[1] as u32) << 8) | src[2] as u32;
+                }
+                let _ = buf.present();
+            }
         }
         if !self.web_ecrit {
             self.web_ecrit = true;
@@ -315,7 +315,7 @@ impl ApplicationHandler for Appli {
             .with_decorations(false)
             .with_resizable(false)
             .with_visible(false)
-            .with_inner_size(LogicalSize::new(LARGEUR as f64, HAUTEUR as f64));
+            .with_inner_size(LogicalSize::new(FEN_L as f64, FEN_H as f64));
         #[cfg(windows)]
         let attrs = {
             use winit::platform::windows::WindowAttributesExtWindows;
@@ -329,27 +329,37 @@ impl ApplicationHandler for Appli {
         let fen = Rc::new(fen);
         self.echelle = fen.scale_factor() as f32;
         if let Some(m) = fen.current_monitor().or_else(|| el.primary_monitor()) {
-            let (mp, ms, ts) = (m.position(), m.size(), fen.outer_size());
+            // Écran petit : la fenêtre (et tout son contenu) rétrécit pour tenir.
+            let (mp, ms) = (m.position(), m.size());
+            let logique_h = ms.height as f64 / fen.scale_factor();
+            let f = (logique_h * 0.94 / FEN_H as f64).min(1.0);
+            if f < 1.0 {
+                let _ = fen.request_inner_size(LogicalSize::new(FEN_L as f64 * f, FEN_H as f64 * f));
+            }
+            let ts = fen.outer_size();
             fen.set_outer_position(PhysicalPosition::new(
                 mp.x + (ms.width as i32 - ts.width as i32) / 2,
                 mp.y + (ms.height as i32 - ts.height as i32) / 2,
             ));
         }
         plateforme::prepare(&fen);
-        let ctx = match softbuffer::Context::new(fen.clone()) {
-            Ok(c) => c,
-            Err(_) => {
-                self.fichiers.ecrit("web", "ko");
-                el.exit();
-                return;
-            }
-        };
-        match softbuffer::Surface::new(&ctx, fen.clone()) {
-            Ok(s) => self.surface = Some(s),
-            Err(_) => {
-                self.fichiers.ecrit("web", "ko");
-                el.exit();
-                return;
+        #[cfg(not(windows))]
+        {
+            let ctx = match softbuffer::Context::new(fen.clone()) {
+                Ok(c) => c,
+                Err(_) => {
+                    self.fichiers.ecrit("web", "ko");
+                    el.exit();
+                    return;
+                }
+            };
+            match softbuffer::Surface::new(&ctx, fen.clone()) {
+                Ok(s) => self.surface = Some(s),
+                Err(_) => {
+                    self.fichiers.ecrit("web", "ko");
+                    el.exit();
+                    return;
+                }
             }
         }
         self.fenetre = Some(fen.clone());
@@ -366,8 +376,8 @@ impl ApplicationHandler for Appli {
                 el.exit();
             }
             WindowEvent::CursorMoved { position, .. } => {
-                let e = self.fenetre.as_ref().map(|f| f.scale_factor() as f32).unwrap_or(1.0);
-                self.souris = (position.x as f32 / e, position.y as f32 / e);
+                let e = self.fenetre.as_ref().map(|f| f.inner_size().width as f32 / FEN_L).unwrap_or(1.0);
+                self.souris = (position.x as f32 / e - DX, position.y as f32 / e - DY);
                 let s = self.bouton_sous(self.souris.0, self.souris.1);
                 if s != self.survol {
                     self.survol = s;
@@ -426,11 +436,15 @@ impl ApplicationHandler for Appli {
 #[cfg(windows)]
 mod plateforme {
     use std::rc::Rc;
+    use tiny_skia::Pixmap;
     use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use winit::window::Window;
-    use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
-    use windows_sys::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetLayeredWindowAttributes, SetWindowLongPtrW, GWL_EXSTYLE, LWA_ALPHA, WS_EX_LAYERED};
+    use windows_sys::Win32::Foundation::{POINT, SIZE};
+    use windows_sys::Win32::Graphics::Gdi::{
+        CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetDC, ReleaseDC, SelectObject, AC_SRC_ALPHA, AC_SRC_OVER, BITMAPINFO,
+        BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION, DIB_RGB_COLORS,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW, UpdateLayeredWindow, GWL_EXSTYLE, ULW_ALPHA, WS_EX_LAYERED};
 
     fn hwnd(f: &Window) -> Option<isize> {
         match f.window_handle().ok()?.as_raw() {
@@ -439,32 +453,56 @@ mod plateforme {
         }
     }
 
-    /// Coins arrondis (Windows 11 : natif ; Windows 10 : découpe de la fenêtre) et fenêtre « calque » pour le fondu.
+    /// Fenêtre « calque » : chaque pixel a sa propre transparence (aucun rectangle visible).
     pub fn prepare(f: &Rc<Window>) {
         let Some(h) = hwnd(f) else { return };
         unsafe {
-            let pref: i32 = 2; // DWMWCP_ROUND
-            // Pas de liseré autour de la fenêtre (Windows 11) : DWMWA_BORDER_COLOR = DWMWA_COLOR_NONE.
-            let aucune: u32 = 0xFFFF_FFFE;
-            DwmSetWindowAttribute(h as _, 34, &aucune as *const u32 as *const _, 4);
-            let r = DwmSetWindowAttribute(h as _, 33, &pref as *const i32 as *const _, 4);
-            if r != 0 {
-                let s = f.inner_size();
-                let rayon = (26.0 * f.scale_factor()) as i32;
-                let rgn = CreateRoundRectRgn(0, 0, s.width as i32 + 1, s.height as i32 + 1, rayon, rayon);
-                SetWindowRgn(h as _, rgn, 1);
-            }
             let st = GetWindowLongPtrW(h as _, GWL_EXSTYLE);
             SetWindowLongPtrW(h as _, GWL_EXSTYLE, st | WS_EX_LAYERED as isize);
-            SetLayeredWindowAttributes(h as _, 0, 255, LWA_ALPHA);
         }
     }
 
-    pub fn opacite(f: &Rc<Window>, a: f32) {
-        if let Some(h) = hwnd(f) {
-            unsafe {
-                SetLayeredWindowAttributes(h as _, 0, (a.clamp(0.0, 1.0) * 255.0) as u8, LWA_ALPHA);
+    /// Affiche l'image (RGBA prémultiplié) avec sa transparence ; `alpha` = opacité globale (fondu de sortie).
+    pub fn presente(f: &Rc<Window>, pm: &Pixmap, alpha: f32) {
+        let Some(h) = hwnd(f) else { return };
+        let (w, ht) = (pm.width() as i32, pm.height() as i32);
+        unsafe {
+            let ecran = GetDC(std::ptr::null_mut());
+            let mem = CreateCompatibleDC(ecran);
+            let mut bi: BITMAPINFO = std::mem::zeroed();
+            bi.bmiHeader = BITMAPINFOHEADER {
+                biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: w,
+                biHeight: -ht,
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB,
+                biSizeImage: 0,
+                biXPelsPerMeter: 0,
+                biYPelsPerMeter: 0,
+                biClrUsed: 0,
+                biClrImportant: 0,
+            };
+            let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
+            let bmp = CreateDIBSection(mem, &bi, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0);
+            if !bmp.is_null() && !bits.is_null() {
+                let dst = std::slice::from_raw_parts_mut(bits as *mut u8, (w * ht * 4) as usize);
+                for (d, s) in dst.chunks_exact_mut(4).zip(pm.data().chunks_exact(4)) {
+                    d[0] = s[2];
+                    d[1] = s[1];
+                    d[2] = s[0];
+                    d[3] = s[3];
+                }
+                let ancien = SelectObject(mem, bmp);
+                let taille = SIZE { cx: w, cy: ht };
+                let src = POINT { x: 0, y: 0 };
+                let fondu = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: (alpha.clamp(0.0, 1.0) * 255.0) as u8, AlphaFormat: AC_SRC_ALPHA as u8 };
+                UpdateLayeredWindow(h as _, ecran, std::ptr::null(), &taille, mem, &src, 0, &fondu, ULW_ALPHA);
+                SelectObject(mem, ancien);
+                DeleteObject(bmp);
             }
+            DeleteDC(mem);
+            ReleaseDC(std::ptr::null_mut(), ecran);
         }
     }
 }
@@ -474,7 +512,6 @@ mod plateforme {
     use std::rc::Rc;
     use winit::window::Window;
     pub fn prepare(_f: &Rc<Window>) {}
-    pub fn opacite(_f: &Rc<Window>, _a: f32) {}
 }
 
 fn main() {
@@ -508,6 +545,7 @@ fn main() {
         pack,
         polices,
         fenetre: None,
+        #[cfg(not(windows))]
         surface: None,
         debut: Instant::now(),
         phase: Phase::Choix,
@@ -546,7 +584,6 @@ fn essai_png(pack: &Pack, polices: &Polices, des: bool, sortie: &str, el: Option
         ("boucle", 5)
     };
     let (w, h, d) = pack.image(nom, i).expect("image");
-    let fond = [d[(((h - 1) * w) * 4) as usize], d[(((h - 1) * w) * 4 + 1) as usize], d[(((h - 1) * w) * 4 + 2) as usize]];
     let t = el.unwrap_or(0.0);
     let vue = Vue {
         des,
@@ -554,7 +591,7 @@ fn essai_png(pack: &Pack, polices: &Polices, des: bool, sortie: &str, el: Option
         hauteur_canvas: hc,
         decalage_y: if travail && !des { -8.0 * adoucit(t / 1.8) } else { 0.0 },
         opacite_canvas: if des && travail { 1.0 - eio((t - 3.4) / 2.2) } else { 1.0 },
-        fond,
+        opacite_fond: 1.0,
         opacite_choix: if travail { 1.0 - cl(t / 0.8) } else { 1.0 },
         opacite_prog: if travail { cl((t - 0.8) / 0.8) } else { 0.0 },
         survol: None,
@@ -564,7 +601,7 @@ fn essai_png(pack: &Pack, polices: &Polices, des: bool, sortie: &str, el: Option
         pourcent: pct.unwrap_or(0.0),
     };
     let e = 1.0;
-    let mut pm = Pixmap::new((LARGEUR * e) as u32, (HAUTEUR * e) as u32).unwrap();
+    let mut pm = Pixmap::new((FEN_L * e) as u32, (FEN_H * e) as u32).unwrap();
     draw::dessine(&mut pm, polices, &vue, e);
     pm.save_png(sortie).expect("png");
 }

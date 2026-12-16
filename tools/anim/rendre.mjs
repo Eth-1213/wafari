@@ -24,26 +24,37 @@ async function ouvre(query) {
     window.requestAnimationFrame = f => { rappel = f; return 1; };
     window.__image = (ms, q) => {
       maintenant = ms; const f = rappel; rappel = null; if (f) f(ms);
-      const c = document.getElementById('cv');
-      return [c.width, c.height, c.toDataURL('image/jpeg', q)];
+      // Fond transparent : on sépare la couleur (multipliée par l'opacité, sur noir) et l'opacité (image en gris).
+      const c = document.getElementById('cv'), w = c.width, h = c.height;
+      const t = document.createElement('canvas'); t.width = w; t.height = h;
+      const x = t.getContext('2d'); x.drawImage(c, 0, 0);
+      const d = x.getImageData(0, 0, w, h), px = d.data;
+      const rgb = x.createImageData(w, h), ma = x.createImageData(w, h);
+      for (let i = 0; i < px.length; i += 4) {
+        const a = px[i + 3] / 255;
+        rgb.data[i] = px[i] * a; rgb.data[i + 1] = px[i + 1] * a; rgb.data[i + 2] = px[i + 2] * a; rgb.data[i + 3] = 255;
+        ma.data[i] = ma.data[i + 1] = ma.data[i + 2] = px[i + 3]; ma.data[i + 3] = 255;
+      }
+      const sortie = im => { x.putImageData(im, 0, 0); return t.toDataURL('image/jpeg', q); };
+      return [w, h, sortie(rgb), sortie(ma)];
     };
   });
-  await p.goto(page_html + query);
+  await p.goto(page_html + query + (query.includes('?') ? '&' : '?') + 'alpha');
   await p.waitForTimeout(800);
   return p;
 }
 async function images(p, temps) {
   const out = []; let dim = null;
   for (const t of temps) {
-    const [w, h, url] = await p.evaluate(([ms, q]) => window.__image(ms, q), [t * 1000, QUALITE]);
-    dim = [w, h]; out.push(Buffer.from(url.split(',')[1], 'base64'));
+    const [w, h, url, masque] = await p.evaluate(([ms, q]) => window.__image(ms, q), [t * 1000, QUALITE]);
+    dim = [w, h]; out.push([Buffer.from(url.split(',')[1], 'base64'), Buffer.from(masque.split(',')[1], 'base64')]);
   }
   return { dim, out };
 }
 const suite = (n, dt) => Array.from({ length: n }, (_, i) => i * dt);
 
 // Fichier .pack : "WAFP", nombre de segments ; par segment : nom (16 octets), largeur, hauteur, fps, nombre d'images ;
-// puis pour chaque image : taille + octets JPEG.
+// puis pour chaque image : taille + JPEG de la couleur (multipliée par l'opacité), taille + JPEG de l'opacité.
 function pack(segments) {
   const tetes = [];
   const parts = [Buffer.from('WAFP'), Buffer.alloc(4)];
@@ -52,7 +63,7 @@ function pack(segments) {
     const t = Buffer.alloc(16 + 16); t.write(s.nom, 0, 'ascii');
     t.writeUInt32LE(s.dim[0], 16); t.writeUInt32LE(s.dim[1], 20); t.writeUInt32LE(s.fps, 24); t.writeUInt32LE(s.out.length, 28);
     parts.push(t);
-    for (const b of s.out) { const l = Buffer.alloc(4); l.writeUInt32LE(b.length); parts.push(l, b); }
+    for (const [b, m] of s.out) { const l = Buffer.alloc(4); l.writeUInt32LE(b.length); const l2 = Buffer.alloc(4); l2.writeUInt32LE(m.length); parts.push(l, b, l2, m); }
   }
   return Buffer.concat(parts);
 }
@@ -79,5 +90,5 @@ const des = await images(pd, suite(Math.round(4 * FPS) + 1, 1 / FPS));
 await pd.close();
 writeFileSync(join(sortie, 'desinstallation.pack'), pack([{ nom: 'fixe', fps: FPS, ...fixe }, { nom: 'ouvre', fps: FPS, ...des }]));
 await nav.close();
-const taille = s => s.out.reduce((a, b) => a + b.length, 0);
+const taille = s => s.out.reduce((a, [b, m]) => a + b.length + m.length, 0);
 console.log('intro', intro.out.length, taille(intro), 'rampe', rampe.out.length, taille(rampe), 'boucle', boucle.out.length, taille(boucle), 'dim', intro.dim, 'des', des.out.length, taille(des), des.dim);

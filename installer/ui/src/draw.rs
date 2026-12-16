@@ -3,8 +3,14 @@
 use ab_glyph::{point, Font, FontVec, PxScale, ScaleFont};
 use tiny_skia::{Color, FillRule, Paint, PathBuilder, Pixmap, PixmapPaint, Stroke, Transform};
 
+/// Contenu (animation, boutons, avancement).
 pub const LARGEUR: f32 = 480.0;
 pub const HAUTEUR: f32 = 600.0;
+/// Fenêtre : le contenu au centre d'une zone transparente plus grande, où le fondu sombre s'estompe.
+pub const FEN_L: f32 = 720.0;
+pub const FEN_H: f32 = 800.0;
+pub const DX: f32 = (FEN_L - LARGEUR) / 2.0;
+pub const DY: f32 = (FEN_H - HAUTEUR) / 2.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Bouton {
@@ -38,7 +44,7 @@ pub struct Vue<'a> {
     pub hauteur_canvas: f32,
     pub decalage_y: f32,
     pub opacite_canvas: f32,
-    pub fond: [u8; 3],
+    pub opacite_fond: f32,
     pub opacite_choix: f32,
     pub opacite_prog: f32,
     pub survol: Option<Bouton>,
@@ -120,10 +126,9 @@ fn texte(pm: &mut Pixmap, f: &FontVec, taille: f32, t: &str, cx: f32, base: f32,
                 let a = (cov * op).clamp(0.0, 1.0);
                 let i = ((py * w + px) * 4) as usize;
                 for k in 0..3 {
-                    let dst = data[i + k] as f32;
-                    data[i + k] = (dst + (couleur[k] as f32 - dst) * a) as u8;
+                    data[i + k] = (couleur[k] as f32 * a + data[i + k] as f32 * (1.0 - a)) as u8;
                 }
-                data[i + 3] = 255;
+                data[i + 3] = (255.0 * a + data[i + 3] as f32 * (1.0 - a)) as u8;
             });
         }
     }
@@ -146,9 +151,7 @@ pub fn zone(hauteur_canvas: f32, b: Bouton) -> (f32, f32, f32, f32) {
 }
 
 /// Dessine toute la fenêtre dans `pm` (taille physique) avec l'échelle `e` (pixels par point).
-pub fn dessine(pm: &mut Pixmap, p: &Polices, v: &Vue, e: f32) {
-    let fond = Color::from_rgba8(v.fond[0], v.fond[1], v.fond[2], 255);
-    pm.fill(fond);
+fn dessine_contenu(pm: &mut Pixmap, p: &Polices, v: &Vue, e: f32) {
 
     // Animation (image du canvas), avec décalage vertical et fondu éventuels.
     if let Some((d, w, h)) = v.image {
@@ -239,4 +242,34 @@ pub fn dessine(pm: &mut Pixmap, p: &Polices, v: &Vue, e: f32) {
 fn premultiplie(d: &[u8]) -> Vec<u8> {
     // Les images de l'animation sont opaques : rien à multiplier.
     d.to_vec()
+}
+
+/// Dessine toute la fenêtre (transparente) : fondu sombre derrière, puis le contenu au centre.
+/// `pm` fait FEN_L × FEN_H points ; `e` = pixels par point.
+pub fn dessine(pm: &mut Pixmap, p: &Polices, v: &Vue, e: f32) {
+    pm.fill(Color::TRANSPARENT);
+    // Fondu sombre : plus foncé au centre, de plus en plus transparent vers les bords (aucun bord visible).
+    if v.opacite_fond > 0.01 {
+        let o = v.opacite_fond.clamp(0.0, 1.0);
+        let stop = |t: f32, a: f32| tiny_skia::GradientStop::new(t, Color::from_rgba(0.0, 0.0, 0.0, (a * o).clamp(0.0, 1.0)).unwrap());
+        let c = tiny_skia::Point::from_xy(FEN_L / 2.0 * e, (DY + v.hauteur_canvas / 2.0 + 10.0) * e);
+        if let Some(sh) = tiny_skia::RadialGradient::new(
+            c,
+            c,
+            (FEN_L / 2.0) * e * 1.02,
+            vec![stop(0.0, 0.78), stop(0.35, 0.7), stop(0.6, 0.42), stop(0.82, 0.14), stop(1.0, 0.0)],
+            tiny_skia::SpreadMode::Pad,
+            Transform::identity(),
+        ) {
+            let mut pt = Paint::default();
+            pt.shader = sh;
+            if let Some(r) = tiny_skia::Rect::from_xywh(0.0, 0.0, FEN_L * e, FEN_H * e) {
+                pm.fill_rect(r, &pt, Transform::identity(), None);
+            }
+        }
+    }
+    if let Some(mut contenu) = Pixmap::new((LARGEUR * e) as u32, (HAUTEUR * e) as u32) {
+        dessine_contenu(&mut contenu, p, v, e);
+        pm.draw_pixmap((DX * e) as i32, (DY * e) as i32, contenu.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
+    }
 }

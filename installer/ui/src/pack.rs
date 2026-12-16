@@ -6,8 +6,8 @@ pub struct Segment {
     pub largeur: u32,
     pub hauteur: u32,
     pub fps: f32,
-    /// (début, taille) de chaque image JPEG dans `donnees`.
-    pub images: Vec<(usize, usize)>,
+    /// Pour chaque image : (début, taille) du JPEG de la couleur et du JPEG de l'opacité dans `donnees`.
+    pub images: Vec<((usize, usize), (usize, usize))>,
 }
 
 pub struct Pack {
@@ -38,8 +38,15 @@ impl Pack {
                 if o + l > d.len() {
                     return Err("fichier tronqué".into());
                 }
-                images.push((o, l));
+                let couleur = (o, l);
                 o += l;
+                let l2 = u32_at(o)? as usize;
+                o += 4;
+                if o + l2 > d.len() {
+                    return Err("fichier tronqué".into());
+                }
+                images.push((couleur, (o, l2)));
+                o += l2;
             }
             // Les segments « en boucle » stockent des millièmes d'image par seconde.
             let fps = if fps > 1000 { fps as f32 / 1000.0 } else { fps as f32 };
@@ -52,27 +59,30 @@ impl Pack {
         self.segments.iter().find(|(n, _)| n == nom).map(|(_, s)| s)
     }
 
-    /// Décode une image en RGBA (alpha = 255).
-    pub fn image(&self, nom: &str, i: usize) -> Option<(u32, u32, Vec<u8>)> {
-        let s = self.segment(nom)?;
-        let (o, l) = *s.images.get(i.min(s.images.len().saturating_sub(1)))?;
+    fn decode(&self, (o, l): (usize, usize)) -> Option<(u32, u32, Vec<u8>)> {
         let mut dec = jpeg_decoder::Decoder::new(&self.donnees[o..o + l]);
         let px = dec.decode().ok()?;
         let info = dec.info()?;
-        let mut rgba = Vec::with_capacity(px.len() / 3 * 4);
         match info.pixel_format {
-            jpeg_decoder::PixelFormat::RGB24 => {
-                for c in px.chunks_exact(3) {
-                    rgba.extend_from_slice(&[c[0], c[1], c[2], 255]);
-                }
-            }
-            jpeg_decoder::PixelFormat::L8 => {
-                for &g in &px {
-                    rgba.extend_from_slice(&[g, g, g, 255]);
-                }
-            }
-            _ => return None,
+            jpeg_decoder::PixelFormat::RGB24 | jpeg_decoder::PixelFormat::L8 => Some((info.width as u32, info.height as u32, px)),
+            _ => None,
         }
-        Some((info.width as u32, info.height as u32, rgba))
+    }
+
+    /// Décode une image en RGBA « prémultiplié » (couleur déjà multipliée par l'opacité, comme l'attend tiny-skia).
+    pub fn image(&self, nom: &str, i: usize) -> Option<(u32, u32, Vec<u8>)> {
+        let s = self.segment(nom)?;
+        let (couleur, masque) = *s.images.get(i.min(s.images.len().saturating_sub(1)))?;
+        let (w, h, rgb) = self.decode(couleur)?;
+        let (_, _, m) = self.decode(masque)?;
+        let (rgb_par_px, m_par_px) = (rgb.len() / (w as usize * h as usize), m.len() / (w as usize * h as usize));
+        let mut rgba = Vec::with_capacity(w as usize * h as usize * 4);
+        for k in 0..(w as usize * h as usize) {
+            let a = m[k * m_par_px];
+            let (r, g, b) = if rgb_par_px == 3 { (rgb[k * 3], rgb[k * 3 + 1], rgb[k * 3 + 2]) } else { (rgb[k], rgb[k], rgb[k]) };
+            // Le JPEG peut dépasser un peu l'opacité : on garde la couleur sous l'opacité.
+            rgba.extend_from_slice(&[r.min(a), g.min(a), b.min(a), a]);
+        }
+        Some((w, h, rgba))
     }
 }

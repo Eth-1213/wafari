@@ -3749,7 +3749,8 @@ const THREE = window.__THREE;
 const box = document.getElementById('box'), cv = document.getElementById('cv');
 try {
   const W = box.clientWidth || 680, H = cv.clientHeight || 340;
-  const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+  const ALPHA = /[?&#]alpha/.test(location.search + location.hash);   /* ?alpha : fond transparent (pour le pré-calcul de l'installateur natif) */
+  const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: ALPHA });
   R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   R.setSize(W, H, false);
   R.setClearColor(0x1c1c1e);
@@ -3757,7 +3758,7 @@ try {
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const _scc = R.setClearColor.bind(R), basEl = document.getElementById('bas');
-  R.setClearColor = c => { _scc(c); document.body.style.background = '#' + new THREE.Color(c).getHexString(); };
+  R.setClearColor = c => { if (ALPHA) _scc(0x000000, 0); else _scc(c); document.body.style.background = '#' + new THREE.Color(c).getHexString(); };
   const sc = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 60);
 
