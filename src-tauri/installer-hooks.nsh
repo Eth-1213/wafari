@@ -79,7 +79,9 @@ Function un.DesFermer
   Sleep 700
 FunctionEnd
 
-Function un.onGUIInit
+; MUI définit déjà un.onGUIInit : il appelle celle-ci à l'ouverture du désinstalleur.
+!define MUI_CUSTOMFUNCTION_UNGUIINIT un.DesGUIInit
+Function un.DesGUIInit
   IfSilent sortie
   Push "/P"
   Call un.DesContient
