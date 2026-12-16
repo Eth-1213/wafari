@@ -6,6 +6,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod draw;
+mod live;
 mod pack;
 
 use draw::{Bouton, Polices, Vue, DX, DY, FEN_H, FEN_L, HAUTEUR};
@@ -84,6 +85,10 @@ struct Appli {
     appui: Option<Bouton>,
     echelle: f32,
     cache: Option<(String, usize, u32, u32, Vec<u8>)>,
+    /// Rendu 3D temps réel (carte graphique) : prêt à temps, il remplace les images pré-calculées.
+    live: Option<live::Live>,
+    rx_live: Option<std::sync::mpsc::Receiver<Option<live::Live>>>,
+    lents: u32,
     pret_envoye: bool,
     web_ecrit: bool,
     ferme_par_nous: bool,
@@ -166,6 +171,18 @@ impl Appli {
 
     /// Image de l'animation à afficher maintenant.
     fn image(&mut self) -> Option<(u32, u32, Vec<u8>)> {
+        if self.live.is_some() {
+            let tt = self.temps().min(live::FIN_INTRO);
+            let el = if self.phase == Phase::Choix { None } else { Some(self.t_clic.elapsed().as_secs_f32()) };
+            let t0 = Instant::now();
+            let r = self.live.as_mut().and_then(|l| l.image_install(tt, el));
+            if t0.elapsed() > Duration::from_millis(90) { self.lents += 1 } else { self.lents = 0 }
+            match r {
+                Some(d) if self.lents < 5 => return Some((live::LARGEUR, live::HAUTEUR, d)),
+                // Trop lent (ou en panne) : on revient aux images pré-calculées, sans interruption.
+                _ => self.live = None,
+            }
+        }
         let (nom, i): (&str, usize) = if self.des {
             if self.phase == Phase::Choix { ("fixe", 0) } else { ("ouvre", (self.el() * 24.0) as usize) }
         } else if self.phase == Phase::Choix {
@@ -308,6 +325,11 @@ impl ApplicationHandler for Appli {
     fn resumed(&mut self, el: &ActiveEventLoop) {
         if self.fenetre.is_some() {
             return;
+        }
+        // Préchargement du rendu 3D : on lui laisse un court délai ; sinon on garde les images pré-calculées.
+        if let Some(rx) = self.rx_live.take() {
+            self.live = rx.recv_timeout(Duration::from_millis(3500)).ok().flatten();
+            self.debut = Instant::now();
         }
         let titre = if self.des { "Désinstaller Wafari" } else { "Wafari" };
         let attrs = Window::default_attributes()
@@ -518,6 +540,21 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let val = |nom: &str| args.iter().position(|a| a == nom).and_then(|i| args.get(i + 1)).cloned();
     let des = args.iter().any(|a| a == "--desinstaller");
+    // Essai du rendu 3D temps réel : --live sortie.png --tt 12 [--el 3]
+    if let Some(sortie) = val("--live") {
+        let t0 = Instant::now();
+        let Some(mut l) = live::Live::nouveau() else { eprintln!("pas de GPU"); return };
+        eprintln!("init {:?}", t0.elapsed());
+        let tt: f32 = val("--tt").and_then(|s| s.parse().ok()).unwrap_or(12.0);
+        let el: Option<f32> = val("--el").and_then(|s| s.parse().ok());
+        let t1 = Instant::now();
+        let d = l.image_install(tt, el).expect("image");
+        eprintln!("image {:?}", t1.elapsed());
+        let mut pm = Pixmap::new(live::LARGEUR, live::HAUTEUR).unwrap();
+        pm.data_mut().copy_from_slice(&d);
+        pm.save_png(&sortie).expect("png");
+        return;
+    }
     let dir = PathBuf::from(val("--dir").unwrap_or_else(|| ".".into()));
     let fichiers = Fichiers { dir };
     let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default();
@@ -535,6 +572,24 @@ fn main() {
         return;
     }
 
+    // Préchargement en parallèle : carte graphique, shaders, une image d'essai. Trop long ou en échec : None.
+    let rx_live = if des || args.iter().any(|a| a == "--sans-3d") || std::env::var_os("WAFARI_SANS_3D").is_some() {
+        None
+    } else {
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let essai = || {
+                let t0 = Instant::now();
+                let mut l = live::Live::nouveau()?;
+                l.image_install(live::FIN_INTRO, None)?;
+                l.image_install(5.0, None)?;
+                if t0.elapsed() > Duration::from_millis(2800) { return None; }
+                Some(l)
+            };
+            let _ = tx.send(std::panic::catch_unwind(essai).ok().flatten());
+        });
+        Some(rx)
+    };
     let Ok(boucle) = EventLoop::new() else {
         fichiers.ecrit("web", "ko");
         return;
@@ -561,6 +616,9 @@ fn main() {
         appui: None,
         echelle: 1.0,
         cache: None,
+        live: None,
+        rx_live,
+        lents: 0,
         pret_envoye: false,
         web_ecrit: false,
         ferme_par_nous: false,
