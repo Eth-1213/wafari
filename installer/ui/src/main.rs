@@ -45,8 +45,24 @@ fn cl(x: f32) -> f32 {
 struct Fichiers {
     dir: PathBuf,
 }
+/// Petit journal (%TEMP%\wafari-ui.log) : si la fenêtre 3D ne s'ouvre pas, on sait pourquoi.
+fn journal(msg: &str) {
+    use std::io::Write;
+    let chemin = std::env::temp_dir().join("wafari-ui.log");
+    if std::fs::metadata(&chemin).map(|m| m.len() > 100_000).unwrap_or(false) {
+        let _ = std::fs::remove_file(&chemin);
+    }
+    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(chemin) {
+        let _ = writeln!(f, "[{t}] pid {} : {msg}", std::process::id());
+    }
+}
+
 impl Fichiers {
     fn ecrit(&self, nom: &str, v: &str) {
+        if nom == "web" {
+            journal(&format!("web = {v}"));
+        }
         let _ = std::fs::write(self.dir.join(nom), v);
     }
     fn lit(&self, nom: &str) -> Option<String> {
@@ -184,7 +200,7 @@ impl Appli {
             match r {
                 Some(d) if self.lents < 5 => return Some((live::LARGEUR, live::HAUTEUR, d)),
                 // Trop lent (ou en panne) : on revient aux images pré-calculées, sans interruption.
-                _ => self.live = None,
+                _ => { journal("rendu 3D trop lent ou en panne : images pré-calculées"); self.live = None }
             }
         }
         let (nom, i): (&str, usize) = if self.des {
@@ -334,7 +350,7 @@ impl ApplicationHandler for Appli {
         }
         // Préchargement du rendu 3D : on lui laisse un court délai ; sinon on garde les images pré-calculées.
         if let Some(rx) = self.rx_live.take() {
-            self.live = rx.recv_timeout(Duration::from_millis(3500)).ok().flatten();
+            self.live = rx.recv_timeout(Duration::from_millis(4000)).ok().flatten();
             self.debut = Instant::now();
         }
         self.t_clic = Instant::now();
@@ -545,6 +561,13 @@ mod plateforme {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    std::panic::set_hook(Box::new(|info| journal(&format!("panique : {info}"))));
+    // Sonde : essaie la carte graphique dans un processus à part (un plantage du pilote ne doit pas emporter l'installateur).
+    if args.iter().any(|a| a == "--sonde-3d") {
+        let ok = live::Live::nouveau().and_then(|mut l| { l.image_install(live::FIN_INTRO, None)?; l.image_install(5.0, None) }).is_some();
+        std::process::exit(if ok { 0 } else { 1 });
+    }
+    journal(&format!("démarrage {:?}", &args[1..]));
     let val = |nom: &str| args.iter().position(|a| a == nom).and_then(|i| args.get(i + 1)).cloned();
     let des = args.iter().any(|a| a == "--desinstaller");
     // Essai du rendu 3D temps réel : --live sortie.png --tt 12 [--el 3]
@@ -588,13 +611,24 @@ fn main() {
         std::thread::spawn(move || {
             let essai = || {
                 let t0 = Instant::now();
+                // 1. La sonde, dans un processus à part, avec un délai.
+                let mut enfant = std::process::Command::new(std::env::current_exe().ok()?).arg("--sonde-3d").spawn().ok()?;
+                loop {
+                    match enfant.try_wait() {
+                        Ok(Some(st)) => { journal(&format!("sonde 3D : {st} en {:?}", t0.elapsed())); if !st.success() { return None; } break; }
+                        Ok(None) if t0.elapsed() < Duration::from_millis(3000) => std::thread::sleep(Duration::from_millis(40)),
+                        _ => { journal("sonde 3D : trop longue, abandon"); let _ = enfant.kill(); return None; }
+                    }
+                }
                 let mut l = live::Live::nouveau()?;
                 l.image_install(live::FIN_INTRO, None)?;
                 l.image_install(5.0, None)?;
-                if t0.elapsed() > Duration::from_millis(2800) { return None; }
+                if t0.elapsed() > Duration::from_millis(3300) { return None; }
                 Some(l)
             };
-            let _ = tx.send(std::panic::catch_unwind(essai).ok().flatten());
+            let r = std::panic::catch_unwind(essai).ok().flatten();
+            journal(if r.is_some() { "rendu 3D prêt" } else { "rendu 3D indisponible : images pré-calculées" });
+            let _ = tx.send(r);
         });
         Some(rx)
     };
