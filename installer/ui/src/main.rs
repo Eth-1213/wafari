@@ -316,6 +316,11 @@ impl ApplicationHandler for Appli {
             .with_resizable(false)
             .with_visible(false)
             .with_inner_size(LogicalSize::new(LARGEUR as f64, HAUTEUR as f64));
+        #[cfg(windows)]
+        let attrs = {
+            use winit::platform::windows::WindowAttributesExtWindows;
+            attrs.with_undecorated_shadow(false) // pas d'ombre ni de contour autour de la fenêtre
+        };
         let Ok(fen) = el.create_window(attrs) else {
             self.fichiers.ecrit("web", "ko");
             el.exit();
@@ -439,6 +444,9 @@ mod plateforme {
         let Some(h) = hwnd(f) else { return };
         unsafe {
             let pref: i32 = 2; // DWMWCP_ROUND
+            // Pas de liseré autour de la fenêtre (Windows 11) : DWMWA_BORDER_COLOR = DWMWA_COLOR_NONE.
+            let aucune: u32 = 0xFFFF_FFFE;
+            DwmSetWindowAttribute(h as _, 34, &aucune as *const u32 as *const _, 4);
             let r = DwmSetWindowAttribute(h as _, 33, &pref as *const i32 as *const _, 4);
             if r != 0 {
                 let s = f.inner_size();
