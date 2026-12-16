@@ -192,3 +192,28 @@ Function un.DesGUIInit
 
   sortie:
 FunctionEnd
+
+; ---------------------------------------------------------------------------------------------
+; Mise à jour : l'appli a ouvert sa fenêtre 3D sans bordures (wafari-ui.exe --maj, dossier temporaire).
+; On cache alors la petite fenêtre « passive » de l'installeur pour qu'il ne reste qu'une fenêtre, la sienne.
+; ---------------------------------------------------------------------------------------------
+!define MUI_CUSTOMFUNCTION_GUIINIT MajGUIInit
+Function MajGUIInit
+  Push $0
+  Push $1
+  Push $2
+  StrCpy $2 0
+  trouve:
+  StrCpy $0 $CMDLINE 7 $2
+  StrCmp $0 "" fini
+  StrCmp $0 "/UPDATE" mise_a_jour
+  IntOp $2 $2 + 1
+  Goto trouve
+  mise_a_jour:
+  IfFileExists "$TEMP\wafari-maj\web" 0 fini
+  ShowWindow $HWNDPARENT ${SW_HIDE}
+  fini:
+  Pop $2
+  Pop $1
+  Pop $0
+FunctionEnd

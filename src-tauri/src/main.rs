@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod blocker;
+mod maj;
 #[cfg(windows)]
 mod native;
 
@@ -485,6 +486,10 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Shield::default())
         .invoke_handler(tauri::generate_handler![
+            maj::maj_fenetre,
+            maj::maj_etat,
+            maj::maj_pret,
+            maj::maj_stop,
             recents,
             export_bookmarks,
             import_bookmarks,

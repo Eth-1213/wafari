@@ -20,7 +20,8 @@
     ],
     "resources": {
       "../installer/ui/target/release/wafari-ui.exe": "uninstall/wafari-ui.exe",
-      "../installer/ui/assets/desinstallation.pack": "uninstall/desinstallation.pack"
+      "../installer/ui/assets/desinstallation.pack": "uninstall/desinstallation.pack",
+      "../installer/ui/assets/maj.pack": "uninstall/maj.pack"
     },
     "icon": [
       "icons/32x32.png",

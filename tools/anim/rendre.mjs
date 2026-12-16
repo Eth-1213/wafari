@@ -81,6 +81,9 @@ writeFileSync(join(sortie, 'installation.pack'), pack([
   { nom: 'intro', fps: FPS, ...intro }, { nom: 'rampe', fps: FPS, ...rampe }, { nom: 'boucle', fps: Math.round(NB_BOUCLE / PERIODE * 1000), ...boucle },
 ]));
 
+// --- Mise à jour : seulement la flèche qui oscille (boucle).
+writeFileSync(join(sortie, 'maj.pack'), pack([{ nom: 'boucle', fps: Math.round(NB_BOUCLE / PERIODE * 1000), ...boucle }]));
+
 // --- Désinstallation : corbeille immobile, puis couvercle qui s'ouvre (4 s ; la suite n'est qu'un fondu).
 const pc = await ouvre('?desinstaller&demo');
 const fixe = await images(pc, [0]);

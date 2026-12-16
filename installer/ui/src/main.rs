@@ -27,7 +27,8 @@ const FPS_INTRO: f32 = 24.0;
 const RAMPE: f32 = 3.9; // secondes : W -> flèche
 const BOUTONS_A: f32 = 9.3; // secondes : les boutons apparaissent
 const MIN_INSTALL: f32 = 15.0;
-const MIN_DESINSTALL: f32 = 7.0;
+const MIN_DESINSTALL: f32 = 4.0;
+const MIN_MAJ: f32 = 15.0;
 
 fn eio(x: f32) -> f32 {
     let x = x.clamp(0.0, 1.0);
@@ -66,6 +67,8 @@ enum Phase {
 struct Appli {
     fichiers: Fichiers,
     des: bool,
+    /// Mise à jour de Wafari : la flèche est déjà formée, pas de boutons ; l'avancement vient du fichier « etat ».
+    maj: bool,
     pack: Pack,
     polices: Polices,
     fenetre: Option<Rc<Window>>,
@@ -117,7 +120,7 @@ impl Appli {
     }
 
     fn min_secondes(&self) -> f32 {
-        if self.des { MIN_DESINSTALL } else { MIN_INSTALL }
+        if self.des { MIN_DESINSTALL } else if self.maj { MIN_MAJ } else { MIN_INSTALL }
     }
 
     fn boutons_actifs(&self) -> bool {
@@ -130,6 +133,7 @@ impl Appli {
                 let debut = if self.des { 0.0 } else { BOUTONS_A };
                 cl((self.temps() - debut) / 0.8)
             }
+            _ if self.maj => 0.0,
             _ => 1.0 - cl(self.el() / 0.8),
         }
     }
@@ -173,7 +177,7 @@ impl Appli {
     fn image(&mut self) -> Option<(u32, u32, Vec<u8>)> {
         if self.live.is_some() {
             let tt = self.temps().min(live::FIN_INTRO);
-            let el = if self.phase == Phase::Choix { None } else { Some(self.t_clic.elapsed().as_secs_f32()) };
+            let el = if self.phase == Phase::Choix { None } else { Some(self.t_clic.elapsed().as_secs_f32() + if self.maj { 5.0 } else { 0.0 }) };
             let t0 = Instant::now();
             let r = self.live.as_mut().and_then(|l| l.image_install(tt, el));
             if t0.elapsed() > Duration::from_millis(90) { self.lents += 1 } else { self.lents = 0 }
@@ -188,7 +192,7 @@ impl Appli {
         } else if self.phase == Phase::Choix {
             ("intro", (self.temps() * FPS_INTRO) as usize)
         } else {
-            let el = self.el();
+            let el = if self.maj { self.el() + RAMPE } else { self.el() };
             if el < RAMPE {
                 let n = self.pack.segment("rampe").map(|s| s.images.len()).unwrap_or(1);
                 ("rampe", (el / RAMPE * n as f32) as usize)
@@ -257,9 +261,11 @@ impl Appli {
             Phase::Choix => (String::new(), 0.0, 0.0),
             _ => {
                 let titre = if self.phase == Phase::Fin {
-                    if self.des { "Wafari a été désinstallé." } else { "Wafari est installé !" }
+                    if self.des { "Wafari a été désinstallé." } else if self.maj { "Wafari est à jour !" } else { "Wafari est installé !" }
                 } else if self.des {
                     "Désinstallation…"
+                } else if self.maj {
+                    "Mise à jour de Wafari…"
                 } else if self.pourcent_recu >= 90.0 {
                     "Installation…"
                 } else {
@@ -269,7 +275,7 @@ impl Appli {
             }
         };
         let (dy, op_canvas) = if self.des {
-            (0.0, if self.phase == Phase::Choix { 1.0 } else { 1.0 - eio((el - 3.4) / 2.2) })
+            (0.0, if self.phase == Phase::Choix { 1.0 } else { 1.0 - eio((el - 1.6) / 2.2) })
         } else if self.phase == Phase::Choix {
             (0.0, 1.0)
         } else {
@@ -331,6 +337,7 @@ impl ApplicationHandler for Appli {
             self.live = rx.recv_timeout(Duration::from_millis(3500)).ok().flatten();
             self.debut = Instant::now();
         }
+        self.t_clic = Instant::now();
         let titre = if self.des { "Désinstaller Wafari" } else { "Wafari" };
         let attrs = Window::default_attributes()
             .with_title(titre)
@@ -558,7 +565,8 @@ fn main() {
     let dir = PathBuf::from(val("--dir").unwrap_or_else(|| ".".into()));
     let fichiers = Fichiers { dir };
     let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default();
-    let pack_nom = if des { "desinstallation.pack" } else { "installation.pack" };
+    let maj = args.iter().any(|a| a == "--maj");
+    let pack_nom = if des { "desinstallation.pack" } else if maj { "maj.pack" } else { "installation.pack" };
     let pack_chemin = val("--pack").map(PathBuf::from).unwrap_or_else(|| exe_dir.join(pack_nom));
 
     let (Ok(pack), Some(polices)) = (Pack::ouvre(&pack_chemin), Polices::charge()) else {
@@ -597,13 +605,14 @@ fn main() {
     let mut appli = Appli {
         fichiers,
         des,
+        maj,
         pack,
         polices,
         fenetre: None,
         #[cfg(not(windows))]
         surface: None,
         debut: Instant::now(),
-        phase: Phase::Choix,
+        phase: if maj { Phase::Travail } else { Phase::Choix },
         t_clic: Instant::now(),
         t_fin: Instant::now(),
         garde: true,
@@ -648,7 +657,7 @@ fn essai_png(pack: &Pack, polices: &Polices, des: bool, sortie: &str, el: Option
         image: Some((&d, w, h)),
         hauteur_canvas: hc,
         decalage_y: if travail && !des { -8.0 * adoucit(t / 1.8) } else { 0.0 },
-        opacite_canvas: if des && travail { 1.0 - eio((t - 3.4) / 2.2) } else { 1.0 },
+        opacite_canvas: if des && travail { 1.0 - eio((t - 1.6) / 2.2) } else { 1.0 },
         opacite_fond: 1.0,
         opacite_choix: if travail { 1.0 - cl(t / 0.8) } else { 1.0 },
         opacite_prog: if travail { cl((t - 0.8) / 0.8) } else { 0.0 },
