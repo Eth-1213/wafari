@@ -6,7 +6,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod draw;
-mod live;
 mod pack;
 
 use draw::{Bouton, Polices, Vue, DX, DY, FEN_H, FEN_L, HAUTEUR};
@@ -105,9 +104,6 @@ struct Appli {
     echelle: f32,
     cache: Option<(String, usize, u32, u32, Vec<u8>)>,
     /// Rendu 3D temps réel (carte graphique) : prêt à temps, il remplace les images pré-calculées.
-    live: Option<live::Live>,
-    rx_live: Option<std::sync::mpsc::Receiver<Option<live::Live>>>,
-    lents: u32,
     pret_envoye: bool,
     web_ecrit: bool,
     ferme_par_nous: bool,
@@ -191,31 +187,6 @@ impl Appli {
 
     /// Image de l'animation à afficher maintenant.
     fn image(&mut self) -> Option<(u32, u32, Vec<u8>)> {
-        // Le rendu 3D se prépare en arrière-plan : la fenêtre s'ouvre tout de suite sur les images pré-calculées.
-        // S'il est prêt pendant les premières secondes (l'intro est quasi noire : le changement ne se voit pas), il prend le relais.
-        if let Some(rx) = &self.rx_live {
-            if let Ok(r) = rx.try_recv() {
-                self.rx_live = None;
-                if self.temps() < 3.0 {
-                    self.live = r;
-                    journal(if self.live.is_some() { "rendu 3D en service" } else { "rendu 3D absent" });
-                } else {
-                    journal("rendu 3D prêt trop tard : images pré-calculées conservées");
-                }
-            }
-        }
-        if self.live.is_some() {
-            let tt = self.temps().min(live::FIN_INTRO);
-            let el = if self.phase == Phase::Choix { None } else { Some(self.t_clic.elapsed().as_secs_f32() + if self.maj { 5.0 } else { 0.0 }) };
-            let t0 = Instant::now();
-            let r = self.live.as_mut().and_then(|l| l.image_install(tt, el));
-            if t0.elapsed() > Duration::from_millis(90) { self.lents += 1 } else { self.lents = 0 }
-            match r {
-                Some(d) if self.lents < 5 => return Some((live::LARGEUR, live::HAUTEUR, d)),
-                // Trop lent (ou en panne) : on revient aux images pré-calculées, sans interruption.
-                _ => { journal("rendu 3D trop lent ou en panne : images pré-calculées"); self.live = None }
-            }
-        }
         let (nom, i): (&str, usize) = if self.des {
             if self.phase == Phase::Choix { ("fixe", 0) } else { ("ouvre", (self.el() * 24.0) as usize) }
         } else if self.phase == Phase::Choix {
@@ -578,32 +549,109 @@ mod plateforme {
     pub fn prepare(_f: &Rc<Window>) {}
 }
 
+/// Petite icône de chargement, affichée dès le clic le temps que la vraie fenêtre se prépare.
+/// Elle disparaît quand l'installateur crée le fichier `fin_chargement` (ou au bout de 60 s).
+#[cfg(windows)]
+fn chargement(dir: PathBuf) {
+    use tiny_skia::{Color, FillRule, LineCap, Paint, PathBuilder, Stroke, Transform};
+    use winit::platform::windows::WindowAttributesExtWindows;
+    use winit::window::WindowLevel;
+    const T: f32 = 160.0;
+    struct C {
+        dir: PathBuf,
+        fen: Option<Rc<Window>>,
+        debut: Instant,
+    }
+    impl C {
+        fn dessine(&self) {
+            let Some(fen) = &self.fen else { return };
+            let taille = fen.inner_size();
+            let Some(mut pm) = Pixmap::new(taille.width.max(1), taille.height.max(1)) else { return };
+            let ts = Transform::from_scale(taille.width as f32 / T, taille.height as f32 / T);
+            let mut p = Paint::default();
+            p.anti_alias = true;
+            p.set_color(Color::from_rgba8(16, 17, 22, 215));
+            let mut pb = PathBuilder::new();
+            pb.push_circle(T / 2.0, T / 2.0, 58.0);
+            if let Some(c) = pb.finish() {
+                pm.fill_path(&c, &p, FillRule::Winding, ts, None);
+            }
+            let tete = (self.debut.elapsed().as_secs_f32() * 11.0) as i32;
+            for i in 0..12 {
+                let k = (tete - i).rem_euclid(12) as f32;
+                let a = (1.0 - k / 12.0 * 0.82).clamp(0.12, 1.0);
+                let ang = i as f32 * std::f32::consts::TAU / 12.0;
+                let (sn, cs) = ang.sin_cos();
+                let mut pb = PathBuilder::new();
+                pb.move_to(T / 2.0 + sn * 22.0, T / 2.0 - cs * 22.0);
+                pb.line_to(T / 2.0 + sn * 38.0, T / 2.0 - cs * 38.0);
+                if let Some(l) = pb.finish() {
+                    p.set_color(Color::from_rgba(1.0, 1.0, 1.0, a).unwrap_or(Color::WHITE));
+                    let st = Stroke { width: 7.0, line_cap: LineCap::Round, ..Stroke::default() };
+                    pm.stroke_path(&l, &p, &st, ts, None);
+                }
+            }
+            plateforme::presente(fen, &pm, 1.0);
+        }
+    }
+    impl ApplicationHandler for C {
+        fn resumed(&mut self, el: &ActiveEventLoop) {
+            if self.fen.is_some() {
+                return;
+            }
+            let attrs = Window::default_attributes()
+                .with_title("Wafari")
+                .with_decorations(false)
+                .with_resizable(false)
+                .with_visible(false)
+                .with_inner_size(LogicalSize::new(T as f64, T as f64))
+                .with_window_level(WindowLevel::AlwaysOnTop)
+                .with_skip_taskbar(true)
+                .with_undecorated_shadow(false);
+            let Ok(fen) = el.create_window(attrs) else {
+                el.exit();
+                return;
+            };
+            let fen = Rc::new(fen);
+            if let Some(m) = fen.current_monitor().or_else(|| el.primary_monitor()) {
+                let (mp, ms, ts) = (m.position(), m.size(), fen.outer_size());
+                fen.set_outer_position(PhysicalPosition::new(mp.x + (ms.width as i32 - ts.width as i32) / 2, mp.y + (ms.height as i32 - ts.height as i32) / 2));
+            }
+            plateforme::prepare(&fen);
+            fen.set_visible(true);
+            self.fen = Some(fen);
+            self.dessine();
+        }
+        fn window_event(&mut self, el: &ActiveEventLoop, _id: WindowId, ev: WindowEvent) {
+            if let WindowEvent::CloseRequested = ev {
+                el.exit();
+            }
+        }
+        fn about_to_wait(&mut self, el: &ActiveEventLoop) {
+            if self.dir.join("fin_chargement").exists() || self.debut.elapsed() > Duration::from_secs(60) {
+                el.exit();
+                return;
+            }
+            el.set_control_flow(ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(30)));
+            self.dessine();
+        }
+    }
+    let Ok(boucle) = EventLoop::new() else { return };
+    let mut c = C { dir, fen: None, debut: Instant::now() };
+    let _ = boucle.run_app(&mut c);
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     std::panic::set_hook(Box::new(|info| journal(&format!("panique : {info}"))));
-    // Sonde : essaie la carte graphique dans un processus à part (un plantage du pilote ne doit pas emporter l'installateur).
-    if args.iter().any(|a| a == "--sonde-3d") {
-        let ok = live::Live::nouveau().and_then(|mut l| { l.image_install(live::FIN_INTRO, None)?; l.image_install(5.0, None) }).is_some();
-        std::process::exit(if ok { 0 } else { 1 });
+    if args.iter().any(|a| a == "--chargement") {
+        #[cfg(windows)]
+        chargement(PathBuf::from(args.iter().position(|a| a == "--dir").and_then(|i| args.get(i + 1)).cloned().unwrap_or_else(|| ".".into())));
+        return;
     }
     journal(&format!("démarrage {:?}", &args[1..]));
     let val = |nom: &str| args.iter().position(|a| a == nom).and_then(|i| args.get(i + 1)).cloned();
     let des = args.iter().any(|a| a == "--desinstaller");
-    // Essai du rendu 3D temps réel : --live sortie.png --tt 12 [--el 3]
-    if let Some(sortie) = val("--live") {
-        let t0 = Instant::now();
-        let Some(mut l) = live::Live::nouveau() else { eprintln!("pas de GPU"); return };
-        eprintln!("init {:?}", t0.elapsed());
-        let tt: f32 = val("--tt").and_then(|s| s.parse().ok()).unwrap_or(12.0);
-        let el: Option<f32> = val("--el").and_then(|s| s.parse().ok());
-        let t1 = Instant::now();
-        let d = l.image_install(tt, el).expect("image");
-        eprintln!("image {:?}", t1.elapsed());
-        let mut pm = Pixmap::new(live::LARGEUR, live::HAUTEUR).unwrap();
-        pm.data_mut().copy_from_slice(&d);
-        pm.save_png(&sortie).expect("png");
-        return;
-    }
     let dir = PathBuf::from(val("--dir").unwrap_or_else(|| ".".into()));
     let fichiers = Fichiers { dir };
     let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default();
@@ -622,35 +670,6 @@ fn main() {
         return;
     }
 
-    // Préchargement en parallèle : carte graphique, shaders, une image d'essai. Trop long ou en échec : None.
-    let rx_live = if des || args.iter().any(|a| a == "--sans-3d") || std::env::var_os("WAFARI_SANS_3D").is_some() {
-        None
-    } else {
-        let (tx, rx) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            let essai = || {
-                let t0 = Instant::now();
-                // 1. La sonde, dans un processus à part, avec un délai.
-                let mut enfant = std::process::Command::new(std::env::current_exe().ok()?).arg("--sonde-3d").spawn().ok()?;
-                loop {
-                    match enfant.try_wait() {
-                        Ok(Some(st)) => { journal(&format!("sonde 3D : {st} en {:?}", t0.elapsed())); if !st.success() { return None; } break; }
-                        Ok(None) if t0.elapsed() < Duration::from_millis(3000) => std::thread::sleep(Duration::from_millis(40)),
-                        _ => { journal("sonde 3D : trop longue, abandon"); let _ = enfant.kill(); return None; }
-                    }
-                }
-                let mut l = live::Live::nouveau()?;
-                l.image_install(live::FIN_INTRO, None)?;
-                l.image_install(5.0, None)?;
-                if t0.elapsed() > Duration::from_millis(3300) { return None; }
-                Some(l)
-            };
-            let r = std::panic::catch_unwind(essai).ok().flatten();
-            journal(if r.is_some() { "rendu 3D prêt" } else { "rendu 3D indisponible : images pré-calculées" });
-            let _ = tx.send(r);
-        });
-        Some(rx)
-    };
     journal("boucle d'événements");
     let Ok(boucle) = EventLoop::new() else {
         fichiers.ecrit("web", "ko");
@@ -679,9 +698,6 @@ fn main() {
         appui: None,
         echelle: 1.0,
         cache: None,
-        live: None,
-        rx_live,
-        lents: 0,
         pret_envoye: false,
         web_ecrit: false,
         ferme_par_nous: false,

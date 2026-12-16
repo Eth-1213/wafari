@@ -12,6 +12,7 @@ const sortie = join(racine, 'installer/ui/assets');
 mkdirSync(sortie, { recursive: true });
 const SEUL = process.env.SEULEMENT; // « des » : ne refait que la corbeille
 const ECHELLE_DES = +(process.env.ECHELLE_DES ?? 2); // la corbeille est dessinée en double résolution (écrans nets)
+const ECHELLE_INS = +(process.env.ECHELLE_INS ?? 1.5); // l'animation d'installation : 1,5× la résolution (plus net, fichier plus gros)
 const FPS = 24, QUALITE = +(process.env.QUALITE ?? 0.8);
 
 const nav = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -24,7 +25,7 @@ async function ouvre(query, echelle = 1) {
     let maintenant = 0, rappel = null;
     performance.now = () => maintenant;
     window.requestAnimationFrame = f => { rappel = f; return 1; };
-    window.__image = (ms, q) => {
+    window.__image = (ms, q, intro) => {
       maintenant = ms; const f = rappel; rappel = null; if (f) f(ms);
       // Fond transparent : on sépare la couleur (multipliée par l'opacité, sur noir) et l'opacité (image en gris).
       const c = document.getElementById('cv'), w = c.width, h = c.height;
@@ -32,8 +33,19 @@ async function ouvre(query, echelle = 1) {
       const x = t.getContext('2d'); x.drawImage(c, 0, 0);
       const d = x.getImageData(0, 0, w, h), px = d.data;
       const rgb = x.createImageData(w, h), ma = x.createImageData(w, h);
+      // Bords en fondu (intro) : la caméra passe tout près du logo, qui sortirait du cadre et serait coupé net.
+      // Un dégradé très progressif (smootherstep, courbe sans cassure) estompe les bords ; il se resserre à mesure que le
+      // logo se pose, et disparaît quand il tient entièrement dans le cadre (t >= 11,5 s : image finale inchangée).
+      const lisse = u => { u = Math.min(1, Math.max(0, u)); return u * u * u * (u * (u * 6 - 15) + 10); };
+      const m = intro ? 0.34 * (1 - lisse((ms / 1000 - 7.5) / 4.0)) : 0;
+      const mx = Math.max(1, m * w), my = Math.max(1, m * h);
       for (let i = 0; i < px.length; i += 4) {
-        const a = px[i + 3] / 255;
+        let a = px[i + 3] / 255;
+        if (m > 0.001) {
+          const k = i / 4, X = k % w, Y = (k / w) | 0;
+          a *= lisse(Math.min(X, w - 1 - X) / mx) * lisse(Math.min(Y, h - 1 - Y) / my);
+          px[i + 3] = a * 255 * 1;
+        }
         rgb.data[i] = px[i] * a; rgb.data[i + 1] = px[i + 1] * a; rgb.data[i + 2] = px[i + 2] * a; rgb.data[i + 3] = 255;
         ma.data[i] = ma.data[i + 1] = ma.data[i + 2] = px[i + 3]; ma.data[i + 3] = 255;
       }
@@ -45,10 +57,10 @@ async function ouvre(query, echelle = 1) {
   await p.waitForTimeout(800);
   return p;
 }
-async function images(p, temps) {
+async function images(p, temps, intro = false) {
   const out = []; let dim = null;
   for (const t of temps) {
-    const [w, h, url, masque] = await p.evaluate(([ms, q]) => window.__image(ms, q), [t * 1000, QUALITE]);
+    const [w, h, url, masque] = await p.evaluate(([ms, q, intro]) => window.__image(ms, q, intro), [t * 1000, QUALITE, intro]);
     dim = [w, h]; out.push([Buffer.from(url.split(',')[1], 'base64'), Buffer.from(masque.split(',')[1], 'base64')]);
   }
   return { dim, out };
@@ -73,10 +85,17 @@ function pack(segments) {
 // --- Installation : intro (11,5 s) puis, après le clic, W -> flèche (3,9 s) et boucle de la flèche (une période).
 let intro, rampe, boucle;
 if (!SEUL) {
-const pa = await ouvre('?demo');
-intro = await images(pa, suite(Math.round(11.5 * FPS) + 1, 1 / FPS));
+const pa = await ouvre('?demo', ECHELLE_INS);
+if (process.env.APERCU) { // essai : quelques images (couleur + opacité) dans le dossier donné, puis on s'arrête
+  for (const t of [1, 2, 3, 5, 7, 9, 10.5, 11.5]) {
+    const { out } = await images(pa, [t], true);
+    writeFileSync(join(process.env.APERCU, `c${t}.jpg`), out[0][0]); writeFileSync(join(process.env.APERCU, `m${t}.jpg`), out[0][1]);
+  }
+  await nav.close(); process.exit(0);
+}
+intro = await images(pa, suite(Math.round(11.5 * FPS) + 1, 1 / FPS), true);
 await pa.close();
-const pb = await ouvre('?demo&t=99&apres=0');
+const pb = await ouvre('?demo&t=99&apres=0', ECHELLE_INS);
 const RAMPE = 3.9, PERIODE = 2 * Math.PI / 2.6, NB_RAMPE = Math.round(RAMPE * FPS), NB_BOUCLE = Math.round(PERIODE * FPS);
 rampe = await images(pb, suite(NB_RAMPE, RAMPE / NB_RAMPE));
 boucle = await images(pb, Array.from({ length: NB_BOUCLE }, (_, i) => RAMPE + i * PERIODE / NB_BOUCLE));

@@ -6,6 +6,8 @@
 ; Construit par scripts/web-installer.mjs.
 Unicode true
 SilentInstall silent
+; Pas de vérification de somme au lancement : démarre plus vite.
+CRCCheck off
 !include LogicLib.nsh
 !include FileFunc.nsh
 !insertmacro GetParameters
@@ -136,6 +138,8 @@ FunctionEnd
 
 ; Demande à la fenêtre de se fermer.
 Function FermerUI
+  FileOpen $R8 "$PLUGINSDIR\fin_chargement" w
+  FileClose $R8
   FileOpen $R8 "$PLUGINSDIR\stop" w
   FileClose $R8
   Sleep 300
@@ -180,6 +184,9 @@ Section
   StrCpy $Web "non"
   SetOutPath "$PLUGINSDIR"
   File "ui\target\release\wafari-ui.exe"
+  Delete "$PLUGINSDIR\fin_chargement"
+  ; Icône de chargement, tout de suite : les images de l'animation (gros fichier) sont copiées pendant ce temps.
+  Exec '"$PLUGINSDIR\wafari-ui.exe" --chargement --dir "$PLUGINSDIR"'
   SetCompress off
   File "ui\assets\installation.pack"
   Delete "$PLUGINSDIR\web"
@@ -213,6 +220,9 @@ Section
   ; --- Boutons « Annuler » / « Télécharger » ---
   choix:
   StrCpy $Web "oui"
+  ; La fenêtre est affichée : l'icône de chargement peut disparaître.
+  FileOpen $R8 "$PLUGINSDIR\fin_chargement" w
+  FileClose $R8
   attente_clic:
   Sleep 100
   ${If} ${FileExists} "$PLUGINSDIR\act_annuler"
