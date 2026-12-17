@@ -142,9 +142,10 @@ const pc = await ouvre('?desinstaller&demo', ECHELLE_DES);
 const fixe = await images(pc, [0]);
 await pc.close();
 const pd = await ouvre('?desinstaller&demo&apres=0', ECHELLE_DES);
-const des = await images(pd, suite(Math.round(4 * FPS) + 1, 1 / FPS));
+const des = await images(pd, suite(29, 1 / FPS));                                   // 0 → 1,17 s : le couvercle s'ouvre
+const desBoucle = await images(pd, Array.from({ length: 38 }, (_, i) => 1.2 + i / FPS)); // 1,58 s : la corbeille « respire », en boucle
 await pd.close();
-writeFileSync(join(sortie, 'desinstallation.pack'), pack([{ nom: 'fixe', fps: FPS, ...fixe }, { nom: 'ouvre', fps: FPS, ...des }]));
+writeFileSync(join(sortie, 'desinstallation.pack'), pack([{ nom: 'fixe', fps: FPS, ...fixe }, { nom: 'ouvre', fps: FPS, ...des }, { nom: 'boucle', fps: FPS, ...desBoucle }]));
 await nav.close();
 const taille = s => s.out.reduce((a, [b, m]) => a + b.length + m.length, 0);
 if (!SEUL) console.log('intro', intro.out.length, taille(intro), 'rampe', rampe.out.length, taille(rampe), 'boucle', boucle.out.length, taille(boucle), 'dim', intro.dim);

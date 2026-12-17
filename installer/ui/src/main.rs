@@ -247,7 +247,17 @@ impl Appli {
     /// Image de l'animation à afficher maintenant.
     fn image(&mut self, e: f32) -> Option<(u32, u32, Arc<Vec<u8>>)> {
         let (nom, i): (&str, usize) = if self.des {
-            if self.phase == Phase::Choix { ("fixe", 0) } else { ("ouvre", (self.el() * 24.0) as usize) }
+            if self.phase == Phase::Choix {
+                ("fixe", 0)
+            } else if self.el() < 1.2 {
+                ("ouvre", (self.el() * 24.0) as usize)
+            } else {
+                // Ensuite la corbeille « respire » en boucle jusqu'à la fin.
+                let s = self.pack.segment("boucle")?;
+                let n = s.images.len();
+                let periode = n as f32 / s.fps;
+                ("boucle", (((self.el() - 1.2) % periode) / periode * n as f32) as usize)
+            }
         } else if self.phase == Phase::Choix {
             ("intro", (self.temps() * FPS_INTRO) as usize)
         } else {

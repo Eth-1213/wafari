@@ -3996,7 +3996,7 @@ try {
     } else {
       const el = (performance.now() - tClic) / 1000, eM = maj ? el + 5 : el;   /* en mise à jour, la flèche est déjà formée */
       let m = eio(cl((eM - 0.3) / 2.4)), lift = eio(cl(eM / 1.8)) * 0.22;
-      if (des) { bin.visible = true; for (const d of parts) d.g.visible = false; dg.visible = false; lift = 0.12; cvEl.style.opacity = 1 - eio(cl((el - 3.4) / 2.2)); lid.rotation.z = 0.62 * eob(cl(el / 0.7)) * (1 - 0.0) + Math.sin(el * 7) * 0.03 * cl((el - 0.7) / 0.5) * (1 - cl((el - 3) / 1)); bin.scale.setScalar(1 - 0.12 * eio(cl((el - 1) / 2.5))); bin.position.y = Math.sin(el * 5) * 0.025 * cl((el - 0.8) / 0.5) * (1 - cl((el - 3) / 1)); }
+      if (des) { bin.visible = true; for (const d of parts) d.g.visible = false; dg.visible = false; lift = 0.12; cvEl.style.opacity = 1; /* le couvercle s'ouvre, puis la corbeille « respire » sans arrêt (période 19/12 s = 38 images à 24 i/s) */ const r = cl((el - 0.7) / 0.5), ph = 2 * Math.PI * el / (19 / 12); lid.rotation.z = 0.62 * eob(cl(el / 0.7)) + Math.sin(ph) * 0.05 * r; bin.scale.setScalar(1 - 0.03 * r * (0.5 + 0.5 * Math.sin(ph - 1.2))); bin.position.y = Math.sin(ph + 0.8) * 0.03 * r; }
       const bob = des ? 0 : eM > 2.7 ? Math.sin((eM - 2.7) * 2.6) * 0.045 * cl((eM - 2.7) / 1.2) : 0;   /* la flèche « descend » en douceur */
       if (!des) for (const d of morph) setCap(d.q, mix2(d.P0, d.P1, m), mix2(d.Q0, d.Q1, m), d.r0 + (d.r1 - d.r0) * m, bob * m);
       if (!des) { dg.position.y = 0.62 + (-0.893 - 0.62) * m + bob * m; dot.scale.x = dot.scale.y = 1 + 0.13 * m; dg.position.z = ZT + 0.20 + 0.14 * m; }
