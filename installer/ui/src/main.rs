@@ -539,6 +539,13 @@ mod plateforme {
                 let fondu = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: (alpha.clamp(0.0, 1.0) * 255.0) as u8, AlphaFormat: AC_SRC_ALPHA as u8 };
                 let n = NB.fetch_add(1, Ordering::Relaxed);
                 if !OPAQUE.load(Ordering::Relaxed) {
+                    // La bibliothèque de fenêtres réécrit les styles quand on affiche la fenêtre et efface « calque » :
+                    // Windows répond alors « erreur 87 ». On le remet avant chaque affichage.
+                    let st = GetWindowLongPtrW(h as _, GWL_EXSTYLE);
+                    if st & (WS_EX_LAYERED as isize) == 0 {
+                        SetWindowLongPtrW(h as _, GWL_EXSTYLE, st | WS_EX_LAYERED as isize);
+                        if n < 3 { super::journal("style calque rétabli"); }
+                    }
                     let ok = UpdateLayeredWindow(h as _, ecran, std::ptr::null(), &taille, mem, &src, 0, &fondu, ULW_ALPHA);
                     if n == 0 || ok == 0 {
                         let mut r: RECT = std::mem::zeroed();
