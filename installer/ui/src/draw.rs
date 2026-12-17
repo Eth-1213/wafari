@@ -199,12 +199,12 @@ fn dessine_contenu(pm: &mut Pixmap, p: &Polices, v: &Vue, e: f32) {
             if v.survol == Some(b) {
                 c = eclaircit(c, 1.12);
             }
-            if let Some(path) = rect_rond(x * e, y * e, w * e, h * e, 16.0 * e) {
+            if let Some(path) = rect_rond(x * e, y * e, w * e, h * e, h / 2.0 * e) {
                 pm.fill_path(&path, &paint(rgb(c[0], c[1], c[2], o)), FillRule::Winding, Transform::identity(), None);
                 if b == Bouton::Non {
                     let mut s = Stroke::default();
                     s.width = e;
-                    pm.stroke_path(&path, &paint(rgb(58, 58, 60, o)), &s, Transform::identity(), None);
+                    pm.stroke_path(&path, &paint(rgb(70, 70, 74, o)), &s, Transform::identity(), None);
                 }
             }
             let col = if b == Bouton::Non { [245, 245, 247] } else { [255, 255, 255] };
