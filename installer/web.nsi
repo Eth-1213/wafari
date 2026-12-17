@@ -1,11 +1,17 @@
 ; Installateur en ligne : un seul petit fichier, toujours le même, qui télécharge et installe la dernière
-; version de Wafari, avec un avancement qui suit vraiment le téléchargement.
-; Construit par scripts/web-installer.mjs. La fenêtre est dessinée par ecran.nsh.
+; version de Wafari. Aucune fenêtre Windows classique : tout ce qu'on voit est la fenêtre native sans bordures
+; (wafari-ui.exe, dessinée par installer/ui). Cet installateur-ci reste invisible et ne fait que le travail :
+; il lance la fenêtre, télécharge quand on clique sur « Télécharger », installe, puis ouvre Wafari.
+; Si la fenêtre ne peut pas s'ouvrir, il télécharge et installe quand même, sans rien afficher.
+; Construit par scripts/web-installer.mjs.
 Unicode true
-ManifestDPIAware true
-!include MUI2.nsh
+SilentInstall silent
+; Pas de vérification de somme au lancement : démarre plus vite.
+CRCCheck off
 !include LogicLib.nsh
-!include nsDialogs.nsh
+!include FileFunc.nsh
+!insertmacro GetParameters
+!insertmacro GetOptions
 
 ; Modifiables pour les essais, sans toucher à la vraie appli.
 !ifndef REPO
@@ -22,16 +28,16 @@ ManifestDPIAware true
 !endif
 !define NOM "Wafari"
 
+; Les images de l'animation (JPEG) ne se compressent pas : on ne perd pas de temps à les décompresser.
+SetCompressor zlib
 Name "Wafari"
 Caption "Installation de Wafari"
 OutFile "${OUTFILE}"
 RequestExecutionLevel user
 BrandingText " "
+Icon "installateur.ico"
 
-!define MUI_ICON "..\src-tauri\icons\icon.ico"
-Page custom PageInstallation
-!insertmacro MUI_LANGUAGE "French"
-
+LoadLanguageFile "${NSISDIR}\Contrib\Language files\French.nlf"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=${LANG_FRENCH} "ProductName" "Wafari"
 VIAddVersionKey /LANG=${LANG_FRENCH} "FileDescription" "Installation de Wafari (dernière version)"
@@ -39,24 +45,16 @@ VIAddVersionKey /LANG=${LANG_FRENCH} "FileVersion" "${VERSION}.0"
 VIAddVersionKey /LANG=${LANG_FRENCH} "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=${LANG_FRENCH} "LegalCopyright" " "
 
-!include "ecran.nsh"
-
+Var Web
 Var Dernier
 
-; Depuis un minuteur, « Quit » laisse la fenêtre ouverte : il faut lui demander de se fermer.
-!macro FermerFenetre
-  SendMessage $HWNDPARENT ${WM_CLOSE} 0 0
-!macroend
-
-; Télécharge en arrière-plan et écrit l'avancement (0 à 100) dans « pct », puis « ok » ou « ko » dans « fin ».
-; L'adresse vient de latest.json et doit appartenir à notre dépôt.
 Function Telecharger
   InitPluginsDir
   Delete "$PLUGINSDIR\pct"
   Delete "$PLUGINSDIR\fin"
   Delete "$PLUGINSDIR\setup.exe"
   System::Call 'kernel32::SetEnvironmentVariable(t "MAJ_DIR", t "$PLUGINSDIR")'
-  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -WindowStyle Hidden -Command "$$ErrorActionPreference='Stop'; $$d=$$env:MAJ_DIR; try { [Net.ServicePointManager]::SecurityProtocol=3072; $$g='${REPO}/releases'; $$u=((New-Object Net.WebClient).DownloadString($$g+'/latest/download/latest.json') | ConvertFrom-Json).platforms.'windows-x86_64'.url; if($$u -notlike ($$g+'/download/*')){throw 'adresse'}; $$r=[Net.WebRequest]::Create($$u).GetResponse(); $$t=$$r.ContentLength; $$s=$$r.GetResponseStream(); $$f=[IO.File]::Create($$d+'\setup.exe'); $$b=New-Object byte[] 32768; $$n=0; while(($$k=$$s.Read($$b,0,$$b.Length)) -gt 0){ $$f.Write($$b,0,$$k); $$n+=$$k; try{[IO.File]::WriteAllText($$d+'\pct',[string][int][math]::Floor(100*$$n/$$t))}catch{} }; $$f.Close(); if($$n -ne $$t){throw 'incomplet'}; $$v='ok' } catch { $$v='ko' }; [IO.File]::WriteAllText($$d+'\fin',$$v)"` SW_HIDE
+  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -WindowStyle Hidden -Command "$$ErrorActionPreference='Stop'; $$d=$$env:MAJ_DIR; try { [Net.ServicePointManager]::SecurityProtocol=3072; $$g='${REPO}/releases'; $$p='windows-x86_64'; try{ if([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64'){ $$p='windows-aarch64' } }catch{}; $$j=(New-Object Net.WebClient).DownloadString($$g+'/latest/download/latest.json') | ConvertFrom-Json; $$u=$$j.platforms.$$p.url; if(-not $$u){ $$u=$$j.platforms.'windows-x86_64'.url }; if($$u -notlike ($$g+'/download/*')){throw 'adresse'}; $$r=[Net.WebRequest]::Create($$u).GetResponse(); $$t=$$r.ContentLength; $$s=$$r.GetResponseStream(); $$f=[IO.File]::Create($$d+'\setup.exe'); $$b=New-Object byte[] 32768; $$n=0; while(($$k=$$s.Read($$b,0,$$b.Length)) -gt 0){ $$f.Write($$b,0,$$k); $$n+=$$k; try{[IO.File]::WriteAllText($$d+'\pct',[string][int][math]::Floor(100*$$n/$$t))}catch{} }; $$f.Close(); if($$n -ne $$t){throw 'incomplet'}; $$v='ok' } catch { $$v='ko' }; [IO.File]::WriteAllText($$d+'\fin',$$v)"` SW_HIDE
 FunctionEnd
 
 Function Lire
@@ -75,11 +73,10 @@ Function Lire
   Exch $0
 FunctionEnd
 
-; Lance l'installateur téléchargé. $0 : « ok » ou « ko ».
 Function Installer
   ; /S /R : sans questions, et ouvre l'appli à la fin.
   ; Déjà installée : /UPDATE remplace les fichiers sans désinstaller d'abord.
-  StrCpy $2 "/S /R"
+  StrCpy $2 "/S"
   ReadRegStr $1 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${CLE}" "UninstallString"
   ${If} $1 == ""
   ${AndIf} "${ANCIENNE}" != ""
@@ -87,11 +84,15 @@ Function Installer
     ReadRegStr $1 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${ANCIENNE}" "UninstallString"
   ${EndIf}
   ${If} $1 != ""
-    StrCpy $2 "/S /R /UPDATE"
+    StrCpy $2 "/S /UPDATE"
     ; Les anciennes versions ne savent pas toujours fermer l'appli : on le fait avant.
     nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM ${EXE}'
     Pop $0
     Sleep 800
+  ${EndIf}
+  ; Avec la fenêtre 3D, c'est elle qui ouvre Wafari à la fin de l'animation ; sinon l'installateur le fait.
+  ${If} $Web == "non"
+    StrCpy $2 "$2 /R"
   ${EndIf}
   ClearErrors
   ExecWait '"$PLUGINSDIR\setup.exe" $2' $1
@@ -102,13 +103,147 @@ Function Installer
   ${EndIf}
 FunctionEnd
 
-Function Fermer
-  ${NSD_KillTimer} Fermer
-  SetErrorLevel 0
-  !insertmacro FermerFenetre
+; Ouvre Wafari (installé juste avant).
+Function LancerWafari
+  ReadRegStr $R7 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${CLE}" "InstallLocation"
+  ; Le registre donne parfois le chemin entre guillemets : on les retire.
+  StrCpy $R6 $R7 1
+  ${If} $R6 == '"'
+    StrCpy $R7 $R7 "" 1
+  ${EndIf}
+  StrLen $R6 $R7
+  IntOp $R6 $R6 - 1
+  StrCpy $R5 $R7 1 $R6
+  ${If} $R5 == '"'
+    StrCpy $R7 $R7 $R6
+  ${EndIf}
+  ${If} $R7 == ""
+    StrCpy $R7 "$LOCALAPPDATA\${NOM}"
+  ${EndIf}
+  ${If} ${FileExists} "$R7\${EXE}"
+    Exec '"$R7\${EXE}"'
+  ${EndIf}
 FunctionEnd
 
-Function Suivre
+; Donne à la fenêtre l'avancement à afficher (0 à 100).
+Function EcrireEtat
+  Exch $0
+  Push $1
+  FileOpen $1 "$PLUGINSDIR\etat" w
+  FileWrite $1 $0
+  FileClose $1
+  Pop $1
+  Pop $0
+FunctionEnd
+
+; Demande à la fenêtre de se fermer.
+Function FermerUI
+  FileOpen $R8 "$PLUGINSDIR\fin_chargement" w
+  FileClose $R8
+  FileOpen $R8 "$PLUGINSDIR\stop" w
+  FileClose $R8
+  Sleep 300
+FunctionEnd
+
+; Télécharge puis installe sans rien afficher (fenêtre absente, ou option /S).
+Function SansFenetre
+  Call Telecharger
+  StrCpy $3 0
+  attendre:
+  Sleep 200
+  IntOp $3 $3 + 1
+  Push "fin"
+  Call Lire
+  Pop $0
+  ${If} $0 == ""
+  ${AndIf} $3 < 1500
+    Goto attendre
+  ${EndIf}
+  ${If} $0 == "ok"
+  ${AndIf} ${FileExists} "$PLUGINSDIR\setup.exe"
+    Call Installer
+    ${If} $0 == "ok"
+      Return
+    ${EndIf}
+  ${EndIf}
+  SetErrorLevel 1
+FunctionEnd
+
+Section
+  InitPluginsDir
+  ${GetParameters} $R0
+  ${GetOptions} $R0 "/S" $R1
+  ${IfNot} ${Errors}
+    ; Mode silencieux demandé (/S) : rien à l'écran, et on n'ouvre pas Wafari.
+    StrCpy $Web "silence"
+    Call SansFenetre
+    Return
+  ${EndIf}
+
+  ; --- La fenêtre native : on la lance tout de suite ---
+  StrCpy $Web "non"
+  SetOutPath "$PLUGINSDIR"
+  File "ui\target\release\wafari-ui.exe"
+  Delete "$PLUGINSDIR\fin_chargement"
+  ; Icône de chargement, tout de suite : les images de l'animation (gros fichier) sont copiées pendant ce temps.
+  Exec '"$PLUGINSDIR\wafari-ui.exe" --chargement --dir "$PLUGINSDIR"'
+  SetCompress off
+  File "ui\assets\installation.pack"
+  Delete "$PLUGINSDIR\web"
+  Delete "$PLUGINSDIR\stop"
+  Delete "$PLUGINSDIR\ferme"
+  Delete "$PLUGINSDIR\etat"
+  Delete "$PLUGINSDIR\act_annuler"
+  Delete "$PLUGINSDIR\act_telecharger"
+  Delete "$PLUGINSDIR\act_pret"
+  Exec '"$PLUGINSDIR\wafari-ui.exe" --dir "$PLUGINSDIR"'
+
+  ; Attend qu'elle soit affichée (au plus 15 s). Sinon : on installe quand même, sans rien afficher.
+  StrCpy $4 0
+  demarrage:
+  Sleep 100
+  IntOp $4 $4 + 1
+  Push "web"
+  Call Lire
+  Pop $0
+  ${If} $0 == "ok"
+    Goto choix
+  ${EndIf}
+  ${If} $0 == "ko"
+  ${OrIf} $4 > 150
+    Call FermerUI
+    Call SansFenetre
+    Return
+  ${EndIf}
+  Goto demarrage
+
+  ; --- Boutons « Annuler » / « Télécharger » ---
+  choix:
+  StrCpy $Web "oui"
+  ; La fenêtre est affichée : l'icône de chargement peut disparaître.
+  FileOpen $R8 "$PLUGINSDIR\fin_chargement" w
+  FileClose $R8
+  attente_clic:
+  Sleep 100
+  ${If} ${FileExists} "$PLUGINSDIR\act_annuler"
+  ${OrIf} ${FileExists} "$PLUGINSDIR\ferme"
+    SetErrorLevel 1
+    Call FermerUI
+    Return
+  ${EndIf}
+  ${IfNot} ${FileExists} "$PLUGINSDIR\act_telecharger"
+    Goto attente_clic
+  ${EndIf}
+
+  ; --- Téléchargement (le pourcentage suit le vrai téléchargement) ---
+  essai:
+  StrCpy $Dernier ""
+  Call Telecharger
+  suivi:
+  Sleep 150
+  ${If} ${FileExists} "$PLUGINSDIR\ferme"
+    StrCpy $Web "non"
+  ${EndIf}
   Push "pct"
   Call Lire
   Pop $0
@@ -118,76 +253,46 @@ Function Suivre
     ; Le téléchargement occupe les 90 premiers pour cent, l'installation la fin.
     IntOp $1 $0 * 9
     IntOp $1 $1 / 10
-    ${Avancer} $1
+    Push $1
+    Call EcrireEtat
   ${EndIf}
-
   Push "fin"
   Call Lire
   Pop $0
   ${If} $0 == ""
-    Return
+    Goto suivi
   ${EndIf}
-  ${NSD_KillTimer} Suivre
-
   ${If} $0 != "ok"
   ${OrIfNot} ${FileExists} "$PLUGINSDIR\setup.exe"
-    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Impossible de télécharger Wafari.$\n$\nVérifie ta connexion Internet, puis réessaie." IDRETRY encore
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION|MB_TOPMOST "Impossible de télécharger Wafari.$\n$\nVérifie ta connexion Internet, puis réessaie." IDRETRY essai
     SetErrorLevel 1
-    !insertmacro FermerFenetre
-    Return
-    encore:
-    StrCpy $Dernier ""
-    ${Avancer} 0
-    ${NSD_SetText} $Texte "Téléchargement…"
-    Call Telecharger
-    ${NSD_CreateTimer} Suivre 150
+    Call FermerUI
     Return
   ${EndIf}
 
-  ${Avancer} 93
-  ${NSD_SetText} $Texte "Installation…"
+  ; --- Installation ---
+  Push 93
+  Call EcrireEtat
   Call Installer
   ${If} $0 != "ok"
-    MessageBox MB_OK|MB_ICONEXCLAMATION "L'installation n'a pas abouti. Quitte Wafari s'il est ouvert, puis réessaie."
+    MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST "L'installation n'a pas abouti. Quitte Wafari s'il est ouvert, puis réessaie."
     SetErrorLevel 1
-    !insertmacro FermerFenetre
+    Call FermerUI
     Return
   ${EndIf}
-  ${Avancer} 100
-  ${NSD_SetText} $Texte "Wafari est installé !"
-  ${NSD_CreateTimer} Fermer 1500
-FunctionEnd
+  Push 100
+  Call EcrireEtat
 
-Function PageInstallation
-  nsDialogs::Create 1018
-  Pop $Dlg
-  Call CreerEcran
-  StrCpy $Dernier ""
-  Call Telecharger
-  ${NSD_CreateTimer} Suivre 150
-  nsDialogs::Show
-FunctionEnd
-
-; Avec la fenêtre, tout se passe dans la page ci-dessus. En mode silencieux (/S), ici.
-Section
-  ${If} ${Silent}
-    Call Telecharger
-    StrCpy $3 0
-    attendre:
-    Sleep 200
-    IntOp $3 $3 + 1
-    Push "fin"
-    Call Lire
-    Pop $0
-    ${If} $0 == ""
-    ${AndIf} $3 < 1500
-      Goto attendre
-    ${EndIf}
-    ${If} $0 == "ok"
-      Call Installer
-    ${EndIf}
-    ${If} $0 != "ok"
-      SetErrorLevel 1
-    ${EndIf}
+  ; --- Fin : la fenêtre finit son animation (15 s minimum), puis on ouvre Wafari ---
+  ${If} $Web != "oui"
+    Return   ; la fenêtre a été fermée : le setup a déjà ouvert Wafari (/R)
   ${EndIf}
+  fin_attente:
+  Sleep 200
+  ${IfNot} ${FileExists} "$PLUGINSDIR\act_pret"
+  ${AndIfNot} ${FileExists} "$PLUGINSDIR\ferme"
+    Goto fin_attente
+  ${EndIf}
+  Call LancerWafari
+  Call FermerUI
 SectionEnd

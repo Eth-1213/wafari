@@ -17,6 +17,7 @@ jobs:
         with:
           workspaces: |
             src-tauri
+            installer/ui
       - name: Version
         shell: pwsh
         run: |
@@ -26,6 +27,8 @@ jobs:
       - name: Construction, signature et installateur en ligne
         shell: pwsh
         env:
+          # Le dépôt qui publie (Gabriel, ou un fork pour tester) : l'installateur en ligne et latest.json pointent vers lui.
+          WAFARI_REPO: https://github.com/${{ github.repository }}
           # Clé de signature des mises à jour, propre à Wafari : secrets du dépôt, jamais dans le code.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
