@@ -108,7 +108,7 @@ fn journal(msg: &str) {
     if std::fs::metadata(&chemin).map(|m| m.len() > 100_000).unwrap_or(false) {
         let _ = std::fs::remove_file(&chemin);
     }
-    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() % 1_000_000).unwrap_or(0);
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(chemin) {
         let _ = writeln!(f, "[{t}] pid {} : {msg}", std::process::id());
     }
@@ -155,6 +155,7 @@ struct Appli {
     affiche: f32,
     dernier_etat: Instant,
     dernier_frame: Instant,
+    dernier_bilan: Instant,
     souris: (f32, f32),
     survol: Option<Bouton>,
     appui: Option<Bouton>,
@@ -305,7 +306,14 @@ impl Appli {
             if self.dernier_etat.elapsed() > Duration::from_millis(200) {
                 self.dernier_etat = Instant::now();
                 if let Some(n) = self.fichiers.lit("etat").and_then(|s| s.parse::<f32>().ok()) {
+                    if n != self.pourcent_recu {
+                        journal(&format!("état reçu : {n} (affiché {:.1})", self.affiche));
+                    }
                     self.pourcent_recu = n;
+                }
+                if self.dernier_bilan.elapsed() > Duration::from_secs(2) {
+                    self.dernier_bilan = Instant::now();
+                    journal(&format!("bilan : affiché {:.1} %, reçu {}, phase {}", self.affiche, self.pourcent_recu, if self.phase == Phase::Fin { "fin" } else { "travail" }));
                 }
             }
             let t = self.el();
@@ -319,10 +327,12 @@ impl Appli {
                 self.affiche = 100.0;
                 self.phase = Phase::Fin;
                 self.t_fin = Instant::now();
+                journal("phase fin : message affiché");
             }
         }
         if self.phase == Phase::Fin && self.el_fin() > FIN_MSG && !self.pret_envoye {
             self.pret_envoye = true;
+            journal("act_pret écrit");
             self.fichiers.ecrit("act_pret", "1");
         }
         if self.pret_envoye && self.el_fin() > FIN_MSG + 0.4 {
@@ -864,6 +874,7 @@ fn main() {
         affiche: 0.0,
         dernier_etat: Instant::now(),
         dernier_frame: Instant::now(),
+        dernier_bilan: Instant::now(),
         souris: (0.0, 0.0),
         survol: None,
         appui: None,
