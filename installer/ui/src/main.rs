@@ -156,6 +156,8 @@ struct Appli {
     dernier_etat: Instant,
     dernier_frame: Instant,
     dernier_bilan: Instant,
+    dernier_avance: Instant,
+    tick: Instant,
     souris: (f32, f32),
     survol: Option<Bouton>,
     appui: Option<Bouton>,
@@ -321,8 +323,10 @@ impl Appli {
             let plafond = if base <= 0.0 { 100.0 } else { 100.0 * t / base };
             let cible = self.pourcent_recu.min(plafond);
             // Lissage indépendant du nombre d'images par seconde.
-            let dt = self.dernier_frame.elapsed().as_secs_f32().min(0.1);
-            self.affiche += (cible - self.affiche) * (1.0 - 0.9f32.powf(dt * 60.0));
+            // dt = temps écoulé depuis le précédent calcul (et non depuis la fin du dernier dessin, qui était minuscule).
+            let dt = self.dernier_avance.elapsed().as_secs_f32().min(0.1);
+            self.dernier_avance = Instant::now();
+            self.affiche += (cible - self.affiche) * (1.0 - (-dt * 7.0).exp());
             if self.phase == Phase::Travail && self.pourcent_recu >= 100.0 && t >= base && self.affiche > 99.4 {
                 self.affiche = 100.0;
                 self.phase = Phase::Fin;
@@ -563,10 +567,15 @@ impl ApplicationHandler for Appli {
     }
 
     fn about_to_wait(&mut self, el: &ActiveEventLoop) {
-        el.set_control_flow(ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(16)));
-        if let Some(f) = &self.fenetre {
-            f.request_redraw();
+        // ~60 images par seconde : on ne redessine que lorsque 16 ms se sont écoulées (sinon la boucle tourne à vide).
+        let pas = Duration::from_millis(16);
+        if self.tick.elapsed() >= pas {
+            self.tick = Instant::now();
+            if let Some(f) = &self.fenetre {
+                f.request_redraw();
+            }
         }
+        el.set_control_flow(ControlFlow::WaitUntil(self.tick + pas));
     }
 
     fn exiting(&mut self, _el: &ActiveEventLoop) {
@@ -875,6 +884,8 @@ fn main() {
         dernier_etat: Instant::now(),
         dernier_frame: Instant::now(),
         dernier_bilan: Instant::now(),
+        dernier_avance: Instant::now(),
+        tick: Instant::now(),
         souris: (0.0, 0.0),
         survol: None,
         appui: None,
