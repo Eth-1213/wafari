@@ -346,7 +346,8 @@ impl Appli {
             }
         };
         let (dy, op_canvas) = if self.des {
-            (0.0, if self.phase == Phase::Choix { 1.0 } else { 1.0 - eio((el - 1.6) / 2.2) })
+            // La corbeille reste visible pendant tout le travail ; elle ne s'efface qu'à la toute fin (message « désinstallé »).
+            (0.0, if self.phase == Phase::Fin { 1.0 - eio(self.el_fin() / 1.0) } else { 1.0 })
         } else if self.phase == Phase::Choix {
             (0.0, 1.0)
         } else {
@@ -890,7 +891,7 @@ fn essai_png(pack: &Pack, polices: &Polices, des: bool, sortie: &str, el: Option
         largeur_image: if des { 480.0 } else { 720.0 },
         hauteur_canvas: hc,
         decalage_y: if travail && !des { -8.0 * adoucit(t / 1.8) } else { 0.0 },
-        opacite_canvas: if des && travail { 1.0 - eio((t - 1.6) / 2.2) } else { 1.0 },
+        opacite_canvas: 1.0,
         opacite_fond: 1.0,
         opacite_choix: if travail { 1.0 - cl(t / 0.8) } else { 1.0 },
         opacite_prog: if travail { cl((t - 0.8) / 0.8) } else { 0.0 },
