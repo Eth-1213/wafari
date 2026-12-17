@@ -2,7 +2,7 @@
 name: check-wafari
 on:
   push:
-    branches: ['claude/**']
+    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -15,10 +15,22 @@ jobs:
         with:
           node-version: 20
       - uses: dtolnay/rust-toolchain@stable
+      # Garde les bibliothèques déjà compilées d'une construction à l'autre (cache GitHub Actions du dépôt).
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri
+            installer/ui
       - run: npm install
+      - name: Fenêtre native de l'installateur
+        run: node scripts/build-ui.mjs
       - name: Tests et compilation
         shell: pwsh
         run: |
+          # Pas de vraie clé ici (les PR de forks n'ont pas les secrets) : clé jetable, créée pour ce test seulement.
+          npx --yes @tauri-apps/cli@2 signer generate --ci -w "$env:RUNNER_TEMP/jetable.key" | Out-Null
+          $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content "$env:RUNNER_TEMP/jetable.key" -Raw
+          $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ''
           $out = (cargo test --manifest-path src-tauri/Cargo.toml --release 2>&1 | Out-String)
           if ($LASTEXITCODE -eq 0) { $out += (npm run tauri build 2>&1 | Out-String) }
           Write-Host $out

@@ -32,18 +32,17 @@
 - [x] Favoris personnalises (ajout et retrait)
 - [x] Icones de sites (favicons)
 - [ ] Apercus de pages
-- [x] Gestionnaire de mots de passe local (coffre, generateur)
 - [x] Mode nuit par site (inversion des couleurs reversible)
 - [x] Liste des onglets dans la barre laterale (ouverture, fermeture)
 - [x] Panneau Reglages du site (zoom, mode nuit, fenetres, oubli)
 - [x] Onglets epingles compacts (icone seule dans la barre)
-- [x] Raccourcis Ctrl+F (recherche rapide) et Ctrl+Maj+E (mots de passe)
+- [x] Raccourcis Ctrl+F (recherche rapide)
 - [x] Vue d ensemble : vignettes colorees et fermeture directe
 - [x] Page d erreur facon Safari avec bouton Reessayer
 - [x] Rapport de confidentialite par site dans le panneau Protections
 - [x] Finition graphique : centrage des icones, ellipses, plus aucun chevauchement
 - [x] Tuiles A decouvrir sur la page de depart
-- [x] Finition 2 : panneaux, palette et coffre sans debordement
+- [x] Finition 2 : panneaux et palette sans debordement
 - [x] Correctif : bloc d erreur masque et tuiles fantomes
 - [x] Onglets a largeur plafonnee facon Safari
 - [x] Page de depart sans rognage, mention accentuee

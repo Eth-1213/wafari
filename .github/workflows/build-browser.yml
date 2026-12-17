@@ -12,16 +12,32 @@ jobs:
         with:
           node-version: 20
       - uses: dtolnay/rust-toolchain@stable
+      # Garde les bibliothèques déjà compilées d'une construction à l'autre (cache GitHub Actions du dépôt).
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri
+            installer/ui
       - name: Version
         shell: pwsh
         run: |
           $v = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           "VERSION=$v" >> $env:GITHUB_ENV
       - run: npm install
-      - name: Build
+      - name: Construction, signature et installateur en ligne
         shell: pwsh
+        env:
+          # Le dépôt qui publie (Gabriel, ou un fork pour tester) : l'installateur en ligne et latest.json pointent vers lui.
+          WAFARI_REPO: https://github.com/${{ github.repository }}
+          # Clé de signature des mises à jour, propre à Wafari : secrets du dépôt, jamais dans le code.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          $out = (npm run tauri build 2>&1 | Out-String)
+          if (-not $env:TAURI_SIGNING_PRIVATE_KEY) {
+            Write-Host "::error::Le secret TAURI_SIGNING_PRIVATE_KEY est absent (Settings > Secrets and variables > Actions)."
+            exit 1
+          }
+          $out = (node scripts/release.mjs 2>&1 | Out-String)
           Write-Host $out
           if ($LASTEXITCODE -ne 0) {
             $tail = ($out -split "`n") | Where-Object { $_.Trim() -ne "" } | Select-Object -Last 20
@@ -31,15 +47,14 @@ jobs:
       - name: Somme de controle
         shell: pwsh
         run: |
-          $exe = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe" | Select-Object -First 1
-          "{0}  {1}" -f (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower(), $exe.Name | Set-Content -Path "SHA256SUMS.txt" -Encoding ASCII
-          Get-Content "SHA256SUMS.txt"
+          $dir = "releases/v$env:VERSION"
+          $lines = Get-ChildItem "$dir/*.exe" | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
+          $lines | Set-Content -Path "$dir/SHA256SUMS.txt" -Encoding ASCII
+          Get-Content "$dir/SHA256SUMS.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: installateur
-          path: |
-            src-tauri/target/release/bundle/nsis/*.exe
-            SHA256SUMS.txt
+          path: releases/v${{ env.VERSION }}/*
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION }}
@@ -47,11 +62,15 @@ jobs:
           body: |
             Wafari - navigateur leger, interface inspiree de Safari.
 
-            - Installeur : Wafari_${{ env.VERSION }}_x64-setup.exe
+            - Installateur : Installer-Wafari.exe (toujours le meme nom : le lien `releases/latest/download/Installer-Wafari.exe` donne la derniere version)
+            - Mise a jour automatique : Wafari propose les nouvelles versions, rien ne s'installe sans clic (latest.json et .sig servent a cela)
             - Somme SHA-256 : SHA256SUMS.txt
 
             Le fichier n'est pas signe par un certificat d'editeur : Windows peut le bloquer (SmartScreen ou controle intelligent des applications). Voir INSTALLATION.md.
           overwrite_files: true
           files: |
-            src-tauri/target/release/bundle/nsis/*.exe
-            SHA256SUMS.txt
+            releases/v${{ env.VERSION }}/Installer-Wafari.exe
+            releases/v${{ env.VERSION }}/Wafari_${{ env.VERSION }}_x64-setup.exe
+            releases/v${{ env.VERSION }}/Wafari_${{ env.VERSION }}_x64-setup.exe.sig
+            releases/v${{ env.VERSION }}/latest.json
+            releases/v${{ env.VERSION }}/SHA256SUMS.txt

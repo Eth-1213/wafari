@@ -3,30 +3,40 @@
 <title>Wafari</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect x='16' y='16' width='480' height='480' rx='108' fill='%230a63d8'/%3E%3Ccircle cx='256' cy='256' r='168' fill='%23f3f7ff'/%3E%3Cpolygon points='256,120 300,256 256,236 212,256' fill='%23ff3b30'/%3E%3Cpolygon points='256,392 212,256 256,276 300,256' fill='%23d8dee8'/%3E%3Ccircle cx='256' cy='256' r='14' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="safari.css">
+<link rel="stylesheet" href="liquid.css">
+<link rel="stylesheet" href="finitions.css">
+<link rel="stylesheet" href="maj.css">
 </head><body>
 <div class="chrome">
  <div class="bar" data-tauri-drag-region>
   <div class="lights"><i id="lClose" title="Fermer"></i><i id="lMin" title="Réduire"></i><i id="lMax" title="Agrandir"></i></div>
   <div class="tb-group">
+   <button class="i" id="sideBtn" title="Barre latérale (Ctrl+Maj+L)"></button>
+   <button class="i" id="sideMenu" title="Présentation" aria-label="Présentation"></button>
+  </div>
+  <div class="tb-group nav">
    <button class="i" id="back" title="Précédent"></button>
    <button class="i" id="fwd" title="Suivant"></button>
-   <button class="i" id="sideBtn" title="Barre latérale"></button>
   </div>
   <button class="chip" id="priv" hidden title="Quitter la navigation privée">Privé</button>
   <button class="chip" id="zoom" hidden title="Zoom de la page">100%</button>
   <div class="tabs" id="tabs"></div>
-  <button class="i" id="newtab" title="Nouvel onglet (Ctrl+T)"></button>
   <div class="addr">
    <button class="i aA" id="pag" title="Réglages de la page">aA</button>
    <span id="lock"></span>
-   <input id="url" placeholder="Rechercher ou saisir une adresse" spellcheck="false">
+   <span id="ghost" aria-hidden="true"><s></s><em></em></span>
+   <input id="url" placeholder="Recherche ou nom d’un site" spellcheck="false" autocomplete="off">
+   <button class="i" id="urlClr" hidden title="Effacer" aria-label="Effacer"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
    <button class="i radr" id="reloadBtn" title="Recharger la page" aria-label="Recharger la page"></button>
    <span class="shield" id="shield"></span>
+   <div class="prog" id="prog"><i></i></div>
   </div>
   <div class="tb-group tb-end">
    <button class="i" id="share" title="Partager"></button>
-   <button class="i" id="star" title="Signet"></button>
+   <button class="i" id="newtab" title="Nouvel onglet (Ctrl+T)"></button>
    <button class="i" id="ovBtn" title="Tous les onglets (Ctrl+Maj+O)"></button>
+   <button class="i" id="star" title="Signet"></button>
    <button class="i" id="menu" title="Réglages"></button>
   </div>
   <button class="i" id="find" title="Recherche rapide (Ctrl+K)" hidden></button>
@@ -35,30 +45,34 @@
   <div id="sugg"></div>
  </div>
 </div>
-<div class="prog" id="prog"><i></i></div>
 <div class="findbar" id="findbar" hidden><input id="findq" placeholder="Rechercher dans la page" spellcheck="false"><button id="findPrev" title="Précédent">‹</button><button id="findNext" title="Suivant">›</button><button id="findClose" title="Fermer">×</button></div>
+<div class="tabbar" id="tabbar"></div>
+<div class="favbar" id="favbar"></div>
+<div id="maj" hidden></div>
 <div class="wrap">
+ <nav class="rail" id="rail" aria-label="Onglets"></nav>
  <aside class="side" id="side">
   <div class="sideq"><input id="sideq" placeholder="Rechercher" spellcheck="false"></div>
-  <h4>Onglets</h4><div id="stab"></div>
-  <h4>Signets</h4><div id="bms"></div>
+  <div id="stabwrap"><h4>Page de démarrage</h4><div id="stab"></div></div>
+  <h4>Enregistrés</h4><h4 class="sub">Signets</h4><div id="bms"></div>
   <h4>Favoris<button class="mini" id="manageFavs" title="Gérer les favoris">Gérer</button></h4><div id="favs"></div>
-  <h4>Liste de lecture</h4><div id="readlist"></div>
+  <h4 class="sub">Liste de lecture</h4><div id="readlist"></div>
   <h4 id="histH" class="clk">Historique <i>Tout</i></h4><div id="hist"></div>
  </aside>
  <div class="view">
   <div class="start" id="start">
-   <div class="hero"><h1 id="hello">Page de départ</h1><p id="clock"></p><input id="q" placeholder="Rechercher sur le Web" spellcheck="false" autocomplete="off"></div>
-   <div class="sect-h"><h4 class="sect">Favoris</h4><button class="mini" id="manageFavs2">Gérer</button></div>
-   <div class="grid" id="tiles"></div>
-   <p class="hint" id="favhint">Aucun favori pour l'instant : le bouton + garde un site ici.</p>
-   <h4 class="sect">Fréquemment visités</h4><div class="grid" id="freq"></div>
-   <h4 class="sect">À découvrir</h4><div class="grid" id="disc"></div>
-   <h4 class="sect">Rapport de confidentialité</h4>
-   <div class="priv"><span class="pico" id="pico"></span><div class="ptxt"><b>Protections Wafari</b><small id="pcount">0 traqueur bloqué</small></div></div>
-   <button class="bgbtn" id="bgbtn" title="Personnaliser l'arrière-plan">⋯</button>
-   <div class="fine" id="privline"></div>
+   <div class="col">
+    <div class="intro" id="privIntro"><h3>Navigation privée</h3><p>Dans un onglet privé, Wafari n’ajoute pas les pages consultées à l’historique et ne propose pas de rouvrir l’onglet après sa fermeture.</p></div>
+    <div class="intro welcome" id="welcome"><button id="welcomeX" title="Fermer">×</button><span class="art"><i></i><i></i><i></i></span><div><h3>Page de démarrage</h3><p>Personnalisez l’arrière-plan et les sections qui s’affichent lorsque vous créez de nouveaux onglets.</p><button class="pri" id="welcomeGo">Personnaliser la page</button></div></div>
+    <section data-sect="favs"><h2>Favoris</h2><div class="grid" id="tiles"></div>
+     <p class="hint" id="favhint">Aucun favori pour l'instant.</p></section>
+    <section data-sect="priv"><h2>Rapport de confidentialité</h2>
+     <div class="pcard"><span class="pico" id="pico"></span><div class="ptxt"><b id="ptitle"></b><small id="pcount"></small><small class="fine" id="privline"></small><a class="more" id="privMore" href="#">En afficher plus</a></div></div></section>
+    <section data-sect="reading"><h2>Liste de lecture</h2><div class="recent" id="startread"></div></section>
+    <section data-sect="recent"><h2>Onglets fermés récemment <button id="clearClosed">Tout effacer</button></h2><div class="recent" id="recent"></div></section>
+   </div>
   </div>
+  <button class="editstart" id="editStart">Modifier</button>
   <div class="block" id="blocked" hidden><div class="err">
     <div class="errico">!</div>
     <h2>Impossible d'ouvrir la page</h2>
@@ -69,6 +83,11 @@
   <div class="panel" id="panel"><h3>Protections</h3><div id="plist"></div></div>
  </div>
 </div>
-<div class="ov" id="ov"><h3>Onglets</h3><div class="ovg" id="ovg"></div></div>
+<div class="ov" id="ov"><input id="ovq" placeholder="Rechercher les onglets" spellcheck="false"><div class="ovg" id="ovg"></div></div>
 <script src="app.js"></script>
+<script src="safari.js"></script>
+<script src="liquid.js"></script>
+<script src="finitions.js"></script>
+<script src="coffre.js"></script>
+<script src="maj.js"></script>
 </body></html>

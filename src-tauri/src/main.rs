@@ -1,9 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod blocker;
+mod maj;
 #[cfg(windows)]
 mod native;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::{
     webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder},
@@ -11,7 +13,16 @@ use tauri::{
     WebviewWindowBuilder,
 };
 
+/// Vrai si l'effet Mica (Windows 11) a pu être appliqué à la fenêtre.
+static MICA: AtomicBool = AtomicBool::new(false);
+
+#[tauri::command]
+fn mica_enabled() -> bool {
+    MICA.load(Ordering::Relaxed)
+}
+
 const BLOCKER: &str = include_str!("blocker.js");
+const AUTOFILL: &str = include_str!("autofill.js");
 
 #[derive(Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -40,6 +51,14 @@ pub struct SiteText {
 #[serde(rename_all = "camelCase")]
 pub struct SiteBlocked {
     pub tab_id: String,
+}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SiteAutofill {
+    pub tab_id: String,
+    pub new_password: bool,
+    pub user: String,
 }
 
 #[derive(Clone, serde::Serialize)]
@@ -129,6 +148,7 @@ async fn open_site(
     let popup_id = tab_id.clone();
     let builder = WebviewBuilder::new(label, WebviewUrl::External(url))
         .initialization_script(BLOCKER)
+        .initialization_script(AUTOFILL)
         .incognito(private)
         .on_navigation(|url| matches!(url.scheme(), "http" | "https" | "about" | "blob" | "data"))
         .on_page_load(move |_, payload| {
@@ -250,6 +270,19 @@ fn close_site(app: AppHandle, tab_id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn capture_site(app: AppHandle, tab_id: String) -> Result<(), String> {
+    let label = site_label(&tab_id)?;
+    let Some(webview) = app.get_webview(&label) else {
+        return Ok(());
+    };
+    #[cfg(windows)]
+    native::capture(app.clone(), tab_id, &webview).map_err(|e| e.to_string())?;
+    #[cfg(not(windows))]
+    let _ = webview;
+    Ok(())
+}
+
+#[tauri::command]
 fn site_appearance(app: AppHandle, tab_id: String, zoom: f64, dark: bool) -> Result<(), String> {
     let Some(webview) = app.get_webview(&site_label(&tab_id)?) else {
         return Ok(());
@@ -265,6 +298,31 @@ fn site_appearance(app: AppHandle, tab_id: String, zoom: f64, dark: bool) -> Res
     webview
         .eval(&format!(
             "document.documentElement.style.filter='{filter}';"
+        ))
+        .map_err(|e| e.to_string())
+}
+
+/// Redonne le focus clavier à l'interface (une page web native le garde sinon).
+#[tauri::command]
+fn focus_ui(app: AppHandle) -> Result<(), String> {
+    match app.get_webview("main") {
+        Some(webview) => webview.set_focus().map_err(|e| e.to_string()),
+        None => Ok(()),
+    }
+}
+
+/// Remplit le formulaire de l'onglet avec l'entrée choisie par l'utilisateur.
+/// Les valeurs sont passées en JSON : aucun caractère ne peut sortir de la chaîne.
+#[tauri::command]
+fn autofill_fill(app: AppHandle, tab_id: String, user: String, pass: String) -> Result<(), String> {
+    let Some(webview) = app.get_webview(&site_label(&tab_id)?) else {
+        return Ok(());
+    };
+    let user = serde_json::to_string(&user).map_err(|e| e.to_string())?;
+    let pass = serde_json::to_string(&pass).map_err(|e| e.to_string())?;
+    webview
+        .eval(&format!(
+            "window.__wafariFill&&window.__wafariFill({user},{pass});"
         ))
         .map_err(|e| e.to_string())
 }
@@ -376,10 +434,62 @@ async fn read_page(url: String) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
+/// Arrondi réel de la fenêtre (comme macOS) : une région Windows découpe la fenêtre
+/// et donc aussi la vue native de la page. Les deux fonctions sont déclarées à la main
+/// pour ne pas dépendre de la version de la crate « windows ».
+#[cfg(windows)]
+mod arrondi {
+    #[link(name = "gdi32")]
+    extern "system" {
+        fn CreateRoundRectRgn(x1: i32, y1: i32, x2: i32, y2: i32, w: i32, h: i32) -> isize;
+    }
+    #[link(name = "user32")]
+    extern "system" {
+        fn SetWindowRgn(hwnd: isize, rgn: isize, redraw: i32) -> i32;
+    }
+
+    pub fn appliquer(win: &tauri::WebviewWindow) {
+        let Ok(h) = win.hwnd() else { return };
+        let hwnd = h.0 as isize;
+        let plein = win.is_maximized().unwrap_or(false) || win.is_fullscreen().unwrap_or(false);
+        let Ok(taille) = win.outer_size() else { return };
+        let rayon = (26.0 * win.scale_factor().unwrap_or(1.0)).round() as i32;
+        unsafe {
+            if plein {
+                SetWindowRgn(hwnd, 0, 1);
+            } else {
+                let rgn = CreateRoundRectRgn(
+                    0,
+                    0,
+                    taille.width as i32 + 1,
+                    taille.height as i32 + 1,
+                    rayon * 2,
+                    rayon * 2,
+                );
+                // Windows devient propriétaire de la région : pas de DeleteObject.
+                SetWindowRgn(hwnd, rgn, 1);
+            }
+        }
+    }
+}
+
 fn main() {
     tauri::Builder::default()
+        // Une seule fenêtre : si on relance l'appli, on ramène la fenêtre existante devant.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _dir| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Shield::default())
         .invoke_handler(tauri::generate_handler![
+            maj::maj_fenetre,
+            maj::maj_etat,
+            maj::maj_pret,
+            maj::maj_stop,
             recents,
             export_bookmarks,
             import_bookmarks,
@@ -390,16 +500,44 @@ fn main() {
             site_action,
             find_in_page,
             close_site,
-            site_appearance
+            site_appearance,
+            capture_site,
+            autofill_fill,
+            focus_ui,
+            mica_enabled
         ])
         .setup(|app| {
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Wafari")
                 .inner_size(1280.0, 860.0)
                 .min_inner_size(960.0, 640.0)
                 .center()
                 .decorations(false)
+                .transparent(true)
                 .build()?;
+            // Mica : fond translucide fourni par Windows 11. Sur Windows 10 l'effet
+            // échoue, l'interface reste alors opaque (la classe « mica » n'est pas posée).
+            let ok = win
+                .set_effects(
+                    tauri::window::EffectsBuilder::new()
+                        .effect(tauri::window::Effect::Mica)
+                        .build(),
+                )
+                .is_ok();
+            MICA.store(ok, Ordering::Relaxed);
+            #[cfg(windows)]
+            {
+                arrondi::appliquer(&win);
+                let w = win.clone();
+                win.on_window_event(move |e| {
+                    if matches!(
+                        e,
+                        tauri::WindowEvent::Resized(_) | tauri::WindowEvent::ScaleFactorChanged { .. }
+                    ) {
+                        arrondi::appliquer(&w);
+                    }
+                });
+            }
             Ok(())
         })
         .run(tauri::generate_context!())

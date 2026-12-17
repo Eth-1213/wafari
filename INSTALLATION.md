@@ -1,6 +1,16 @@
 # Installer Wafari
 
-Wafari est publié sous forme d'installeur : Wafari_<version>_x64-setup.exe. Il s'installe pour l'utilisateur courant, sans droits administrateur, et utilise Microsoft Edge WebView2, déjà présent sur Windows 10 et 11.
+Un seul fichier suffit, toujours le même : **Installer-Wafari.exe**.
+
+Lien de téléchargement, qui donne toujours la dernière version : <https://github.com/Gmo657/wafari/releases/latest/download/Installer-Wafari.exe>
+
+Ce petit installateur télécharge la dernière version de Wafari (avec une barre d'avancement), puis l'installe pour l'utilisateur courant, sans droits administrateur. Il utilise Microsoft Edge WebView2, déjà présent sur Windows 10 et 11.
+
+## Mises à jour
+
+Wafari cherche tout seul les nouvelles versions au lancement, puis toutes les heures. Quand une version est disponible, un bandeau s'affiche sous la barre d'outils : rien ne s'installe sans un clic sur **Mettre à jour**. On peut aussi lancer la recherche dans **Réglages › Avancées › Mises à jour**, où figure le numéro de version.
+
+Les mises à jour sont signées : Wafari refuse tout fichier qui ne l'est pas avec la clé de Wafari.
 
 ## Si Windows bloque le fichier
 
@@ -24,7 +34,7 @@ Aucune modification du programme ne fait passer un binaire non signé devant ce 
 
 Chaque version publie SHA256SUMS.txt. Dans PowerShell :
 
-    Get-FileHash .\Wafari-1.2.2_x64-setup.exe -Algorithm SHA256
+    Get-FileHash .\Installer-Wafari.exe -Algorithm SHA256
 
 La valeur doit correspondre à la ligne du fichier.
 
