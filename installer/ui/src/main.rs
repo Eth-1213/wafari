@@ -30,6 +30,8 @@ const BOUTONS_A: f32 = 9.3; // secondes : les boutons apparaissent
 const MIN_INSTALL: f32 = 5.0;
 const MIN_DESINSTALL: f32 = 5.0;
 const MIN_MAJ: f32 = 5.0;
+/// Durée du message final (« installé ») : elle est comprise dans le minimum, l'écran ne dépasse donc pas ~5 s + 0,4 s.
+const FIN_MSG: f32 = 1.2;
 
 fn eio(x: f32) -> f32 {
     let x = x.clamp(0.0, 1.0);
@@ -307,22 +309,22 @@ impl Appli {
                 }
             }
             let t = self.el();
-            let plafond = 100.0 * t / self.min_secondes();
+            let plafond = 100.0 * t / (self.min_secondes() - FIN_MSG);
             let cible = self.pourcent_recu.min(plafond);
             // Lissage indépendant du nombre d'images par seconde.
             let dt = self.dernier_frame.elapsed().as_secs_f32().min(0.1);
             self.affiche += (cible - self.affiche) * (1.0 - 0.9f32.powf(dt * 60.0));
-            if self.phase == Phase::Travail && self.pourcent_recu >= 100.0 && t >= self.min_secondes() && self.affiche > 99.4 {
+            if self.phase == Phase::Travail && self.pourcent_recu >= 100.0 && t >= self.min_secondes() - FIN_MSG && self.affiche > 99.4 {
                 self.affiche = 100.0;
                 self.phase = Phase::Fin;
                 self.t_fin = Instant::now();
             }
         }
-        if self.phase == Phase::Fin && self.el_fin() > 1.5 + 0.7 && !self.pret_envoye {
+        if self.phase == Phase::Fin && self.el_fin() > FIN_MSG && !self.pret_envoye {
             self.pret_envoye = true;
             self.fichiers.ecrit("act_pret", "1");
         }
-        if self.pret_envoye && self.el_fin() > 1.5 + 0.7 + 3.0 {
+        if self.pret_envoye && self.el_fin() > FIN_MSG + 0.4 {
             self.quitte(el);
         }
     }
@@ -357,7 +359,7 @@ impl Appli {
         };
         let (dy, op_canvas) = if self.des {
             // La corbeille reste visible pendant tout le travail ; elle ne s'efface qu'à la toute fin (message « désinstallé »).
-            (0.0, if self.phase == Phase::Fin { 1.0 - eio(self.el_fin() / 1.0) } else { 1.0 })
+            (0.0, if self.phase == Phase::Fin { 1.0 - eio(self.el_fin() / FIN_MSG) } else { 1.0 })
         } else if self.phase == Phase::Choix {
             (0.0, 1.0)
         } else {
@@ -380,7 +382,7 @@ impl Appli {
             pourcent,
         };
         // Fondu de sortie de toute la fenêtre.
-        let alpha = if self.phase == Phase::Fin { 1.0 - cl((self.el_fin() - 1.5) / 0.7) } else { 1.0 };
+        let alpha = if self.phase == Phase::Fin { 1.0 - cl((self.el_fin() - (FIN_MSG - 0.7)) / 0.7) } else { 1.0 };
         // Rien n'a changé depuis la dernière image (écran fixe : boutons après l'intro, attente…) : on ne redessine pas.
         let signature = {
             use std::hash::{Hash, Hasher};
