@@ -33,19 +33,37 @@ async function ouvre(query, echelle = 1) {
       const x = t.getContext('2d'); x.drawImage(c, 0, 0);
       const d = x.getImageData(0, 0, w, h), px = d.data;
       const rgb = x.createImageData(w, h), ma = x.createImageData(w, h);
-      // Bords en fondu (intro) : la caméra passe tout près du logo, qui sortirait du cadre et serait coupé net.
-      // Un dégradé très progressif (smootherstep, courbe sans cassure) estompe les bords ; il se resserre à mesure que le
-      // logo se pose, et disparaît quand il tient entièrement dans le cadre (t >= 11,5 s : image finale inchangée).
+      // Bords de l'intro (variante « E3 ») : la caméra passe tout près du logo, qui sortirait du cadre et serait coupé net.
+      // Un flou progressif (de plus en plus fort vers le bord) et un fondu en ovale, qui atteint zéro avant le bord du cadre :
+      // aucune limite visible. Tout se resserre à mesure que le logo se pose, puis disparaît (t >= 11,5 s : image finale inchangée).
       const lisse = u => { u = Math.min(1, Math.max(0, u)); return u * u * u * (u * (u * 6 - 15) + 10); };
-      const m = intro ? 0.34 * (1 - lisse((ms / 1000 - 7.5) / 4.0)) : 0;
-      const mx = Math.max(1, m * w), my = Math.max(1, m * h);
-      for (let i = 0; i < px.length; i += 4) {
-        let a = px[i + 3] / 255;
-        if (m > 0.001) {
-          const k = i / 4, X = k % w, Y = (k / w) | 0;
-          a *= lisse(Math.min(X, w - 1 - X) / mx) * lisse(Math.min(Y, h - 1 - Y) / my);
-          px[i + 3] = a * 255 * 1;
+      const sf = intro ? 1 - lisse((ms / 1000 - 7.5) / 4.0) : 0;
+      if (sf > 0.001) {
+        const echelle = w / 480, flou = 36 * sf * echelle;
+        const niv = [0, 0.08, 0.25, 0.55, 1].map(k => k * flou);
+        const imgs = niv.map(r => {
+          if (r < 0.3) return px;
+          const c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
+          const x2 = c2.getContext('2d'); x2.filter = `blur(${r}px)`; x2.drawImage(c, 0, 0);
+          return x2.getImageData(0, 0, w, h).data;
+        });
+        const rfin = 0.96 + (1 - sf) * 1.04, larg = 0.62 * sf + 0.02 * (1 - sf);
+        const sortie = new Uint8ClampedArray(px.length);
+        for (let k = 0; k < w * h; k++) {
+          const X = k % w, Y = (k / w) | 0, r = Math.hypot((X - w / 2) / (w / 2), (Y - h / 2) / (h / 2)), j = 4 * k;
+          if (r >= rfin) continue;
+          const idx = Math.min(1, Math.max(0, (r - 0.18) / (rfin - 0.18))) * 4, i0 = Math.min(3, Math.floor(idx)), tt = idx - i0;
+          const A = imgs[i0], B = imgs[i0 + 1], a1 = A[j + 3] / 255, a2 = B[j + 3] / 255;
+          const pa = a1 * (1 - tt) + a2 * tt;
+          if (pa <= 0) continue;
+          const f = Math.min(1, Math.max(0, lisse((rfin - r) / larg) + (Math.random() - 0.5) * 0.024));
+          for (let c3 = 0; c3 < 3; c3++) sortie[j + c3] = ((A[j + c3] * a1) * (1 - tt) + (B[j + c3] * a2) * tt) / pa;
+          sortie[j + 3] = pa * f * 255;
         }
+        px.set(sortie);
+      }
+      for (let i = 0; i < px.length; i += 4) {
+        const a = px[i + 3] / 255;
         rgb.data[i] = px[i] * a; rgb.data[i + 1] = px[i + 1] * a; rgb.data[i + 2] = px[i + 2] * a; rgb.data[i + 3] = 255;
         ma.data[i] = ma.data[i + 1] = ma.data[i + 2] = px[i + 3]; ma.data[i + 3] = 255;
       }
