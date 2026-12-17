@@ -17,6 +17,10 @@ CRCCheck off
 !ifndef REPO
   !define REPO "https://github.com/Gmo657/wafari"
 !endif
+; Adresse du fichier latest.json (dans le dépôt, branche principale).
+!ifndef LATEST
+  !define LATEST "https://raw.githubusercontent.com/Gmo657/wafari/main/latest.json"
+!endif
 !ifndef EXE
   !define EXE "wafari.exe"
 !endif
@@ -54,7 +58,7 @@ Function Telecharger
   Delete "$PLUGINSDIR\fin"
   Delete "$PLUGINSDIR\setup.exe"
   System::Call 'kernel32::SetEnvironmentVariable(t "MAJ_DIR", t "$PLUGINSDIR")'
-  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -WindowStyle Hidden -Command "$$ErrorActionPreference='Stop'; $$d=$$env:MAJ_DIR; try { [Net.ServicePointManager]::SecurityProtocol=3072; $$g='${REPO}/releases'; $$p='windows-x86_64'; try{ if([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64'){ $$p='windows-aarch64' } }catch{}; $$j=(New-Object Net.WebClient).DownloadString($$g+'/latest/download/latest.json') | ConvertFrom-Json; $$u=$$j.platforms.$$p.url; if(-not $$u){ $$u=$$j.platforms.'windows-x86_64'.url }; if($$u -notlike ($$g+'/download/*')){throw 'adresse'}; $$r=[Net.WebRequest]::Create($$u).GetResponse(); $$t=$$r.ContentLength; $$s=$$r.GetResponseStream(); $$f=[IO.File]::Create($$d+'\setup.exe'); $$b=New-Object byte[] 32768; $$n=0; while(($$k=$$s.Read($$b,0,$$b.Length)) -gt 0){ $$f.Write($$b,0,$$k); $$n+=$$k; try{[IO.File]::WriteAllText($$d+'\pct',[string][int][math]::Floor(100*$$n/$$t))}catch{} }; $$f.Close(); if($$n -ne $$t){throw 'incomplet'}; $$v='ok' } catch { $$v='ko' }; [IO.File]::WriteAllText($$d+'\fin',$$v)"` SW_HIDE
+  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -WindowStyle Hidden -Command "$$ErrorActionPreference='Stop'; $$d=$$env:MAJ_DIR; try { [Net.ServicePointManager]::SecurityProtocol=3072; $$g='${REPO}/releases'; $$p='windows-x86_64'; try{ if([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64'){ $$p='windows-aarch64' } }catch{}; $$j=(New-Object Net.WebClient).DownloadString('${LATEST}') | ConvertFrom-Json; $$u=$$j.platforms.$$p.url; if(-not $$u){ $$u=$$j.platforms.'windows-x86_64'.url }; if($$u -notlike ($$g+'/download/*')){throw 'adresse'}; $$r=[Net.WebRequest]::Create($$u).GetResponse(); $$t=$$r.ContentLength; $$s=$$r.GetResponseStream(); $$f=[IO.File]::Create($$d+'\setup.exe'); $$b=New-Object byte[] 32768; $$n=0; while(($$k=$$s.Read($$b,0,$$b.Length)) -gt 0){ $$f.Write($$b,0,$$k); $$n+=$$k; try{[IO.File]::WriteAllText($$d+'\pct',[string][int][math]::Floor(100*$$n/$$t))}catch{} }; $$f.Close(); if($$n -ne $$t){throw 'incomplet'}; $$v='ok' } catch { $$v='ko' }; [IO.File]::WriteAllText($$d+'\fin',$$v)"` SW_HIDE
 FunctionEnd
 
 Function Lire

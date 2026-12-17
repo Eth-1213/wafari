@@ -32,11 +32,9 @@ Aucune modification du programme ne fait passer un binaire non signé devant ce 
 
 ## Vérifier le fichier
 
-Chaque version publie SHA256SUMS.txt. Dans PowerShell :
+La release ne publie plus de fichier de sommes. Pour comparer deux téléchargements, ou noter l'empreinte du fichier, dans PowerShell :
 
     Get-FileHash .\Installer-Wafari.exe -Algorithm SHA256
-
-La valeur doit correspondre à la ligne du fichier.
 
 ## Rendre l'installeur conforme
 

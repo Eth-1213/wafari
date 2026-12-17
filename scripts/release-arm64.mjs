@@ -72,7 +72,7 @@ let latest = null;
 const local = join(sortie, 'latest.json');
 if (existsSync(local)) latest = JSON.parse(readFileSync(local, 'utf8'));
 else {
-  try { const r = await fetch(`${repo}/releases/download/v${version}/latest.json`); if (r.ok) latest = await r.json(); } catch { /* pas de réseau : on repart de zéro */ }
+  try { const r = await fetch(`${repo.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/main/latest.json`); if (r.ok) latest = await r.json(); } catch { /* pas de réseau : on repart de zéro */ }
 }
 latest ??= { version, pub_date: new Date().toISOString(), platforms: {} };
 latest.platforms['windows-aarch64'] = {
@@ -83,4 +83,6 @@ writeFileSync(local, JSON.stringify(latest, null, 2));
 if (!latest.platforms['windows-x86_64']) console.warn('\nAttention : latest.json ne contient pas encore la ligne windows-x86_64 (publie d\'abord la version x64).');
 
 console.log(`\nFichiers ARM64 : ${sortie}`);
-console.log(`Pour publier (quand tu es prêt) :\n  gh release upload v${version} "${join(sortie, nom)}" "${join(sortie, nom)}.sig" "${local}" --clobber -R ${repo.replace('https://github.com/', '')}`);
+console.log(`Pour publier (quand tu es prêt) :
+  1. gh release upload v${version} "${join(sortie, nom)}" --clobber -R ${repo.replace('https://github.com/', '')}
+  2. copier ${local} à la racine du dépôt (latest.json), puis commit et push sur main : c'est ce fichier que les mises à jour lisent.`);

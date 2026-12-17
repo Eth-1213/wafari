@@ -55,7 +55,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY5N0RDREY2N0E4QjA5OTEKUldTUkNZdDY5czE5K1NLNjY4Qi9uUzVJVVVxTzkyei9Mb0lGa0JHSXk2RHF1NHZDOVBjS3NWK28K",
       "endpoints": [
-        "https://github.com/Gmo657/wafari/releases/latest/download/latest.json"
+        "https://raw.githubusercontent.com/Gmo657/wafari/main/latest.json"
       ],
       "windows": {
         "installMode": "passive"
