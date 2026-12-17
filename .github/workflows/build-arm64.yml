@@ -17,6 +17,12 @@ jobs:
         with:
           node-version: 20
       - uses: dtolnay/rust-toolchain@stable
+      # Garde les bibliothèques déjà compilées d'une construction à l'autre (cache GitHub Actions du dépôt).
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri
+            installer/ui
       - name: Version
         shell: pwsh
         run: |
