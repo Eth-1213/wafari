@@ -27,9 +27,9 @@ use winit::window::{CursorIcon, Window, WindowId};
 const FPS_INTRO: f32 = 24.0;
 const RAMPE: f32 = 3.9; // secondes : W -> flèche
 const BOUTONS_A: f32 = 9.3; // secondes : les boutons apparaissent
-const MIN_INSTALL: f32 = 5.0;
-const MIN_DESINSTALL: f32 = 5.0;
-const MIN_MAJ: f32 = 5.0;
+const MIN_INSTALL: f32 = 0.0;
+const MIN_DESINSTALL: f32 = 0.0;
+const MIN_MAJ: f32 = 0.0;
 /// Durée du message final (« installé ») : elle est comprise dans le minimum, l'écran ne dépasse donc pas ~5 s + 0,4 s.
 const FIN_MSG: f32 = 1.2;
 
@@ -309,12 +309,13 @@ impl Appli {
                 }
             }
             let t = self.el();
-            let plafond = 100.0 * t / (self.min_secondes() - FIN_MSG);
+            let base = (self.min_secondes() - FIN_MSG).max(0.0);
+            let plafond = if base <= 0.0 { 100.0 } else { 100.0 * t / base };
             let cible = self.pourcent_recu.min(plafond);
             // Lissage indépendant du nombre d'images par seconde.
             let dt = self.dernier_frame.elapsed().as_secs_f32().min(0.1);
             self.affiche += (cible - self.affiche) * (1.0 - 0.9f32.powf(dt * 60.0));
-            if self.phase == Phase::Travail && self.pourcent_recu >= 100.0 && t >= self.min_secondes() - FIN_MSG && self.affiche > 99.4 {
+            if self.phase == Phase::Travail && self.pourcent_recu >= 100.0 && t >= base && self.affiche > 99.4 {
                 self.affiche = 100.0;
                 self.phase = Phase::Fin;
                 self.t_fin = Instant::now();
