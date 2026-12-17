@@ -52,6 +52,8 @@ struct Demande {
     nom: String,
     i: usize,
     e: f32,
+    /// Largeur de l'image en points (600 : installation / mise à jour ; 480 : corbeille).
+    li: f32,
 }
 
 struct Prete {
@@ -65,7 +67,7 @@ struct Prete {
 
 fn prepare(pack: &Pack, dem: &Demande) -> Option<Prete> {
     let (w, h, d) = pack.image(&dem.nom, dem.i)?;
-    let k = (draw::LARGEUR * dem.e) / w as f32;
+    let k = (dem.li * dem.e) / w as f32;
     let (w2, h2, d2) = if (k - 1.0).abs() < 0.002 {
         (w, h, d)
     } else {
@@ -265,7 +267,7 @@ impl Appli {
         let cle = (nom.to_string(), i, (e * 100.0) as u32);
         if self.demande.as_ref() != Some(&cle) {
             self.demande = Some(cle);
-            let dem = Demande { nom: nom.to_string(), i, e };
+            let dem = Demande { nom: nom.to_string(), i, e, li: if self.des { 480.0 } else { 600.0 } };
             if self.prete.is_none() {
                 // Toute première image : tout de suite (sinon la fenêtre s'ouvrirait vide).
                 self.prete = prepare(&self.pack, &dem);
@@ -353,6 +355,7 @@ impl Appli {
         let vue = Vue {
             des: self.des,
             image: img.as_ref().map(|(w, h, d)| (d.as_slice(), *w, *h)),
+            largeur_image: if self.des { 480.0 } else { 600.0 },
             hauteur_canvas: hc,
             decalage_y: dy,
             opacite_canvas: op_canvas,
@@ -786,10 +789,10 @@ fn main() {
         let n = 40;
         for k in 0..n {
             let t0 = Instant::now();
-            let pr = prepare(&pack, &Demande { nom: "intro".into(), i: 100 + k, e }).expect("image");
+            let pr = prepare(&pack, &Demande { nom: "intro".into(), i: 100 + k, e, li: 600.0 }).expect("image");
             let (w, h, d) = (pr.w, pr.h, pr.d.clone());
             t_dec += t0.elapsed().as_secs_f64();
-            let vue = Vue { des: false, image: Some((d.as_slice(), w, h)), hauteur_canvas: HAUTEUR - 128.0, decalage_y: 0.0, opacite_canvas: 1.0, opacite_fond: 1.0,
+            let vue = Vue { des: false, image: Some((d.as_slice(), w, h)), largeur_image: 600.0, hauteur_canvas: HAUTEUR - 128.0, decalage_y: 0.0, opacite_canvas: 1.0, opacite_fond: 1.0,
                 opacite_choix: val("--choix").and_then(|s| s.parse().ok()).unwrap_or(1.0), opacite_prog: 0.0, survol: None, appui: None, garde: true, texte: "", pourcent: 0.0 };
             let mut pm = Pixmap::new((FEN_L * e) as u32, (FEN_H * e) as u32).unwrap();
             let t1 = Instant::now();
@@ -884,6 +887,7 @@ fn essai_png(pack: &Pack, polices: &Polices, des: bool, sortie: &str, el: Option
     let vue = Vue {
         des,
         image: Some((&d, w, h)),
+        largeur_image: if des { 480.0 } else { 600.0 },
         hauteur_canvas: hc,
         decalage_y: if travail && !des { -8.0 * adoucit(t / 1.8) } else { 0.0 },
         opacite_canvas: if des && travail { 1.0 - eio((t - 1.6) / 2.2) } else { 1.0 },

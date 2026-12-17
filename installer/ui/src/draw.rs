@@ -41,6 +41,8 @@ pub struct Vue<'a> {
     pub des: bool,
     /// Image de l'animation (RGBA) et sa taille.
     pub image: Option<(&'a [u8], u32, u32)>,
+    /// Largeur de l'image en points (600 pour l'installation et la mise à jour, 480 pour la corbeille) ; elle est centrée sur le canvas.
+    pub largeur_image: f32,
     pub hauteur_canvas: f32,
     pub decalage_y: f32,
     pub opacite_canvas: f32,
@@ -153,9 +155,6 @@ pub fn zone(hauteur_canvas: f32, b: Bouton) -> (f32, f32, f32, f32) {
 /// Dessine toute la fenêtre dans `pm` (taille physique) avec l'échelle `e` (pixels par point).
 fn dessine_contenu(pm: &mut Pixmap, p: &Polices, v: &Vue, e: f32) {
 
-    // Animation (image du canvas), avec décalage vertical et fondu éventuels.
-    dessine_image(pm, v, e, 0.0, 0.0);
-
     let bas = v.hauteur_canvas;
     let hbas = HAUTEUR - bas;
     let centre = bas + hbas / 2.0;
@@ -236,14 +235,17 @@ fn premultiplie(d: &[u8]) -> Vec<u8> {
     d.to_vec()
 }
 
-/// Pose l'image de l'animation (sans copie), à (ox, oy) pixels, avec décalage vertical et fondu éventuels.
-fn dessine_image(pm: &mut Pixmap, v: &Vue, e: f32, ox: f32, oy: f32) {
+/// Pose l'image de l'animation (sans copie), centrée sur le canvas, avec décalage vertical et fondu éventuels.
+/// L'image peut être plus grande que le canvas (600 × 590 points) : elle déborde sur la marge transparente de la fenêtre.
+fn dessine_image(pm: &mut Pixmap, v: &Vue, e: f32) {
     if let Some((d, w, h)) = v.image {
         if let Some(src) = tiny_skia::PixmapRef::from_bytes(d, w, h) {
-            let mut k = (LARGEUR * e) / w as f32;
+            let mut k = (v.largeur_image * e) / w as f32;
             if (k - 1.0).abs() < 0.002 {
                 k = 1.0; // déjà à la bonne taille : simple copie
             }
+            let hi = h as f32 * k / e; // hauteur de l'image en points
+            let (ox, oy) = ((DX + LARGEUR / 2.0 - v.largeur_image / 2.0) * e, (DY + v.hauteur_canvas / 2.0 - hi / 2.0) * e);
             let mut pp = PixmapPaint::default();
             pp.opacity = v.opacite_canvas.clamp(0.0, 1.0);
             pp.quality = tiny_skia::FilterQuality::Bilinear;
@@ -302,9 +304,9 @@ pub fn dessine(pm: &mut Pixmap, p: &Polices, v: &Vue, e: f32) {
             degrade(pm, o, v.hauteur_canvas, e);
         }
     }
-    // Avant l'apparition des boutons et de l'avancement, il n'y a que l'image : on la pose directement (pas de calque intermédiaire).
+    // L'image se pose directement dans la fenêtre (elle déborde du contenu) ; boutons et avancement viennent par-dessus.
+    dessine_image(pm, v, e);
     if v.opacite_choix <= 0.01 && v.opacite_prog <= 0.01 {
-        dessine_image(pm, v, e, DX * e, DY * e);
         return;
     }
     if let Some(mut contenu) = Pixmap::new((LARGEUR * e) as u32, (HAUTEUR * e) as u32) {

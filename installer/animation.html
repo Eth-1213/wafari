@@ -3760,7 +3760,9 @@ try {
   const _scc = R.setClearColor.bind(R), basEl = document.getElementById('bas');
   R.setClearColor = c => { if (ALPHA) _scc(0x000000, 0); else _scc(c); document.body.style.background = '#' + new THREE.Color(c).getHexString(); };
   const sc = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 60);
+  /* Pré-calcul (?alpha) : canvas plus grand que 472 px de haut -> le champ de vision grandit d'autant, le logo garde la même taille en pixels. */
+  const FOV = ALPHA ? 2 * Math.atan(Math.tan(15 * Math.PI / 180) * H / 472) * 180 / Math.PI : 30;
+  const cam = new THREE.PerspectiveCamera(FOV, W / H, 0.1, 60);
 
   sc.add(new THREE.HemisphereLight(0xdfeaff, 0x303040, 0.9));
   const key = new THREE.DirectionalLight(0xffffff, 2.4);

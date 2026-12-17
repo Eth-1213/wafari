@@ -12,20 +12,20 @@ const sortie = join(racine, 'installer/ui/assets');
 mkdirSync(sortie, { recursive: true });
 const SEUL = process.env.SEULEMENT; // « des » : ne refait que la corbeille
 const ECHELLE_DES = +(process.env.ECHELLE_DES ?? 2); // la corbeille est dessinée en double résolution (écrans nets)
-const ECHELLE_INS = +(process.env.ECHELLE_INS ?? 1.5); // l'animation d'installation : 1,5× la résolution (plus net, fichier plus gros)
+const ECHELLE_INS = +(process.env.ECHELLE_INS ?? 1.4); // l'animation d'installation : 1,5× la résolution (plus net, fichier plus gros)
 const FPS = 24, QUALITE = +(process.env.QUALITE ?? 0.8);
 
 const nav = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
 // Ouvre la page avec une horloge virtuelle : chaque image est calculée au temps voulu, sans dépendre de la vitesse de l'ordinateur.
-async function ouvre(query, echelle = 1) {
-  const p = await nav.newPage({ viewport: { width: 480, height: 600 }, deviceScaleFactor: echelle });
+async function ouvre(query, echelle = 1, vp = { width: 480, height: 600 }) {
+  const p = await nav.newPage({ viewport: vp, deviceScaleFactor: echelle });
   p.on('pageerror', e => console.log('ERR', e.message));
   await p.addInitScript(() => {
     let maintenant = 0, rappel = null;
     performance.now = () => maintenant;
     window.requestAnimationFrame = f => { rappel = f; return 1; };
-    window.__image = (ms, q, intro) => {
+    window.__image = (ms, q, intro, rect) => {
       maintenant = ms; const f = rappel; rappel = null; if (f) f(ms);
       // Fond transparent : on sépare la couleur (multipliée par l'opacité, sur noir) et l'opacité (image en gris).
       const c = document.getElementById('cv'), w = c.width, h = c.height;
@@ -39,7 +39,7 @@ async function ouvre(query, echelle = 1) {
       const lisse = u => { u = Math.min(1, Math.max(0, u)); return u * u * u * (u * (u * 6 - 15) + 10); };
       const sf = intro ? 1 - lisse((ms / 1000 - 7.5) / 4.0) : 0;
       if (sf > 0.001) {
-        const echelle = w / 480, flou = 36 * sf * echelle;
+        const echelle = w / c.clientWidth, flou = 44 * sf * echelle;
         const niv = [0, 0.08, 0.25, 0.55, 1].map(k => k * flou);
         const imgs = niv.map(r => {
           if (r < 0.3) return px;
@@ -62,6 +62,16 @@ async function ouvre(query, echelle = 1) {
         }
         px.set(sortie);
       }
+      if (rect) {
+        // Fondu de sécurité sur les bords du cadre (rectangulaire, très doux) : pendant la mise en place le logo peut encore
+        // le toucher ; il se resserre ensuite jusqu'à une marge fixe, que le logo final ne touche pas.
+        const mr = 0.08 + (intro ? 0.17 * (1 - lisse((ms / 1000 - 8.8) / 2.4)) : 0);
+        const mx = Math.max(1, mr * w), my = Math.max(1, mr * h);
+        for (let k = 0; k < w * h; k++) {
+          const X = k % w, Y = (k / w) | 0;
+          px[4 * k + 3] *= lisse(Math.min(X, w - 1 - X) / mx) * lisse(Math.min(Y, h - 1 - Y) / my);
+        }
+      }
       for (let i = 0; i < px.length; i += 4) {
         const a = px[i + 3] / 255;
         rgb.data[i] = px[i] * a; rgb.data[i + 1] = px[i + 1] * a; rgb.data[i + 2] = px[i + 2] * a; rgb.data[i + 3] = 255;
@@ -75,10 +85,10 @@ async function ouvre(query, echelle = 1) {
   await p.waitForTimeout(800);
   return p;
 }
-async function images(p, temps, intro = false) {
+async function images(p, temps, intro = false, rect = false) {
   const out = []; let dim = null;
   for (const t of temps) {
-    const [w, h, url, masque] = await p.evaluate(([ms, q, intro]) => window.__image(ms, q, intro), [t * 1000, QUALITE, intro]);
+    const [w, h, url, masque] = await p.evaluate(([ms, q, intro, rect]) => window.__image(ms, q, intro, rect), [t * 1000, QUALITE, intro, rect]);
     dim = [w, h]; out.push([Buffer.from(url.split(',')[1], 'base64'), Buffer.from(masque.split(',')[1], 'base64')]);
   }
   return { dim, out };
@@ -103,20 +113,21 @@ function pack(segments) {
 // --- Installation : intro (11,5 s) puis, après le clic, W -> flèche (3,9 s) et boucle de la flèche (une période).
 let intro, rampe, boucle;
 if (!SEUL) {
-const pa = await ouvre('?demo', ECHELLE_INS);
+const VP = { width: 600, height: 718 }; // canvas de 600 × 590 (au lieu de 480 × 472) : le logo ne touche plus les bords
+  const pa = await ouvre('?demo', ECHELLE_INS, VP);
 if (process.env.APERCU) { // essai : quelques images (couleur + opacité) dans le dossier donné, puis on s'arrête
   for (const t of [1, 2, 3, 5, 7, 9, 10.5, 11.5]) {
-    const { out } = await images(pa, [t], true);
+    const { out, dim } = await images(pa, [t], true, true); if (t === 1) console.log("dim", dim);
     writeFileSync(join(process.env.APERCU, `c${t}.jpg`), out[0][0]); writeFileSync(join(process.env.APERCU, `m${t}.jpg`), out[0][1]);
   }
   await nav.close(); process.exit(0);
 }
-intro = await images(pa, suite(Math.round(11.5 * FPS) + 1, 1 / FPS), true);
+intro = await images(pa, suite(Math.round(11.5 * FPS) + 1, 1 / FPS), true, true);
 await pa.close();
-const pb = await ouvre('?demo&t=99&apres=0', ECHELLE_INS);
+const pb = await ouvre('?demo&t=99&apres=0', ECHELLE_INS, VP);
 const RAMPE = 3.9, PERIODE = 2 * Math.PI / 2.6, NB_RAMPE = Math.round(RAMPE * FPS), NB_BOUCLE = Math.round(PERIODE * FPS);
-rampe = await images(pb, suite(NB_RAMPE, RAMPE / NB_RAMPE));
-boucle = await images(pb, Array.from({ length: NB_BOUCLE }, (_, i) => RAMPE + i * PERIODE / NB_BOUCLE));
+rampe = await images(pb, suite(NB_RAMPE, RAMPE / NB_RAMPE), false, true);
+boucle = await images(pb, Array.from({ length: NB_BOUCLE }, (_, i) => RAMPE + i * PERIODE / NB_BOUCLE), false, true);
 await pb.close();
 writeFileSync(join(sortie, 'installation.pack'), pack([
   { nom: 'intro', fps: FPS, ...intro }, { nom: 'rampe', fps: FPS, ...rampe }, { nom: 'boucle', fps: Math.round(NB_BOUCLE / PERIODE * 1000), ...boucle },
