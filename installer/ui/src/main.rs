@@ -13,6 +13,8 @@ use pack::Pack;
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tiny_skia::Pixmap;
 use winit::application::ApplicationHandler;
@@ -45,6 +47,57 @@ struct Fichiers {
     dir: PathBuf,
 }
 /// Petit journal (%TEMP%\wafari-ui.log) : si la fenêtre 3D ne s'ouvre pas, on sait pourquoi.
+/// Image demandée au fil de préparation (décodage + mise à l'échelle à la taille exacte de l'écran, hors du fil de la fenêtre).
+struct Demande {
+    nom: String,
+    i: usize,
+    e: f32,
+}
+
+struct Prete {
+    nom: String,
+    i: usize,
+    e: f32,
+    w: u32,
+    h: u32,
+    d: Arc<Vec<u8>>,
+}
+
+fn prepare(pack: &Pack, dem: &Demande) -> Option<Prete> {
+    let (w, h, d) = pack.image(&dem.nom, dem.i)?;
+    let k = (draw::LARGEUR * dem.e) / w as f32;
+    let (w2, h2, d2) = if (k - 1.0).abs() < 0.002 {
+        (w, h, d)
+    } else {
+        let (tw, th) = (((w as f32 * k).round() as u32).max(1), ((h as f32 * k).round() as u32).max(1));
+        let mut pm = Pixmap::new(tw, th)?;
+        let src = tiny_skia::PixmapRef::from_bytes(&d, w, h)?;
+        let mut pp = tiny_skia::PixmapPaint::default();
+        pp.quality = tiny_skia::FilterQuality::Bilinear;
+        pm.draw_pixmap(0, 0, src, &pp, tiny_skia::Transform::from_scale(tw as f32 / w as f32, th as f32 / h as f32), None);
+        (tw, th, pm.take())
+    };
+    Some(Prete { nom: dem.nom.clone(), i: dem.i, e: dem.e, w: w2, h: h2, d: Arc::new(d2) })
+}
+
+fn lance_travailleur(pack: Arc<Pack>) -> (Sender<Demande>, Receiver<Prete>) {
+    let (tx, rx) = channel::<Demande>();
+    let (tx2, rx2) = channel::<Prete>();
+    std::thread::spawn(move || {
+        while let Ok(mut dem) = rx.recv() {
+            while let Ok(d2) = rx.try_recv() {
+                dem = d2; // seule la plus récente compte
+            }
+            if let Some(p) = prepare(&pack, &dem) {
+                if tx2.send(p).is_err() {
+                    return;
+                }
+            }
+        }
+    });
+    (tx, rx2)
+}
+
 fn journal(msg: &str) {
     use std::io::Write;
     let chemin = std::env::temp_dir().join("wafari-ui.log");
@@ -84,7 +137,7 @@ struct Appli {
     des: bool,
     /// Mise à jour de Wafari : la flèche est déjà formée, pas de boutons ; l'avancement vient du fichier « etat ».
     maj: bool,
-    pack: Pack,
+    pack: Arc<Pack>,
     polices: Polices,
     fenetre: Option<Rc<Window>>,
     #[cfg(not(windows))]
@@ -102,7 +155,11 @@ struct Appli {
     survol: Option<Bouton>,
     appui: Option<Bouton>,
     echelle: f32,
-    cache: Option<(String, usize, u32, u32, Vec<u8>)>,
+    trav: Option<(Sender<Demande>, Receiver<Prete>)>,
+    signature: Option<u64>,
+    pm: Option<Pixmap>,
+    prete: Option<Prete>,
+    demande: Option<(String, usize, u32)>,
     /// Rendu 3D temps réel (carte graphique) : prêt à temps, il remplace les images pré-calculées.
     pret_envoye: bool,
     web_ecrit: bool,
@@ -186,7 +243,7 @@ impl Appli {
     }
 
     /// Image de l'animation à afficher maintenant.
-    fn image(&mut self) -> Option<(u32, u32, Vec<u8>)> {
+    fn image(&mut self, e: f32) -> Option<(u32, u32, Arc<Vec<u8>>)> {
         let (nom, i): (&str, usize) = if self.des {
             if self.phase == Phase::Choix { ("fixe", 0) } else { ("ouvre", (self.el() * 24.0) as usize) }
         } else if self.phase == Phase::Choix {
@@ -205,14 +262,23 @@ impl Appli {
         };
         let n = self.pack.segment(nom)?.images.len();
         let i = i.min(n.saturating_sub(1));
-        if let Some((cn, ci, w, h, d)) = &self.cache {
-            if cn == nom && *ci == i {
-                return Some((*w, *h, d.clone()));
+        let cle = (nom.to_string(), i, (e * 100.0) as u32);
+        if self.demande.as_ref() != Some(&cle) {
+            self.demande = Some(cle);
+            let dem = Demande { nom: nom.to_string(), i, e };
+            if self.prete.is_none() {
+                // Toute première image : tout de suite (sinon la fenêtre s'ouvrirait vide).
+                self.prete = prepare(&self.pack, &dem);
+            } else if let Some((tx, _)) = &self.trav {
+                let _ = tx.send(dem);
             }
         }
-        let (w, h, d) = self.pack.image(nom, i)?;
-        self.cache = Some((nom.to_string(), i, w, h, d.clone()));
-        Some((w, h, d))
+        if let Some((_, rx)) = &self.trav {
+            while let Ok(p) = rx.try_recv() {
+                self.prete = Some(p);
+            }
+        }
+        self.prete.as_ref().map(|p| (p.w, p.h, p.d.clone()))
     }
 
     fn avance(&mut self, el: &ActiveEventLoop) {
@@ -257,7 +323,7 @@ impl Appli {
             return;
         };
         let e = taille.width as f32 / FEN_L;
-        let img = self.image();
+        let img = self.image(e);
         let hc = self.hauteur_canvas();
         let el = if self.phase == Phase::Choix { 0.0 } else { self.el() };
         let (texte, pourcent, op_prog): (String, f32, f32) = match self.phase {
@@ -299,10 +365,28 @@ impl Appli {
             texte: &texte,
             pourcent,
         };
-        let Some(mut pm) = Pixmap::new(taille.width, taille.height) else { return };
-        draw::dessine(&mut pm, &self.polices, &vue, e);
         // Fondu de sortie de toute la fenêtre.
         let alpha = if self.phase == Phase::Fin { 1.0 - cl((self.el_fin() - 1.5) / 0.7) } else { 1.0 };
+        // Rien n'a changé depuis la dernière image (écran fixe : boutons après l'intro, attente…) : on ne redessine pas.
+        let signature = {
+            use std::hash::{Hash, Hasher};
+            let mut hs = std::collections::hash_map::DefaultHasher::new();
+            (
+                img.as_ref().map(|(_, _, d)| Arc::as_ptr(d) as usize),
+                (taille.width, taille.height, self.des, vue.hauteur_canvas.to_bits(), vue.decalage_y.to_bits()),
+                (vue.opacite_canvas.to_bits(), vue.opacite_fond.to_bits(), vue.opacite_choix.to_bits(), vue.opacite_prog.to_bits(), alpha.to_bits()),
+                (format!("{:?}{:?}", vue.survol, vue.appui), vue.garde, vue.texte, vue.pourcent.to_bits()),
+            )
+                .hash(&mut hs);
+            hs.finish()
+        };
+        if self.web_ecrit && self.signature == Some(signature) {
+            self.dernier_frame = Instant::now();
+            return;
+        }
+        self.signature = Some(signature);
+        let Some(mut pm) = self.pm.take().filter(|p| p.width() == taille.width && p.height() == taille.height).or_else(|| Pixmap::new(taille.width, taille.height)) else { return };
+        draw::dessine(&mut pm, &self.polices, &vue, e);
         let _ = (w, h);
         #[cfg(windows)]
         plateforme::presente(&fen, &pm, alpha);
@@ -320,6 +404,7 @@ impl Appli {
                 let _ = buf.present();
             }
         }
+        self.pm = Some(pm);
         if !self.web_ecrit {
             self.web_ecrit = true;
             self.fichiers.ecrit("web", "ok");
@@ -527,11 +612,11 @@ mod plateforme {
             let bmp = CreateDIBSection(mem, &bi, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0);
             if !bmp.is_null() && !bits.is_null() {
                 let dst = std::slice::from_raw_parts_mut(bits as *mut u8, (w * ht * 4) as usize);
+                // RGBA -> BGRA, 4 octets d'un coup (le compilateur en fait des instructions vectorielles).
                 for (d, s) in dst.chunks_exact_mut(4).zip(pm.data().chunks_exact(4)) {
-                    d[0] = s[2];
-                    d[1] = s[1];
-                    d[2] = s[0];
-                    d[3] = s[3];
+                    let v = u32::from_le_bytes([s[0], s[1], s[2], s[3]]);
+                    let o = (v & 0xFF00_FF00) | ((v & 0xFF) << 16) | ((v >> 16) & 0xFF);
+                    d.copy_from_slice(&o.to_le_bytes());
                 }
                 let ancien = SelectObject(mem, bmp);
                 let taille = SIZE { cx: w, cy: ht };
@@ -692,6 +777,34 @@ fn main() {
     journal(&format!("démarrage {:?}", &args[1..]));
     let val = |nom: &str| args.iter().position(|a| a == nom).and_then(|i| args.get(i + 1)).cloned();
     let des = args.iter().any(|a| a == "--desinstaller");
+    // Mesure : --bench  (temps par étape pour une image de l'animation, à l'échelle indiquée par --echelle)
+    if args.iter().any(|a| a == "--bench") {
+        let e: f32 = val("--echelle").and_then(|s| s.parse().ok()).unwrap_or(2.0);
+        let pack = Pack::ouvre(&PathBuf::from(val("--pack").unwrap_or_else(|| "assets/installation.pack".into()))).expect("pack");
+        let polices = Polices::charge().expect("polices");
+        let (mut t_dec, mut t_dess, mut t_conv) = (0.0, 0.0, 0.0);
+        let n = 40;
+        for k in 0..n {
+            let t0 = Instant::now();
+            let pr = prepare(&pack, &Demande { nom: "intro".into(), i: 100 + k, e }).expect("image");
+            let (w, h, d) = (pr.w, pr.h, pr.d.clone());
+            t_dec += t0.elapsed().as_secs_f64();
+            let vue = Vue { des: false, image: Some((d.as_slice(), w, h)), hauteur_canvas: HAUTEUR - 128.0, decalage_y: 0.0, opacite_canvas: 1.0, opacite_fond: 1.0,
+                opacite_choix: val("--choix").and_then(|s| s.parse().ok()).unwrap_or(1.0), opacite_prog: 0.0, survol: None, appui: None, garde: true, texte: "", pourcent: 0.0 };
+            let mut pm = Pixmap::new((FEN_L * e) as u32, (FEN_H * e) as u32).unwrap();
+            let t1 = Instant::now();
+            draw::dessine(&mut pm, &polices, &vue, e);
+            t_dess += t1.elapsed().as_secs_f64();
+            let t2 = Instant::now();
+            let mut sortie = vec![0u8; pm.data().len()];
+            for (d, s) in sortie.chunks_exact_mut(4).zip(pm.data().chunks_exact(4)) { d[0] = s[2]; d[1] = s[1]; d[2] = s[0]; d[3] = s[3]; }
+            t_conv += t2.elapsed().as_secs_f64();
+            std::hint::black_box(&sortie);
+        }
+        let f = 1000.0 / n as f64;
+        eprintln!("échelle {e} : préparation (autre fil) {:.1} ms, dessin (fil de la fenêtre) {:.1} ms, conversion {:.1} ms par image", t_dec * f, t_dess * f, t_conv * f);
+        return;
+    }
     let dir = PathBuf::from(val("--dir").unwrap_or_else(|| ".".into()));
     let fichiers = Fichiers { dir };
     let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default();
@@ -715,6 +828,8 @@ fn main() {
         fichiers.ecrit("web", "ko");
         return;
     };
+    let pack = Arc::new(pack);
+    let trav = Some(lance_travailleur(pack.clone()));
     let mut appli = Appli {
         fichiers,
         des,
@@ -737,7 +852,11 @@ fn main() {
         survol: None,
         appui: None,
         echelle: 1.0,
-        cache: None,
+        trav,
+        signature: None,
+        pm: None,
+        prete: None,
+        demande: None,
         pret_envoye: false,
         web_ecrit: false,
         ferme_par_nous: false,

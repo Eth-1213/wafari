@@ -154,15 +154,7 @@ pub fn zone(hauteur_canvas: f32, b: Bouton) -> (f32, f32, f32, f32) {
 fn dessine_contenu(pm: &mut Pixmap, p: &Polices, v: &Vue, e: f32) {
 
     // Animation (image du canvas), avec décalage vertical et fondu éventuels.
-    if let Some((d, w, h)) = v.image {
-        if let Some(src) = tiny_skia::IntSize::from_wh(w, h).and_then(|s| Pixmap::from_vec(premultiplie(d), s)) {
-            let k = (LARGEUR * e) / w as f32;
-            let mut pp = PixmapPaint::default();
-            pp.opacity = v.opacite_canvas.clamp(0.0, 1.0);
-            pp.quality = tiny_skia::FilterQuality::Bilinear;
-            pm.draw_pixmap(0, 0, src.as_ref(), &pp, Transform::from_row(k, 0.0, 0.0, k, 0.0, v.decalage_y * e), None);
-        }
-    }
+    dessine_image(pm, v, e, 0.0, 0.0);
 
     let bas = v.hauteur_canvas;
     let hbas = HAUTEUR - bas;
@@ -244,29 +236,76 @@ fn premultiplie(d: &[u8]) -> Vec<u8> {
     d.to_vec()
 }
 
+/// Pose l'image de l'animation (sans copie), à (ox, oy) pixels, avec décalage vertical et fondu éventuels.
+fn dessine_image(pm: &mut Pixmap, v: &Vue, e: f32, ox: f32, oy: f32) {
+    if let Some((d, w, h)) = v.image {
+        if let Some(src) = tiny_skia::PixmapRef::from_bytes(d, w, h) {
+            let mut k = (LARGEUR * e) / w as f32;
+            if (k - 1.0).abs() < 0.002 {
+                k = 1.0; // déjà à la bonne taille : simple copie
+            }
+            let mut pp = PixmapPaint::default();
+            pp.opacity = v.opacite_canvas.clamp(0.0, 1.0);
+            pp.quality = tiny_skia::FilterQuality::Bilinear;
+            pm.draw_pixmap(0, 0, src, &pp, Transform::from_row(k, 0.0, 0.0, k, ox, oy + v.decalage_y * e), None);
+        }
+    }
+}
+
+thread_local! {
+    /// Le fondu sombre ne change que pendant le fondu de sortie : on le garde tout fait (taille, hauteur du canvas → image).
+    static FOND: std::cell::RefCell<Option<(u32, u32, u32, Pixmap)>> = const { std::cell::RefCell::new(None) };
+}
+
+fn degrade(pm: &mut Pixmap, o: f32, hauteur_canvas: f32, e: f32) {
+    let stop = |t: f32, a: f32| tiny_skia::GradientStop::new(t, Color::from_rgba(0.0, 0.0, 0.0, (a * o).clamp(0.0, 1.0)).unwrap());
+    let c = tiny_skia::Point::from_xy(FEN_L / 2.0 * e, (DY + hauteur_canvas / 2.0 + 10.0) * e);
+    if let Some(sh) = tiny_skia::RadialGradient::new(
+        c,
+        c,
+        (FEN_L / 2.0) * e * 1.02,
+        vec![stop(0.0, 0.78), stop(0.35, 0.7), stop(0.6, 0.42), stop(0.82, 0.14), stop(1.0, 0.0)],
+        tiny_skia::SpreadMode::Pad,
+        Transform::identity(),
+    ) {
+        let mut pt = Paint::default();
+        pt.shader = sh;
+        if let Some(r) = tiny_skia::Rect::from_xywh(0.0, 0.0, FEN_L * e, FEN_H * e) {
+            pm.fill_rect(r, &pt, Transform::identity(), None);
+        }
+    }
+}
+
 /// Dessine toute la fenêtre (transparente) : fondu sombre derrière, puis le contenu au centre.
 /// `pm` fait FEN_L × FEN_H points ; `e` = pixels par point.
 pub fn dessine(pm: &mut Pixmap, p: &Polices, v: &Vue, e: f32) {
-    pm.fill(Color::TRANSPARENT);
     // Fondu sombre : plus foncé au centre, de plus en plus transparent vers les bords (aucun bord visible).
-    if v.opacite_fond > 0.01 {
-        let o = v.opacite_fond.clamp(0.0, 1.0);
-        let stop = |t: f32, a: f32| tiny_skia::GradientStop::new(t, Color::from_rgba(0.0, 0.0, 0.0, (a * o).clamp(0.0, 1.0)).unwrap());
-        let c = tiny_skia::Point::from_xy(FEN_L / 2.0 * e, (DY + v.hauteur_canvas / 2.0 + 10.0) * e);
-        if let Some(sh) = tiny_skia::RadialGradient::new(
-            c,
-            c,
-            (FEN_L / 2.0) * e * 1.02,
-            vec![stop(0.0, 0.78), stop(0.35, 0.7), stop(0.6, 0.42), stop(0.82, 0.14), stop(1.0, 0.0)],
-            tiny_skia::SpreadMode::Pad,
-            Transform::identity(),
-        ) {
-            let mut pt = Paint::default();
-            pt.shader = sh;
-            if let Some(r) = tiny_skia::Rect::from_xywh(0.0, 0.0, FEN_L * e, FEN_H * e) {
-                pm.fill_rect(r, &pt, Transform::identity(), None);
+    let o = v.opacite_fond.clamp(0.0, 1.0);
+    if o >= 0.999 {
+        let cle = (pm.width(), pm.height(), v.hauteur_canvas.to_bits());
+        FOND.with(|c| {
+            let mut c = c.borrow_mut();
+            if c.as_ref().map(|x| (x.0, x.1, x.2)) != Some(cle) {
+                if let Some(mut f) = Pixmap::new(cle.0, cle.1) {
+                    degrade(&mut f, 1.0, v.hauteur_canvas, e);
+                    *c = Some((cle.0, cle.1, cle.2, f));
+                }
             }
+            match c.as_ref() {
+                Some(x) => pm.data_mut().copy_from_slice(x.3.data()),
+                None => pm.fill(Color::TRANSPARENT),
+            }
+        });
+    } else {
+        pm.fill(Color::TRANSPARENT);
+        if o > 0.01 {
+            degrade(pm, o, v.hauteur_canvas, e);
         }
+    }
+    // Avant l'apparition des boutons et de l'avancement, il n'y a que l'image : on la pose directement (pas de calque intermédiaire).
+    if v.opacite_choix <= 0.01 && v.opacite_prog <= 0.01 {
+        dessine_image(pm, v, e, DX * e, DY * e);
+        return;
     }
     if let Some(mut contenu) = Pixmap::new((LARGEUR * e) as u32, (HAUTEUR * e) as u32) {
         dessine_contenu(&mut contenu, p, v, e);
