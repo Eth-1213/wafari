@@ -12,7 +12,7 @@ const sortie = join(racine, 'installer/ui/assets');
 mkdirSync(sortie, { recursive: true });
 const SEUL = process.env.SEULEMENT; // « des » : ne refait que la corbeille
 const ECHELLE_DES = +(process.env.ECHELLE_DES ?? 2); // la corbeille est dessinée en double résolution (écrans nets)
-const ECHELLE_INS = +(process.env.ECHELLE_INS ?? 1.4); // l'animation d'installation : 1,5× la résolution (plus net, fichier plus gros)
+const ECHELLE_INS = +(process.env.ECHELLE_INS ?? 1.3); // l'animation d'installation : 1,5× la résolution (plus net, fichier plus gros)
 const FPS = 24, QUALITE = +(process.env.QUALITE ?? 0.8);
 
 const nav = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -47,7 +47,7 @@ async function ouvre(query, echelle = 1, vp = { width: 480, height: 600 }) {
           const x2 = c2.getContext('2d'); x2.filter = `blur(${r}px)`; x2.drawImage(c, 0, 0);
           return x2.getImageData(0, 0, w, h).data;
         });
-        const rfin = 0.96 + (1 - sf) * 1.04, larg = 0.62 * sf + 0.02 * (1 - sf);
+        const rfin = 1.0 + (1 - sf) * 1.0, larg = 0.50 * sf + 0.02 * (1 - sf);
         const sortie = new Uint8ClampedArray(px.length);
         for (let k = 0; k < w * h; k++) {
           const X = k % w, Y = (k / w) | 0, r = Math.hypot((X - w / 2) / (w / 2), (Y - h / 2) / (h / 2)), j = 4 * k;
@@ -65,7 +65,7 @@ async function ouvre(query, echelle = 1, vp = { width: 480, height: 600 }) {
       if (rect) {
         // Fondu de sécurité sur les bords du cadre (rectangulaire, très doux) : pendant la mise en place le logo peut encore
         // le toucher ; il se resserre ensuite jusqu'à une marge fixe, que le logo final ne touche pas.
-        const mr = 0.08 + (intro ? 0.17 * (1 - lisse((ms / 1000 - 8.8) / 2.4)) : 0);
+        const mr = 0.05 + (intro ? 0.12 * (1 - lisse((ms / 1000 - 8.8) / 2.4)) : 0);
         const mx = Math.max(1, mr * w), my = Math.max(1, mr * h);
         for (let k = 0; k < w * h; k++) {
           const X = k % w, Y = (k / w) | 0;
@@ -113,7 +113,7 @@ function pack(segments) {
 // --- Installation : intro (11,5 s) puis, après le clic, W -> flèche (3,9 s) et boucle de la flèche (une période).
 let intro, rampe, boucle;
 if (!SEUL) {
-const VP = { width: 600, height: 718 }; // canvas de 600 × 590 (au lieu de 480 × 472) : le logo ne touche plus les bords
+const VP = { width: 720, height: 800 }; // canvas de 720 × 672 = toute la fenêtre (au lieu de 480 × 472) : on voit beaucoup plus autour du logo
   const pa = await ouvre('?demo', ECHELLE_INS, VP);
 if (process.env.APERCU) { // essai : quelques images (couleur + opacité) dans le dossier donné, puis on s'arrête
   for (const t of [1, 2, 3, 5, 7, 9, 10.5, 11.5]) {

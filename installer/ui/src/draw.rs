@@ -41,7 +41,7 @@ pub struct Vue<'a> {
     pub des: bool,
     /// Image de l'animation (RGBA) et sa taille.
     pub image: Option<(&'a [u8], u32, u32)>,
-    /// Largeur de l'image en points (600 pour l'installation et la mise à jour, 480 pour la corbeille) ; elle est centrée sur le canvas.
+    /// Largeur de l'image en points (720 pour l'installation et la mise à jour, 480 pour la corbeille) ; elle est centrée sur le canvas.
     pub largeur_image: f32,
     pub hauteur_canvas: f32,
     pub decalage_y: f32,
@@ -236,7 +236,7 @@ fn premultiplie(d: &[u8]) -> Vec<u8> {
 }
 
 /// Pose l'image de l'animation (sans copie), centrée sur le canvas, avec décalage vertical et fondu éventuels.
-/// L'image peut être plus grande que le canvas (600 × 590 points) : elle déborde sur la marge transparente de la fenêtre.
+/// L'image peut être plus grande que le canvas (720 × 672 points) : elle déborde sur la marge transparente de la fenêtre.
 fn dessine_image(pm: &mut Pixmap, v: &Vue, e: f32) {
     if let Some((d, w, h)) = v.image {
         if let Some(src) = tiny_skia::PixmapRef::from_bytes(d, w, h) {
