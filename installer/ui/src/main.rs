@@ -27,9 +27,9 @@ use winit::window::{CursorIcon, Window, WindowId};
 const FPS_INTRO: f32 = 24.0;
 const RAMPE: f32 = 3.9; // secondes : W -> flèche
 const BOUTONS_A: f32 = 9.3; // secondes : les boutons apparaissent
-const MIN_INSTALL: f32 = 15.0;
+const MIN_INSTALL: f32 = 5.0;
 const MIN_DESINSTALL: f32 = 5.0;
-const MIN_MAJ: f32 = 15.0;
+const MIN_MAJ: f32 = 5.0;
 
 fn eio(x: f32) -> f32 {
     let x = x.clamp(0.0, 1.0);
@@ -755,7 +755,7 @@ fn chargement(dir: PathBuf) {
             }
         }
         fn about_to_wait(&mut self, el: &ActiveEventLoop) {
-            if (self.dir.join("fin_chargement").exists() && self.debut.elapsed() >= Duration::from_secs(5)) || self.debut.elapsed() > Duration::from_secs(60) {
+            if self.dir.join("fin_chargement").exists() || self.debut.elapsed() > Duration::from_secs(60) {
                 el.exit();
                 return;
             }
