@@ -512,10 +512,9 @@ impl ApplicationHandler for Appli {
             }
             WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => match state {
                 ElementState::Pressed => {
+                    // La fenêtre ne se déplace pas : seuls les boutons réagissent.
                     if let Some(b) = self.bouton_sous(self.souris.0, self.souris.1) {
                         self.appui = Some(b);
-                    } else if let Some(f) = &self.fenetre {
-                        let _ = f.drag_window();
                     }
                 }
                 ElementState::Released => {
