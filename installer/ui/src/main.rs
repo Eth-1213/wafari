@@ -474,12 +474,17 @@ mod plateforme {
     use tiny_skia::Pixmap;
     use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use winit::window::Window;
-    use windows_sys::Win32::Foundation::{POINT, SIZE};
+    use windows_sys::Win32::Foundation::{GetLastError, POINT, RECT, SIZE};
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
     use windows_sys::Win32::Graphics::Gdi::{
-        CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetDC, ReleaseDC, SelectObject, AC_SRC_ALPHA, AC_SRC_OVER, BITMAPINFO,
+        CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetDC, ReleaseDC, SelectObject, StretchDIBits, SRCCOPY, AC_SRC_ALPHA, AC_SRC_OVER, BITMAPINFO,
         BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION, DIB_RGB_COLORS,
     };
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW, UpdateLayeredWindow, GWL_EXSTYLE, ULW_ALPHA, WS_EX_LAYERED};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, GetWindowRect, IsWindowVisible, SetWindowLongPtrW, UpdateLayeredWindow, GWL_EXSTYLE, ULW_ALPHA, WS_EX_LAYERED};
+
+    /// Après un échec de la fenêtre transparente : affichage ordinaire (fond noir), pour qu'on voie quand même quelque chose.
+    static OPAQUE: AtomicBool = AtomicBool::new(false);
+    static NB: AtomicU32 = AtomicU32::new(0);
 
     fn hwnd(f: &Window) -> Option<isize> {
         match f.window_handle().ok()?.as_raw() {
@@ -532,7 +537,33 @@ mod plateforme {
                 let taille = SIZE { cx: w, cy: ht };
                 let src = POINT { x: 0, y: 0 };
                 let fondu = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: (alpha.clamp(0.0, 1.0) * 255.0) as u8, AlphaFormat: AC_SRC_ALPHA as u8 };
-                UpdateLayeredWindow(h as _, ecran, std::ptr::null(), &taille, mem, &src, 0, &fondu, ULW_ALPHA);
+                let n = NB.fetch_add(1, Ordering::Relaxed);
+                if !OPAQUE.load(Ordering::Relaxed) {
+                    let ok = UpdateLayeredWindow(h as _, ecran, std::ptr::null(), &taille, mem, &src, 0, &fondu, ULW_ALPHA);
+                    if n == 0 || ok == 0 {
+                        let mut r: RECT = std::mem::zeroed();
+                        GetWindowRect(h as _, &mut r);
+                        super::journal(&format!(
+                            "affichage transparent : retour {ok}, erreur {}, fenêtre visible {}, position {},{} taille {}x{}, image {}x{}",
+                            GetLastError(), IsWindowVisible(h as _), r.left, r.top, r.right - r.left, r.bottom - r.top, w, ht
+                        ));
+                    }
+                    if ok == 0 && n < 3 {
+                        // Windows refuse la fenêtre transparente : on passe à l'affichage ordinaire.
+                        OPAQUE.store(true, Ordering::Relaxed);
+                        let st = GetWindowLongPtrW(h as _, GWL_EXSTYLE);
+                        SetWindowLongPtrW(h as _, GWL_EXSTYLE, st & !(WS_EX_LAYERED as isize));
+                        super::journal("affichage ordinaire (sans transparence)");
+                    }
+                }
+                if OPAQUE.load(Ordering::Relaxed) {
+                    // Le fond transparent devient noir : l'image est déjà « couleur × opacité », donc posée telle quelle.
+                    let dc = GetDC(h as _);
+                    if !dc.is_null() {
+                        StretchDIBits(dc, 0, 0, w, ht, 0, 0, w, ht, bits as *const _, &bi, DIB_RGB_COLORS, SRCCOPY);
+                        ReleaseDC(h as _, dc);
+                    }
+                }
                 SelectObject(mem, ancien);
                 DeleteObject(bmp);
             }
@@ -619,6 +650,7 @@ fn chargement(dir: PathBuf) {
             }
             plateforme::prepare(&fen);
             fen.set_visible(true);
+            journal("icône de chargement affichée");
             self.fen = Some(fen);
             self.dessine();
         }
@@ -645,6 +677,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     std::panic::set_hook(Box::new(|info| journal(&format!("panique : {info}"))));
     if args.iter().any(|a| a == "--chargement") {
+        journal("icône de chargement : démarrage");
         #[cfg(windows)]
         chargement(PathBuf::from(args.iter().position(|a| a == "--dir").and_then(|i| args.get(i + 1)).cloned().unwrap_or_else(|| ".".into())));
         return;
