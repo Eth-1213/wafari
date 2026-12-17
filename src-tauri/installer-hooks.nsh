@@ -73,6 +73,21 @@ Function un.DesEtat
   Pop $0
 FunctionEnd
 
+; Journal des durées (%TEMP%\wafari-install.log).
+Function un.LogT
+  Exch $R0
+  Push $R1
+  Push $R2
+  System::Call 'kernel32::GetTickCount()i.R1'
+  FileOpen $R2 "$TEMP\wafari-install.log" a
+  FileSeek $R2 0 END
+  FileWrite $R2 "$R1 $R0$\r$\n"
+  FileClose $R2
+  Pop $R2
+  Pop $R1
+  Pop $R0
+FunctionEnd
+
 Function un.DesFermer
   FileOpen $0 "$PLUGINSDIR\stop" w
   FileClose $0
@@ -158,7 +173,11 @@ Function un.DesGUIInit
   Push "40"
   Call un.DesEtat
   ; Même désinstalleur, sans fenêtre. « _?= » : on attend la fin ici.
+  Push "desinstallation : debut"
+  Call un.LogT
   ExecWait '"$INSTDIR\uninstall.exe" /S _?=$INSTDIR' $3
+  Push "desinstallation silencieuse : finie"
+  Call un.LogT
   StrCmp $2 "1" garder
   SetShellVarContext current
   RmDir /r "$APPDATA\ch.gmo657.wafari"
@@ -175,6 +194,8 @@ Function un.DesGUIInit
   supprime:
   RmDir "$INSTDIR\uninstall"
   RmDir "$INSTDIR"
+  Push "fichiers supprimes : 100 % ecrit"
+  Call un.LogT
   Push "100"
   Call un.DesEtat
 
@@ -187,6 +208,8 @@ Function un.DesGUIInit
   IfFileExists "$PLUGINSDIR\ferme" fin
   IntCmp $1 150 fin attendrefin fin
   fin:
+  Push "act_pret recu : fermeture"
+  Call un.LogT
   Call un.DesFermer
   Quit
 

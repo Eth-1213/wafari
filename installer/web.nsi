@@ -73,6 +73,21 @@ Function Lire
   Exch $0
 FunctionEnd
 
+; Journal des durées (%TEMP%\wafari-install.log) : une ligne « millisecondes message » par étape.
+Function LogT
+  Exch $R0
+  Push $R1
+  Push $R2
+  System::Call 'kernel32::GetTickCount()i.R1'
+  FileOpen $R2 "$TEMP\wafari-install.log" a
+  FileSeek $R2 0 END
+  FileWrite $R2 "$R1 $R0$\r$\n"
+  FileClose $R2
+  Pop $R2
+  Pop $R1
+  Pop $R0
+FunctionEnd
+
 Function Installer
   ; /S /R : sans questions, et ouvre l'appli à la fin.
   ; Déjà installée : /UPDATE remplace les fichiers sans désinstaller d'abord.
@@ -95,7 +110,11 @@ Function Installer
     StrCpy $2 "$2 /R"
   ${EndIf}
   ClearErrors
+  Push "setup.exe : debut"
+  Call LogT
   ExecWait '"$PLUGINSDIR\setup.exe" $2' $1
+  Push "setup.exe : fini (code $1)"
+  Call LogT
   StrCpy $0 "ok"
   ${If} ${Errors}
   ${OrIf} $1 != 0
@@ -280,6 +299,8 @@ Section
     Call FermerUI
     Return
   ${EndIf}
+  Push "100 % ecrit"
+  Call LogT
   Push 100
   Call EcrireEtat
 
@@ -293,6 +314,12 @@ Section
   ${AndIfNot} ${FileExists} "$PLUGINSDIR\ferme"
     Goto fin_attente
   ${EndIf}
+  Push "act_pret recu : lancement de Wafari"
+  Call LogT
   Call LancerWafari
+  Push "Wafari lance"
+  Call LogT
   Call FermerUI
+  Push "fin"
+  Call LogT
 SectionEnd
