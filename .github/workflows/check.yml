@@ -20,7 +20,10 @@ jobs:
         with:
           workspaces: |
             src-tauri
+            installer/ui
       - run: npm install
+      - name: Fenêtre native de l'installateur
+        run: node scripts/build-ui.mjs
       - name: Tests et compilation
         shell: pwsh
         run: |

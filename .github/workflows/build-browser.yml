@@ -17,6 +17,7 @@ jobs:
         with:
           workspaces: |
             src-tauri
+            installer/ui
       - name: Version
         shell: pwsh
         run: |
@@ -26,6 +27,8 @@ jobs:
       - name: Construction, signature et installateur en ligne
         shell: pwsh
         env:
+          # Le dépôt qui publie (Gabriel, ou un fork pour tester) : l'installateur en ligne et latest.json pointent vers lui.
+          WAFARI_REPO: https://github.com/${{ github.repository }}
           # Clé de signature des mises à jour, propre à Wafari : secrets du dépôt, jamais dans le code.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -41,13 +44,6 @@ jobs:
             foreach ($l in $tail) { Write-Host "::error::$($l.Trim())" }
             exit 1
           }
-      - name: Somme de controle
-        shell: pwsh
-        run: |
-          $dir = "releases/v$env:VERSION"
-          $lines = Get-ChildItem "$dir/*.exe" | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
-          $lines | Set-Content -Path "$dir/SHA256SUMS.txt" -Encoding ASCII
-          Get-Content "$dir/SHA256SUMS.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: installateur
@@ -60,14 +56,22 @@ jobs:
             Wafari - navigateur leger, interface inspiree de Safari.
 
             - Installateur : Installer-Wafari.exe (toujours le meme nom : le lien `releases/latest/download/Installer-Wafari.exe` donne la derniere version)
-            - Mise a jour automatique : Wafari propose les nouvelles versions, rien ne s'installe sans clic (latest.json et .sig servent a cela)
-            - Somme SHA-256 : SHA256SUMS.txt
+            - Mise a jour automatique : Wafari propose les nouvelles versions, rien ne s'installe sans clic (le fichier latest.json du depot sert a cela)
 
             Le fichier n'est pas signe par un certificat d'editeur : Windows peut le bloquer (SmartScreen ou controle intelligent des applications). Voir INSTALLATION.md.
           overwrite_files: true
           files: |
             releases/v${{ env.VERSION }}/Installer-Wafari.exe
             releases/v${{ env.VERSION }}/Wafari_${{ env.VERSION }}_x64-setup.exe
-            releases/v${{ env.VERSION }}/Wafari_${{ env.VERSION }}_x64-setup.exe.sig
-            releases/v${{ env.VERSION }}/latest.json
-            releases/v${{ env.VERSION }}/SHA256SUMS.txt
+      # Les mises à jour lisent latest.json dans le dépôt : on le publie après la release (les fichiers existent alors déjà).
+      - name: Publier latest.json
+        shell: pwsh
+        run: |
+          Copy-Item "releases/v$env:VERSION/latest.json" latest.json -Force
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add latest.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host "latest.json inchangé"; exit 0 }
+          git commit -m "Mise à jour : latest.json v$env:VERSION"
+          git push
