@@ -290,6 +290,13 @@ function settings(){
   }],
   privacy:["Confidentialité",function(){
    check("Bloquer les traqueurs et les publicités",SET.shield!==false,function(v){ setOption("shield",v); pushShield(); });
+   var lst=document.createElement("span"); lst.textContent="…"; row("Listes de filtres",lst);
+   function paintLists(st){ lst.textContent=st&&st.rules?st.rules.toLocaleString("fr-CH")+" règles, du "+new Date(st.updated*1000).toLocaleDateString("fr-CH"):"pas encore téléchargées (liste réduite active)"; }
+   nativeInvoke("filters_status").then(paintLists).catch(function(){ lst.textContent="indisponibles"; });
+   button("","Mettre à jour les listes",function(b){
+    b.disabled=true; b.textContent="Téléchargement…";
+    nativeInvoke("update_filters").then(function(st){ paintLists(st); toast("Listes à jour"); }).catch(function(){ toast("Mise à jour impossible"); }).then(function(){ b.disabled=false; b.textContent="Mettre à jour les listes"; });
+   });
    button("Navigation privée","Nouvel onglet privé",function(){ d.remove(); setPriv(true); });
    button("Mots de passe","Gérer…",function(){ d.remove(); vaultView(""); });
    button("Données de navigation","Effacer…",function(){ d.remove(); clearDialog(); });
@@ -309,7 +316,7 @@ function settings(){
     button("Mises à jour","Rechercher",function(){ d.remove(); window.wafariMaj.cherche(); });
    }
    var c=document.createElement("div"); c.className="credits";
-   c.innerHTML="<b>Crédits</b><p>Wafari est un projet indépendant, non affilié à Apple ni à Safari.</p><p>Interface et code : Gabriel. Moteur de rendu : WebView2 (Microsoft).</p>";
+   c.innerHTML="<b>Crédits</b><p>Wafari est un projet indépendant, non affilié à Apple ni à Safari.</p><p>Interface et code : Gabriel et Ethan. Moteur de rendu : WebView2 (Microsoft).</p>";
    pane.appendChild(c);
   }]
  };

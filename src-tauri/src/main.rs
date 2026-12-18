@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod blocker;
+mod maj;
+mod filters;
 #[cfg(windows)]
 mod native;
 
@@ -14,6 +16,15 @@ use tauri::{
 
 /// Vrai si l'effet Mica (Windows 11) a pu être appliqué à la fenêtre.
 static MICA: AtomicBool = AtomicBool::new(false);
+
+/// Plein écran de la fenêtre (vidéo d'une page) : barre des tâches masquée.
+#[tauri::command]
+async fn set_window_fullscreen(app: AppHandle, on: bool) -> Result<(), String> {
+    let Some(win) = app.get_webview_window("main") else {
+        return Ok(());
+    };
+    win.set_fullscreen(on).map_err(|e| e.to_string())
+}
 
 #[tauri::command]
 fn mica_enabled() -> bool {
@@ -58,6 +69,13 @@ pub struct SiteAutofill {
     pub tab_id: String,
     pub new_password: bool,
     pub user: String,
+}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SiteFullscreen {
+    pub tab_id: String,
+    pub on: bool,
 }
 
 #[derive(Clone, serde::Serialize)]
@@ -139,18 +157,33 @@ async fn open_site(
         return webview.navigate(url).map_err(|e| e.to_string());
     }
 
+    // Sous Windows le WebView démarre vide ; native::attach charge la page après le filtre.
+    let first = if cfg!(windows) {
+        "about:blank"
+            .parse()
+            .map_err(|_| "adresse invalide".to_string())?
+    } else {
+        url.clone()
+    };
+
     let loading_app = app.clone();
     let loading_id = tab_id.clone();
     let title_app = app.clone();
     let title_id = tab_id.clone();
     let popup_app = app.clone();
     let popup_id = tab_id.clone();
-    let builder = WebviewBuilder::new(label, WebviewUrl::External(url))
+    let builder = WebviewBuilder::new(label, WebviewUrl::External(first))
         .initialization_script(BLOCKER)
         .initialization_script(AUTOFILL)
         .incognito(private)
         .on_navigation(|url| matches!(url.scheme(), "http" | "https" | "about" | "blob" | "data"))
-        .on_page_load(move |_, payload| {
+        .on_page_load(move |webview, payload| {
+            if payload.url().scheme() == "about" {
+                return;
+            }
+            if matches!(payload.event(), PageLoadEvent::Finished) {
+                hide_ads(&webview, payload.url().as_str());
+            }
             let _ = loading_app.emit(
                 "wafari-site-loading",
                 SiteLoading {
@@ -189,8 +222,42 @@ async fn open_site(
         .add_child(builder, position, size)
         .map_err(|e| e.to_string())?;
     #[cfg(windows)]
-    native::attach(app, tab_id, &webview).map_err(|e| e.to_string())?;
+    native::attach(app, tab_id, &webview, url).map_err(|e| e.to_string())?;
     webview.show().map_err(|e| e.to_string())
+}
+
+fn hide_ads(webview: &tauri::Webview, page: &str) {
+    if webview.state::<Shield>().allows(page) {
+        return;
+    }
+    let Ok(css) = serde_json::to_string(&filters::cosmetic_css(page)) else {
+        return;
+    };
+    let _ = webview.eval(&format!(
+        "(()=>{{const s=document.createElement('style');s.textContent={css};document.documentElement.appendChild(s)}})()"
+    ));
+}
+
+fn filters_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    let base = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    Ok(base.join("filtres"))
+}
+
+#[tauri::command]
+fn filters_status() -> filters::Status {
+    filters::status()
+}
+
+#[tauri::command]
+async fn update_filters(app: AppHandle) -> Result<filters::Status, String> {
+    let dir = filters_dir(&app)?;
+    let changed = tauri::async_runtime::spawn_blocking(move || filters::update(&dir, true))
+        .await
+        .map_err(|e| e.to_string())?;
+    if !changed {
+        return Err("téléchargement impossible".into());
+    }
+    Ok(filters::status())
 }
 
 #[tauri::command]
@@ -485,6 +552,10 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Shield::default())
         .invoke_handler(tauri::generate_handler![
+            maj::maj_fenetre,
+            maj::maj_etat,
+            maj::maj_pret,
+            maj::maj_stop,
             recents,
             export_bookmarks,
             import_bookmarks,
@@ -499,7 +570,10 @@ fn main() {
             capture_site,
             autofill_fill,
             focus_ui,
-            mica_enabled
+            mica_enabled,
+            filters_status,
+            update_filters,
+            set_window_fullscreen
         ])
         .setup(|app| {
             let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
@@ -533,6 +607,7 @@ fn main() {
                     }
                 });
             }
+            filters::start(filters_dir(app.handle())?);
             Ok(())
         })
         .run(tauri::generate_context!())
