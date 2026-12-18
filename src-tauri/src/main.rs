@@ -15,6 +15,15 @@ use tauri::{
 /// Vrai si l'effet Mica (Windows 11) a pu être appliqué à la fenêtre.
 static MICA: AtomicBool = AtomicBool::new(false);
 
+/// Plein écran de la fenêtre (vidéo d'une page) : barre des tâches masquée.
+#[tauri::command]
+async fn set_window_fullscreen(app: AppHandle, on: bool) -> Result<(), String> {
+    let Some(win) = app.get_webview_window("main") else {
+        return Ok(());
+    };
+    win.set_fullscreen(on).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn mica_enabled() -> bool {
     MICA.load(Ordering::Relaxed)
@@ -58,6 +67,13 @@ pub struct SiteAutofill {
     pub tab_id: String,
     pub new_password: bool,
     pub user: String,
+}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SiteFullscreen {
+    pub tab_id: String,
+    pub on: bool,
 }
 
 #[derive(Clone, serde::Serialize)]
@@ -499,7 +515,8 @@ fn main() {
             capture_site,
             autofill_fill,
             focus_ui,
-            mica_enabled
+            mica_enabled,
+            set_window_fullscreen
         ])
         .setup(|app| {
             let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
