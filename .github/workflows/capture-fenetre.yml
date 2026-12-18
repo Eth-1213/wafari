@@ -1,0 +1,48 @@
+# Test visuel du cadre autour de la fenêtre : compile Wafari, la lance sur un fond magenta, téléverse des captures.
+name: capture-fenetre
+on:
+  push:
+    branches: ['claude/capture-fenetre']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+        variante: [avant, apres]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.variante == 'avant' && 'main' || 'claude/project-thread-zod7km' }}
+          path: app
+      - uses: actions/checkout@v4
+        with:
+          path: outils
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+          key: ${{ matrix.os }}
+      - name: Compilation (sans installateur)
+        shell: pwsh
+        working-directory: app
+        run: |
+          New-Item -ItemType Directory -Force installer/ui/target/release | Out-Null
+          New-Item -ItemType File -Force installer/ui/target/release/wafari-ui.exe | Out-Null
+          npm install
+          npx tauri build --no-bundle
+      - name: Capture
+        shell: pwsh
+        run: ./outils/tools/capture/capture.ps1 -Exe "$PWD/app/src-tauri/target/release/wafari.exe" -Sortie "$PWD/sortie"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capture-${{ matrix.os }}-${{ matrix.variante }}
+          path: sortie/*
