@@ -5,7 +5,7 @@ on:
     branches: ['claude/capture-fenetre']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   capture:
     strategy:
@@ -46,3 +46,23 @@ jobs:
         with:
           name: capture-${{ matrix.os }}-${{ matrix.variante }}
           path: sortie/*
+      - name: Dépose les images sur la branche claude/capture-resultats
+        if: always()
+        shell: pwsh
+        run: |
+          $dossier = "${{ matrix.os }}-${{ matrix.variante }}"
+          git clone --depth 1 --branch claude/capture-resultats "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" res 2>$null
+          if (-not (Test-Path res)) {
+            git init res; git -C res checkout -b claude/capture-resultats
+            git -C res remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          }
+          git -C res config user.name capture; git -C res config user.email capture@example.invalid
+          New-Item -ItemType Directory -Force "res/$dossier" | Out-Null
+          Copy-Item sortie/* "res/$dossier/"
+          git -C res add -A; git -C res commit -m "captures $dossier"
+          for ($i = 0; $i -lt 6; $i++) {
+            git -C res pull --rebase origin claude/capture-resultats 2>$null
+            git -C res push origin HEAD:claude/capture-resultats
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep (3 + $i)
+          }
