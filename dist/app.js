@@ -563,6 +563,13 @@ function siteLoading(p){
  if(tab()===t){ if(p.loading) progStart(); else { progEnd(); applySiteAppearance(); } }
  renderTabs();
 }
+// Plein écran d'une vidéo : on masque toutes les barres pour que la page occupe la fenêtre.
+function siteFullscreen(p){
+ var t=findTab(p.tabId); if(p.on&&(!t||t!==tab())) return;
+ document.documentElement.classList.toggle("vidfs",!!p.on);
+ nativeInvoke("set_window_fullscreen",{on:!!p.on}).catch(nativeFailure);
+ setTimeout(syncSite,50); setTimeout(syncSite,300);
+}
 function listenToSites(){
  var events=window.__TAURI__&&window.__TAURI__.event;
  if(!events||!events.listen)return;
@@ -570,6 +577,7 @@ function listenToSites(){
  on("wafari-site-state",siteState);
  on("wafari-site-title",siteTitle);
  on("wafari-site-loading",siteLoading);
+ on("wafari-site-fullscreen",siteFullscreen);
  on("wafari-blocked",function(){ state.blocked++; updateShield(); });
  on("wafari-new-tab",function(p){ var from=findTab(p.tabId); newTab(from&&from.priv,p.text); });
  on("wafari-shortcut",function(p){ document.dispatchEvent(new KeyboardEvent("keydown",{key:p.key,ctrlKey:p.ctrl,shiftKey:p.shift,altKey:p.alt,bubbles:true,cancelable:true})); });
