@@ -309,7 +309,7 @@ function settings(){
     button("Mises à jour","Rechercher",function(){ d.remove(); window.wafariMaj.cherche(); });
    }
    var c=document.createElement("div"); c.className="credits";
-   c.innerHTML="<b>Crédits</b><p>Wafari est un projet indépendant, non affilié à Apple ni à Safari.</p><p>Interface et code : Gabriel. Moteur de rendu : WebView2 (Microsoft).</p>";
+   c.innerHTML="<b>Crédits</b><p>Wafari est un projet indépendant, non affilié à Apple ni à Safari.</p><p>Interface et code : Gabriel et Ethan. Moteur de rendu : WebView2 (Microsoft).</p>";
    pane.appendChild(c);
   }]
  };
