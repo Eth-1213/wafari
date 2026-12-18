@@ -1,10 +1,11 @@
 //! Accès direct à WebView2 : historique réel, raccourcis clavier quand la page a le focus,
 //! et blocage des requêtes publicitaires.
 
-use crate::{blocker, Shield, SiteAutofill, SiteBlocked, SiteShortcut, SiteState};
+use crate::{blocker, Shield, SiteAutofill, SiteBlocked, SiteFullscreen, SiteShortcut, SiteState};
 use tauri::{AppHandle, Emitter, Manager, Webview};
 use webview2_com::{
     take_pwstr, AcceleratorKeyPressedEventHandler, CapturePreviewCompletedHandler,
+    ContainsFullScreenElementChangedEventHandler,
     HistoryChangedEventHandler,
     Microsoft::Web::WebView2::Win32::*, SourceChangedEventHandler,
     WebMessageReceivedEventHandler, WebResourceRequestedEventHandler,
@@ -141,6 +142,27 @@ unsafe fn install(
                         tab_id: id.clone(),
                         new_password: kind == "new",
                         user: user.chars().take(200).collect(),
+                    },
+                );
+            }
+            Ok(())
+        })),
+        &mut token,
+    )?;
+
+    // Plein écran d'une vidéo : WebView2 agrandit l'élément dans la vue de la page seulement.
+    // On prévient l'interface, qui masque ses barres et passe la fenêtre en plein écran.
+    let (a, id) = (app.clone(), tab_id.clone());
+    core.add_ContainsFullScreenElementChanged(
+        &ContainsFullScreenElementChangedEventHandler::create(Box::new(move |sender, _| {
+            if let Some(core) = sender {
+                let mut on = BOOL::default();
+                core.ContainsFullScreenElement(&mut on)?;
+                let _ = a.emit(
+                    "wafari-site-fullscreen",
+                    SiteFullscreen {
+                        tab_id: id.clone(),
+                        on: on.as_bool(),
                     },
                 );
             }
