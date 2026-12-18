@@ -1,7 +1,7 @@
 //! Accès direct à WebView2 : historique réel, raccourcis clavier quand la page a le focus,
 //! et blocage des requêtes publicitaires.
 
-use crate::{blocker, Shield, SiteAutofill, SiteBlocked, SiteShortcut, SiteState};
+use crate::{filters, Shield, SiteAutofill, SiteBlocked, SiteShortcut, SiteState};
 use tauri::{AppHandle, Emitter, Manager, Webview};
 use webview2_com::{
     take_pwstr, AcceleratorKeyPressedEventHandler, CapturePreviewCompletedHandler,
@@ -88,6 +88,21 @@ fn shortcut(key: u32, ctrl: bool, shift: bool, alt: bool) -> Option<&'static str
         (0x39, false) => "9",
         _ => return None,
     })
+}
+
+fn resource_kind(context: COREWEBVIEW2_WEB_RESOURCE_CONTEXT) -> &'static str {
+    match context {
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE => "image",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA => "media",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT => "script",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_STYLESHEET => "stylesheet",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FONT => "font",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING => "ping",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_WEBSOCKET => "websocket",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH
+        | COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST => "xmlhttprequest",
+        _ => "other",
+    }
 }
 
 unsafe fn install(
@@ -204,7 +219,9 @@ unsafe fn install(
             args.Request()?.Uri(&mut uri)?;
             let uri = take_pwstr(uri);
             let page = source(&core)?;
-            if app.state::<Shield>().allows(&page) || !blocker::should_block(&page, &uri) {
+            if app.state::<Shield>().allows(&page)
+                || !filters::should_block(&page, &uri, resource_kind(context))
+            {
                 return Ok(());
             }
             let response = environment.CreateWebResourceResponse(
@@ -229,10 +246,19 @@ unsafe fn install(
     Ok(())
 }
 
-pub fn attach(app: AppHandle, tab_id: String, webview: &Webview) -> tauri::Result<()> {
+pub fn attach(
+    app: AppHandle,
+    tab_id: String,
+    webview: &Webview,
+    url: tauri::Url,
+) -> tauri::Result<()> {
     webview.with_webview(move |platform| unsafe {
-        if let Err(error) = install(app, tab_id, platform.controller()) {
+        let controller = platform.controller();
+        if let Err(error) = install(app, tab_id, controller.clone()) {
             eprintln!("Wafari WebView2 : {error}");
+        }
+        if let Ok(core) = controller.CoreWebView2() {
+            let _ = core.Navigate(&HSTRING::from(url.as_str()));
         }
     })
 }
