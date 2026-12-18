@@ -7,6 +7,7 @@ public class W {
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
   [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int s);
 }
 "@
@@ -22,6 +23,8 @@ $p = Start-Process $Exe -PassThru
 $h = [IntPtr]::Zero
 for ($i = 0; $i -lt 60 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep 1; $p.Refresh(); $h = $p.MainWindowHandle }
 "Fenêtre trouvée : $h (process terminé : $($p.HasExited))" | Tee-Object "$Sortie/infos.txt" -Append
+# Fenêtre déplacée loin des bords de l'écran pour pouvoir mesurer tout son pourtour.
+[W]::SetWindowPos($h, [IntPtr]::Zero, 120, 100, 1000, 650, 0x44) | Out-Null
 Start-Sleep 12
 function Photo($nom) {
   $bmp = New-Object System.Drawing.Bitmap $ecran.Width, $ecran.Height
@@ -47,6 +50,6 @@ if ($h -ne [IntPtr]::Zero) {
   $gg.DrawImage($coin, 0, 0, 960, 600); $gros.Save("$Sortie/coin-x6.png")
   $ym = [int](($r.T + $r.B) / 2)
   "Profil du bord gauche (y=$ym), x de $($r.L-12) à $($r.L+12) :" | Tee-Object "$Sortie/infos.txt" -Append
-  for ($px = $r.L - 12; $px -le $r.L + 12; $px++) { $c = $bmp.GetPixel($px, $ym); "  x=$px  $($c.R),$($c.G),$($c.B)" | Tee-Object "$Sortie/infos.txt" -Append }
+  for ($px = [Math]::Max(0,$r.L - 12); $px -le $r.L + 12; $px++) { $c = $bmp.GetPixel($px, $ym); "  x=$px  $($c.R),$($c.G),$($c.B)" | Tee-Object "$Sortie/infos.txt" -Append }
 }
 $p | Stop-Process -Force -ErrorAction SilentlyContinue
