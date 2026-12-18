@@ -24,7 +24,7 @@ jobs:
       - run: npm install
       - name: Fenêtre native de l'installateur
         run: node scripts/build-ui.mjs
-      - name: Construction (clé jetable : pas de mise à jour automatique avec ce fichier)
+      - name: "Construction (clé jetable, donc pas de mise à jour automatique)"
         shell: pwsh
         run: |
           npx --yes @tauri-apps/cli@2 signer generate --ci -w "$env:RUNNER_TEMP/jetable.key" | Out-Null
