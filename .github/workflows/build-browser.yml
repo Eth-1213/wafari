@@ -48,6 +48,18 @@ jobs:
         with:
           name: installateur
           path: releases/v${{ env.VERSION }}/*
+      # Fichiers réservés aux mises à jour automatiques : release à part, jamais « latest », pour que la release
+      # principale ne montre que Installer-Wafari.exe. Créée AVANT la principale (celle-ci doit rester la dernière).
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mises-a-jour
+          name: Fichiers des mises à jour (ne pas télécharger)
+          body: Fichiers utilisés par la mise à jour automatique de Wafari. Pour installer Wafari, utilise Installer-Wafari.exe dans la dernière version.
+          make_latest: false
+          overwrite_files: true
+          files: |
+            releases/v${{ env.VERSION }}/Wafari_${{ env.VERSION }}_x64-setup.exe
+            releases/v${{ env.VERSION }}/Wafari_${{ env.VERSION }}_x64-setup.exe.sig
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION }}
@@ -62,7 +74,6 @@ jobs:
           overwrite_files: true
           files: |
             releases/v${{ env.VERSION }}/Installer-Wafari.exe
-            releases/v${{ env.VERSION }}/Wafari_${{ env.VERSION }}_x64-setup.exe
       # Les mises à jour lisent latest.json dans le dépôt : on le publie après la release (les fichiers existent alors déjà).
       - name: Publier latest.json
         shell: pwsh
