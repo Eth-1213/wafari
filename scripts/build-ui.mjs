@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const racine = resolve(import.meta.dirname, '..');
-execFileSync('cargo', ['build', '--release', '--manifest-path', join(racine, 'installer/ui/Cargo.toml')], { stdio: 'inherit' });
+execFileSync('cargo', ['build', '--release', '--manifest-path', join(racine, 'installer/ui/Cargo.toml')], { stdio: 'inherit', cwd: join(racine, 'installer/ui') }); // cwd : cargo lit .cargo/config.toml du dossier courant, pas de celui du manifeste
 const exe = join(racine, 'installer/ui/target/release/wafari-ui.exe');
 if (process.platform === 'win32' && !existsSync(exe)) throw new Error(`Fenêtre native introuvable : ${exe}`);
 console.log(`Fenêtre native : ${exe}`);
