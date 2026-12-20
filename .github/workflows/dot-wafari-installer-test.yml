@@ -4,7 +4,7 @@ on:
     branches: [dot/test-wafari-1.4.1]
     paths: [.github/workflows/dot-wafari-installer-test.yml]
 permissions: {}
-concurrency: dot-test-wafari-1-4-1
+concurrency: dot-test-wafari-1-4-1-diagnostics
 jobs:
   install:
     name: Télécharger et installer sur Windows
@@ -35,10 +35,37 @@ jobs:
           $default = Join-Path $env:LOCALAPPDATA 'Wafari\wafari.exe'
           if ((Test-Path $key) -or (Test-Path $default)) { throw 'Wafari était déjà installé sur le runner.' }
           $file = Join-Path $env:RUNNER_TEMP 'Installer-Wafari.exe'
+          $before = @(Get-ChildItem -LiteralPath $env:TEMP -Directory -Filter 'ns*.tmp' | ForEach-Object FullName)
           $p = Start-Process -FilePath $file -ArgumentList '/S' -PassThru
-          if (-not $p.WaitForExit(370000)) {
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          $previous = ''
+          while (-not $p.WaitForExit(2000) -and $watch.Elapsed.TotalSeconds -lt 135) {
+            $dirs = @(Get-ChildItem -LiteralPath $env:TEMP -Directory -Filter 'ns*.tmp' | Where-Object { $_.FullName -notin $before })
+            $markers = @($dirs | ForEach-Object {
+              $d = $_
+              foreach ($n in @('pct','fin','setup.exe')) {
+                $part = Join-Path $d.FullName $n
+                if (Test-Path -LiteralPath $part -PathType Leaf) {
+                  if ($n -eq 'setup.exe') {
+                    $entryFile = Get-Item -LiteralPath $part -ErrorAction SilentlyContinue
+                    if ($entryFile) { "setup.exe:$($entryFile.Length) octets" }
+                  } else {
+                    $value = Get-Content -LiteralPath $part -Raw -ErrorAction SilentlyContinue
+                    if ($value -match '^(ok|ko|\d{1,3})\s*$') { "${n}:$($Matches[1])" }
+                  }
+                }
+              }
+            })
+            $children = @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" | ForEach-Object Name)
+            $line = "Sous-processus: $($children -join ', '); trace: $($markers -join ', ')"
+            if ($line -ne $previous) {
+              Write-Host "[$([int]$watch.Elapsed.TotalSeconds)s] $line"
+              $previous = $line
+            }
+          }
+          if (-not $p.HasExited) {
             $p.Kill()
-            throw 'Délai dépassé : processus toujours actif après six minutes.'
+            throw 'Délai de diagnostic dépassé : processus toujours actif.'
           }
           Write-Host "Code de sortie : $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { throw 'Le programme a signalé un échec.' }
