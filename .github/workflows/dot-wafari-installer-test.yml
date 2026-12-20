@@ -38,10 +38,10 @@ jobs:
           $p = Start-Process -FilePath $file -ArgumentList '/S' -PassThru
           if (-not $p.WaitForExit(370000)) {
             $p.Kill()
-            throw 'Délai dépassé : l’installeur n’a pas terminé en six minutes.'
+            throw 'Délai dépassé : processus toujours actif après six minutes.'
           }
           Write-Host "Code de sortie : $($p.ExitCode)"
-          if ($p.ExitCode -ne 0) { throw 'L’installeur a signalé un échec.' }
+          if ($p.ExitCode -ne 0) { throw 'Le programme a signalé un échec.' }
           $entry = Get-ItemProperty $key -ErrorAction SilentlyContinue
           $exe = if ($entry.InstallLocation) { Join-Path ($entry.InstallLocation.Trim('"')) 'wafari.exe' } else { $default }
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'wafari.exe absent après installation.' }
