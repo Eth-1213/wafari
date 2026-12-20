@@ -51,6 +51,39 @@ jobs:
             else { Write-Host "$f : pas de dépendance au runtime C++" }
           }
           if ($bad) { exit 1 }
+      # Lance vraiment l'installateur en ligne construit sur cette branche, contre un petit serveur local qui joue le rôle de GitHub.
+      - name: Installateur en ligne (téléchargement puis installation silencieuse)
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $setup = Get-Item "src-tauri/target/release/bundle/nsis/Wafari_${version}_x64-setup.exe"
+          $site = Join-Path $env:RUNNER_TEMP 'site'
+          $dl = Join-Path $site "releases/download/v$version"
+          New-Item -ItemType Directory -Force $dl | Out-Null
+          Copy-Item $setup.FullName $dl
+          $base = 'http://127.0.0.1:8099'
+          $manifest = @{ version = $version; platforms = @{ 'windows-x86_64' = @{ signature = 'test'; url = "$base/releases/download/v$version/$($setup.Name)" } } }
+          $manifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $site 'latest.json')
+          $env:WAFARI_REPO = $base
+          $env:WAFARI_LATEST = "$base/latest.json"
+          node scripts/web-installer.mjs "$env:RUNNER_TEMP/en-ligne"
+          if ($LASTEXITCODE -ne 0) { throw 'Construction de l installateur en ligne échouée.' }
+          $server = Start-Process python -ArgumentList '-m','http.server','8099','--bind','127.0.0.1','--directory',$site -PassThru -WindowStyle Hidden
+          try {
+            Start-Sleep 3
+            $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Wafari'
+            $p = Start-Process "$env:RUNNER_TEMP/en-ligne/Installer-Wafari.exe" -ArgumentList '/S' -PassThru
+            if (-not $p.WaitForExit(150000)) { $p.Kill(); throw 'L installateur en ligne est resté bloqué (plus de 150 s).' }
+            Write-Host "Code de sortie : $($p.ExitCode)"
+            if ($p.ExitCode -ne 0) { throw 'L installateur en ligne a signalé un échec.' }
+            $entry = Get-ItemProperty $key -ErrorAction Stop
+            if ($entry.DisplayVersion -ne $version) { throw "Version installée inattendue : $($entry.DisplayVersion)" }
+            Write-Host "Wafari $($entry.DisplayVersion) installé par l'installateur en ligne."
+          } finally {
+            Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: installateur-test
