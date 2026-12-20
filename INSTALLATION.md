@@ -10,8 +10,6 @@ Ce petit installateur télécharge la dernière version de Wafari (avec une barr
 
 Wafari cherche tout seul les nouvelles versions au lancement, puis toutes les heures. Quand une version est disponible, un bandeau s'affiche sous la barre d'outils : rien ne s'installe sans un clic sur **Mettre à jour**. On peut aussi lancer la recherche dans **Réglages › Avancées › Mises à jour**, où figure le numéro de version.
 
-Pour les mises à jour, `latest.json` (dans la dernière version) pointe vers le setup signé, rangé dans la release à part « mises-a-jour » : la page de la dernière version ne montre que `Installer-Wafari.exe`.
-
 Les mises à jour sont signées : Wafari refuse tout fichier qui ne l'est pas avec la clé de Wafari.
 
 ## Si Windows bloque le fichier

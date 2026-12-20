@@ -51,8 +51,7 @@ writeFileSync(join(out, 'latest.json'), JSON.stringify({
   platforms: {
     'windows-x86_64': {
       signature: readFileSync(`${built}.sig`, 'utf8').trim(),
-      // Le setup signé n'est pas dans la release principale : il vit dans la release « mises-a-jour » (voir build-browser.yml).
-      url: `${repo}/releases/download/mises-a-jour/${name}`,
+      url: `${repo}/releases/download/v${version}/${name}`,
     },
   },
 }, null, 2));
