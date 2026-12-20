@@ -25,5 +25,5 @@ if (!makensis) throw new Error('makensis.exe est introuvable (ni dans le dossier
 console.log(`makensis : ${makensis}`);
 const file = join(out, 'Installer-Wafari.exe'); // nom fixe : le lien « latest » ne change jamais
 const { version } = JSON.parse(readFileSync(join(root, 'src-tauri/tauri.conf.json'), 'utf8'));
-execFileSync(makensis, ['/V2', '/INPUTCHARSET', 'UTF8', `/DOUTFILE=${file}`, `/DVERSION=${version}`, ...(process.env.WAFARI_REPO ? [`/DREPO=${process.env.WAFARI_REPO}`, `/DLATEST=${process.env.WAFARI_LATEST ?? `${process.env.WAFARI_REPO.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/${process.env.WAFARI_BRANCHE ?? 'main'}/latest.json`}`] : []), join(root, 'installer', 'web.nsi')], { stdio: 'inherit' });
+execFileSync(makensis, ['/V2', '/INPUTCHARSET', 'UTF8', `/DOUTFILE=${file}`, `/DVERSION=${version}`, ...(process.env.WAFARI_REPO ? [`/DREPO=${process.env.WAFARI_REPO}`, `/DLATEST=${process.env.WAFARI_REPO.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/${process.env.WAFARI_BRANCHE ?? 'main'}/latest.json`] : []), join(root, 'installer', 'web.nsi')], { stdio: 'inherit' });
 console.log(`Installateur en ligne : ${file}`);

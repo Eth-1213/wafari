@@ -58,39 +58,7 @@ Function Telecharger
   Delete "$PLUGINSDIR\fin"
   Delete "$PLUGINSDIR\setup.exe"
   System::Call 'kernel32::SetEnvironmentVariable(t "MAJ_DIR", t "$PLUGINSDIR")'
-  ; PowerShell est lancé directement (CreateProcess, sans fenêtre) : ExecShell ne le démarrait pas toujours (Windows récents).
-  Push $0
-  Push $1
-  Push $2
-  Push $R7
-  Push $R8
-  Push $R9
-  StrCpy $R9 `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -WindowStyle Hidden -Command "$$ErrorActionPreference='Stop'; $$d='$PLUGINSDIR'; try { [Net.ServicePointManager]::SecurityProtocol=3072; $$g='${REPO}/releases'; $$p='windows-x86_64'; try{ if([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64'){ $$p='windows-aarch64' } }catch{}; $$j=(New-Object Net.WebClient).DownloadString('${LATEST}') | ConvertFrom-Json; $$u=$$j.platforms.$$p.url; if(-not $$u){ $$u=$$j.platforms.'windows-x86_64'.url }; if($$u -notlike ($$g+'/download/*')){throw 'adresse'}; $$r=[Net.WebRequest]::Create($$u).GetResponse(); $$t=$$r.ContentLength; $$s=$$r.GetResponseStream(); $$f=[IO.File]::Create($$d+'\setup.exe'); $$b=New-Object byte[] 32768; $$n=0; while((($$t -le 0) -or ($$n -lt $$t)) -and (($$k=$$s.Read($$b,0,$$b.Length)) -gt 0)){ $$f.Write($$b,0,$$k); $$n+=$$k; if($$t -gt 0){ try{[IO.File]::WriteAllText($$d+'\pct',[string][int][math]::Floor(100*$$n/$$t))}catch{} } }; $$f.Close(); $$s.Close(); $$r.Close(); if(($$t -gt 0) -and ($$n -ne $$t)){throw 'incomplet'}; $$v='ok' } catch { $$v='ko'; try{[IO.File]::WriteAllText($$d+'\erreur',[string]$$_)}catch{} }; [IO.File]::WriteAllText($$d+'\fin',$$v)"`
-  System::Alloc 68
-  Pop $R7
-  System::Call '*$R7(i 68)'
-  System::Alloc 32
-  Pop $R8
-  System::Call 'kernel32::CreateProcessW(p 0, t R9, p 0, p 0, i 0, i 0x08000000, p 0, p 0, p R7, p R8) i .r0'
-  ; Trace de diagnostic : résultat de CreateProcess (0 = échec).
-  FileOpen $1 "$PLUGINSDIR\lance" w
-  FileWrite $1 "CreateProcess=$0"
-  FileClose $1
-  ${If} $0 != 0
-    System::Call '*$R8(p .r1, p .r2)'
-    System::Call 'kernel32::CloseHandle(p r1)'
-    System::Call 'kernel32::CloseHandle(p r2)'
-  ${Else}
-    ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -WindowStyle Hidden -Command "$$ErrorActionPreference='Stop'; $$d='$PLUGINSDIR'; try { [Net.ServicePointManager]::SecurityProtocol=3072; $$g='${REPO}/releases'; $$p='windows-x86_64'; try{ if([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64'){ $$p='windows-aarch64' } }catch{}; $$j=(New-Object Net.WebClient).DownloadString('${LATEST}') | ConvertFrom-Json; $$u=$$j.platforms.$$p.url; if(-not $$u){ $$u=$$j.platforms.'windows-x86_64'.url }; if($$u -notlike ($$g+'/download/*')){throw 'adresse'}; $$r=[Net.WebRequest]::Create($$u).GetResponse(); $$t=$$r.ContentLength; $$s=$$r.GetResponseStream(); $$f=[IO.File]::Create($$d+'\setup.exe'); $$b=New-Object byte[] 32768; $$n=0; while((($$t -le 0) -or ($$n -lt $$t)) -and (($$k=$$s.Read($$b,0,$$b.Length)) -gt 0)){ $$f.Write($$b,0,$$k); $$n+=$$k; if($$t -gt 0){ try{[IO.File]::WriteAllText($$d+'\pct',[string][int][math]::Floor(100*$$n/$$t))}catch{} } }; $$f.Close(); $$s.Close(); $$r.Close(); if(($$t -gt 0) -and ($$n -ne $$t)){throw 'incomplet'}; $$v='ok' } catch { $$v='ko'; try{[IO.File]::WriteAllText($$d+'\erreur',[string]$$_)}catch{} }; [IO.File]::WriteAllText($$d+'\fin',$$v)"` SW_HIDE
-  ${EndIf}
-  System::Free $R7
-  System::Free $R8
-  Pop $R9
-  Pop $R8
-  Pop $R7
-  Pop $2
-  Pop $1
-  Pop $0
+  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -WindowStyle Hidden -Command "$$ErrorActionPreference='Stop'; $$d=$$env:MAJ_DIR; try { [Net.ServicePointManager]::SecurityProtocol=3072; $$g='${REPO}/releases'; $$p='windows-x86_64'; try{ if([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64'){ $$p='windows-aarch64' } }catch{}; $$j=(New-Object Net.WebClient).DownloadString('${LATEST}') | ConvertFrom-Json; $$u=$$j.platforms.$$p.url; if(-not $$u){ $$u=$$j.platforms.'windows-x86_64'.url }; if($$u -notlike ($$g+'/download/*')){throw 'adresse'}; $$r=[Net.WebRequest]::Create($$u).GetResponse(); $$t=$$r.ContentLength; $$s=$$r.GetResponseStream(); $$f=[IO.File]::Create($$d+'\setup.exe'); $$b=New-Object byte[] 32768; $$n=0; while(($$k=$$s.Read($$b,0,$$b.Length)) -gt 0){ $$f.Write($$b,0,$$k); $$n+=$$k; try{[IO.File]::WriteAllText($$d+'\pct',[string][int][math]::Floor(100*$$n/$$t))}catch{} }; $$f.Close(); if($$n -ne $$t){throw 'incomplet'}; $$v='ok' } catch { $$v='ko' }; [IO.File]::WriteAllText($$d+'\fin',$$v)"` SW_HIDE
 FunctionEnd
 
 Function Lire
