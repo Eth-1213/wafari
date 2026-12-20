@@ -1,10 +1,10 @@
 {
-  "version": "1.4.0",
-  "pub_date": "2026-12-20T12:02:52.735Z",
+  "version": "1.4.1",
+  "pub_date": "2026-12-20T15:44:09.731Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTUkNZdDY5czE5K2ZIaTJkby8xQWdwSzhOdVNrU0pTeERMUldPUTdLWDFVU3pEUHl1SmgrdDVlUkVJbmJKbjdMM3JiRkNhRVFFR0FWYUJzQ3VCNld6NlRVMmdpekdlUEFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NzY4MTcyCWZpbGU6V2FmYXJpXzEuNC4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoxLjQuMApuNUZ0L2NpY3BseFdGcWkzR016NVhUWmVoYlJmZDJRS1FITzJBNWdjc1lGQTlyalBpajIzZldqQ2tMVUJYZEpSek56cEc3b0J0dFRWckNVOHluTkZBdz09Cg==",
-      "url": "https://github.com/Gmo657/wafari/releases/download/mises-a-jour/Wafari_1.4.0_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTUkNZdDY5czE5K2ZhbTJXVTdXSG13djExYUlHaWs3NWhqRUkvNzRNd3ZaRXF0L0lqbkppTDJ5bDNCdHRZTXJqTnE5cGdYdVFjQnpNODFyZ1I4c21qVTdaR0h1UWZYYWc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NzgxNDQ5CWZpbGU6V2FmYXJpXzEuNC4xX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoxLjQuMQovbHFuVWR2UktzY3F5azJOK3JLYUNOaEZGbS92cDRPdm1OeFY5R2lJREs2VWFTRlJLMkEwcWFDcGFMNGlnSDNCbUJkOG5RS2NUUnJhK2ZNbFg4ZHZDUT09Cg==",
+      "url": "https://github.com/Gmo657/wafari/releases/download/mises-a-jour/Wafari_1.4.1_x64-setup.exe"
     }
   }
 }
