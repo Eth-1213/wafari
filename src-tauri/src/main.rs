@@ -16,6 +16,15 @@ use tauri::{
 /// Vrai si l'effet Mica (Windows 11) a pu être appliqué à la fenêtre.
 static MICA: AtomicBool = AtomicBool::new(false);
 
+/// Plein écran de la fenêtre (vidéo d'une page) : barre des tâches masquée.
+#[tauri::command]
+async fn set_window_fullscreen(app: AppHandle, on: bool) -> Result<(), String> {
+    let Some(win) = app.get_webview_window("main") else {
+        return Ok(());
+    };
+    win.set_fullscreen(on).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn mica_enabled() -> bool {
     MICA.load(Ordering::Relaxed)
@@ -59,6 +68,13 @@ pub struct SiteAutofill {
     pub tab_id: String,
     pub new_password: bool,
     pub user: String,
+}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SiteFullscreen {
+    pub tab_id: String,
+    pub on: bool,
 }
 
 #[derive(Clone, serde::Serialize)]
@@ -448,6 +464,23 @@ mod arrondi {
         fn SetWindowRgn(hwnd: isize, rgn: isize, redraw: i32) -> i32;
     }
 
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmSetWindowAttribute(hwnd: isize, attr: u32, val: *const u32, size: u32) -> i32;
+    }
+
+    /// Supprime la bordure et l'ombre que Windows 11 dessine autour de la fenêtre.
+    pub fn sans_bordure(win: &tauri::WebviewWindow) {
+        let Ok(h) = win.hwnd() else { return };
+        let hwnd = h.0 as isize;
+        let aucune: u32 = 0xFFFF_FFFE; // DWMWA_COLOR_NONE
+        let pas_arrondi: u32 = 1; // DWMWCP_DONOTROUND : l'arrondi vient de SetWindowRgn
+        unsafe {
+            DwmSetWindowAttribute(hwnd, 34, &aucune, 4); // DWMWA_BORDER_COLOR
+            DwmSetWindowAttribute(hwnd, 33, &pas_arrondi, 4); // DWMWA_WINDOW_CORNER_PREFERENCE
+        }
+    }
+
     pub fn appliquer(win: &tauri::WebviewWindow) {
         let Ok(h) = win.hwnd() else { return };
         let hwnd = h.0 as isize;
@@ -504,7 +537,8 @@ fn main() {
             capture_site,
             autofill_fill,
             focus_ui,
-            mica_enabled
+            mica_enabled,
+            set_window_fullscreen
         ])
         .setup(|app| {
             let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
@@ -514,6 +548,7 @@ fn main() {
                 .center()
                 .decorations(false)
                 .transparent(true)
+                .shadow(false)
                 .build()?;
             // Mica : fond translucide fourni par Windows 11. Sur Windows 10 l'effet
             // échoue, l'interface reste alors opaque (la classe « mica » n'est pas posée).
@@ -527,6 +562,7 @@ fn main() {
             MICA.store(ok, Ordering::Relaxed);
             #[cfg(windows)]
             {
+                arrondi::sans_bordure(&win);
                 arrondi::appliquer(&win);
                 let w = win.clone();
                 win.on_window_event(move |e| {
