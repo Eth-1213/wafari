@@ -1,0 +1,4 @@
+# Runtime C++ (MSVC) lié statiquement : le programme n'a plus besoin de vcruntime140.dll / msvcp140.dll,
+# donc il démarre aussi sur un Windows où « Microsoft Visual C++ Redistributable » n'est pas installé.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
