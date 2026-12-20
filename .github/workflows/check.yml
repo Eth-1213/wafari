@@ -81,6 +81,15 @@ jobs:
             $entry = Get-ItemProperty $key -ErrorAction Stop
             if ($entry.DisplayVersion -ne $version) { throw "Version installée inattendue : $($entry.DisplayVersion)" }
             Write-Host "Wafari $($entry.DisplayVersion) installé par l'installateur en ligne."
+          } catch {
+            Write-Host "::group::Diagnostic (dossiers temporaires de l'installateur)"
+            Get-ChildItem $env:TEMP -Directory -Filter 'ns*.tmp' | ForEach-Object {
+              Write-Host "== $($_.FullName)"
+              Get-ChildItem $_.FullName -File | ForEach-Object { Write-Host "$($_.Name) : $($_.Length) octets"; if ($_.Length -lt 2000) { Write-Host (Get-Content $_.FullName -Raw) } }
+            }
+            Get-Process | Where-Object { $_.Name -match 'powershell|pwsh|Installer|setup|python' } | Format-Table Id, Name, StartTime | Out-String | Write-Host
+            Write-Host '::endgroup::'
+            throw
           } finally {
             Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
           }
