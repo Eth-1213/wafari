@@ -51,6 +51,81 @@ jobs:
             else { Write-Host "$f : pas de dépendance au runtime C++" }
           }
           if ($bad) { exit 1 }
+      - name: Diagnostic - commande PowerShell de téléchargement, lancée seule
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $nsi = Get-Content installer/web.nsi -Raw -Encoding UTF8
+          $m = [regex]::Match($nsi, 'ExecShell "" "\$SYSDIR\\WindowsPowerShell\\v1.0\\powershell.exe" `([^`]+)`')
+          if (-not $m.Success) { throw 'commande introuvable' }
+          $site = Join-Path $env:RUNNER_TEMP 'site2'
+          New-Item -ItemType Directory -Force "$site/releases/download/v1" | Out-Null
+          Copy-Item (Get-Item src-tauri/target/release/bundle/nsis/*_x64-setup.exe).FullName "$site/releases/download/v1/s.exe"
+          $base = 'http://127.0.0.1:8098'
+          @{ version = '1'; platforms = @{ 'windows-x86_64' = @{ url = "$base/releases/download/v1/s.exe" } } } | ConvertTo-Json -Depth 5 | Set-Content "$site/latest.json"
+          $server = Start-Process python -ArgumentList '-m','http.server','8098','--bind','127.0.0.1','--directory',$site -PassThru -WindowStyle Hidden
+          Start-Sleep 3
+          $d = Join-Path $env:RUNNER_TEMP 'maj'; New-Item -ItemType Directory -Force $d | Out-Null
+          $env:MAJ_DIR = $d
+          $args1 = $m.Groups[1].Value.Replace('${REPO}', $base).Replace('${LATEST}', "$base/latest.json").Replace('$$', '$')
+          Write-Host $args1
+          $psi = Start-Process "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList $args1 -PassThru -Wait -RedirectStandardError "$d\stderr.txt" -RedirectStandardOutput "$d\stdout.txt"
+          Write-Host "Code de sortie : $($psi.ExitCode)"
+          Get-ChildItem $d | ForEach-Object { Write-Host "$($_.Name) : $($_.Length) octets"; if ($_.Length -lt 8000) { Write-Host (Get-Content $_.FullName -Raw) } }
+          Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+      # Lance vraiment l'installateur en ligne construit sur cette branche, contre un petit serveur local qui joue le rôle de GitHub.
+      - name: Installateur en ligne (téléchargement puis installation silencieuse)
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $setup = Get-Item "src-tauri/target/release/bundle/nsis/Wafari_${version}_x64-setup.exe"
+          $site = Join-Path $env:RUNNER_TEMP 'site'
+          $dl = Join-Path $site "releases/download/v$version"
+          New-Item -ItemType Directory -Force $dl | Out-Null
+          Copy-Item $setup.FullName $dl
+          $base = 'http://127.0.0.1:8099'
+          $manifest = @{ version = $version; platforms = @{ 'windows-x86_64' = @{ signature = 'test'; url = "$base/releases/download/v$version/$($setup.Name)" } } }
+          $manifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $site 'latest.json')
+          $env:WAFARI_REPO = $base
+          $env:WAFARI_NSIS_DIAG = '1'
+          $env:WAFARI_LATEST = "$base/latest.json"
+          node scripts/web-installer.mjs "$env:RUNNER_TEMP/en-ligne"
+          if ($LASTEXITCODE -ne 0) { throw 'Construction de l installateur en ligne échouée.' }
+          $server = Start-Process python -ArgumentList '-m','http.server','8099','--bind','127.0.0.1','--directory',$site -PassThru -WindowStyle Hidden
+          try {
+            Start-Sleep 3
+            $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Wafari'
+            $p = Start-Process "$env:RUNNER_TEMP/en-ligne/Installer-Wafari.exe" -ArgumentList '/S' -PassThru
+            if (-not $p.WaitForExit(40000)) {
+              Write-Host "::group::État de l'installateur après 40 s"
+              Get-ChildItem $env:TEMP -Directory -Filter 'ns*.tmp' | ForEach-Object {
+                Write-Host "== $($_.FullName)"
+                Get-ChildItem $_.FullName -File | ForEach-Object { Write-Host "$($_.Name) : $($_.Length) octets"; if ($_.Length -lt 8000) { Write-Host (Get-Content $_.FullName -Raw) } }
+              }
+              Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'powershell|Installer|setup' } | ForEach-Object { Write-Host "$($_.ProcessId) <- $($_.ParentProcessId) $($_.Name) $($_.CommandLine)" }
+              Write-Host '::endgroup::'
+            }
+            if (-not $p.WaitForExit(110000)) { $p.Kill(); throw 'L installateur en ligne est resté bloqué (plus de 150 s).' }
+            Write-Host "Code de sortie : $($p.ExitCode)"
+            if ($p.ExitCode -ne 0) { throw 'L installateur en ligne a signalé un échec.' }
+            $entry = Get-ItemProperty $key -ErrorAction Stop
+            if ($entry.DisplayVersion -ne $version) { throw "Version installée inattendue : $($entry.DisplayVersion)" }
+            Write-Host "Wafari $($entry.DisplayVersion) installé par l'installateur en ligne."
+          } catch {
+            Write-Host "::group::Diagnostic (dossiers temporaires de l'installateur)"
+            Get-ChildItem $env:TEMP -Directory -Filter 'ns*.tmp' | ForEach-Object {
+              Write-Host "== $($_.FullName)"
+              Get-ChildItem $_.FullName -File | ForEach-Object { Write-Host "$($_.Name) : $($_.Length) octets"; if ($_.Length -lt 8000) { Write-Host (Get-Content $_.FullName -Raw) } }
+            }
+            Get-Process | Where-Object { $_.Name -match 'powershell|pwsh|Installer|setup|python' } | Format-Table Id, Name, StartTime | Out-String | Write-Host
+            Write-Host '::endgroup::'
+            throw
+          } finally {
+            Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: installateur-test
