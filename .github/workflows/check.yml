@@ -39,6 +39,18 @@ jobs:
             foreach ($e in $errors) { $m = ($e.ToString() -replace "%", "%25" -replace "`r", "" -replace "`n", "%0A"); Write-Host "::error::$m" }
             exit 1
           }
+      - name: Aucune dépendance au runtime C++ (Visual C++ Redistributable)
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC" -Recurse -Filter dumpbin.exe | Where-Object { $_.FullName -like '*Hostx64\x64*' } | Select-Object -First 1
+          $bad = $false
+          foreach ($f in 'src-tauri/target/release/wafari.exe', 'installer/ui/target/release/wafari-ui.exe') {
+            $deps = (& $dumpbin.FullName /dependents $f | Out-String)
+            if ($deps -match '(?i)(vcruntime|msvcp|vcomp|concrt)\w*\.dll') { Write-Host "::error::$f dépend du runtime C++ : $($Matches[0])"; $bad = $true }
+            else { Write-Host "$f : pas de dépendance au runtime C++" }
+          }
+          if ($bad) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
           name: installateur-test

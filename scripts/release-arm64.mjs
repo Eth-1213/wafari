@@ -43,7 +43,7 @@ if (!cle) {
 // 1. Fenêtre native de l'installateur et du désinstalleur, en ARM64. Le fichier est posé à l'endroit où tauri.conf.json
 //    l'attend (installer/ui/target/release/wafari-ui.exe) : le désinstalleur de cette version l'embarque.
 const ui = join(root, 'installer/ui');
-execFileSync('cargo', ['xwin', 'build', '--release', '--target', cible, '--manifest-path', join(ui, 'Cargo.toml')], { stdio: 'inherit' });
+execFileSync('cargo', ['xwin', 'build', '--release', '--target', cible, '--manifest-path', join(ui, 'Cargo.toml')], { stdio: 'inherit', cwd: ui });
 mkdirSync(join(ui, 'target/release'), { recursive: true });
 copyFileSync(join(ui, 'target', cible, 'release/wafari-ui.exe'), join(ui, 'target/release/wafari-ui.exe'));
 
