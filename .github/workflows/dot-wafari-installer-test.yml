@@ -1,0 +1,50 @@
+name: Wafari 1.4.1 - test de l'installeur de Gabriel
+on:
+  push:
+    branches: [dot/test-wafari-1.4.1]
+    paths: [.github/workflows/dot-wafari-installer-test.yml]
+permissions: {}
+concurrency: dot-test-wafari-1-4-1
+jobs:
+  install:
+    name: Télécharger et installer sur Windows
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Vérifier les liens de la version 1.4.1
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = Invoke-RestMethod 'https://raw.githubusercontent.com/Gmo657/wafari/main/latest.json' -TimeoutSec 30
+          $expected = 'https://github.com/Gmo657/wafari/releases/download/mises-a-jour/Wafari_1.4.1_x64-setup.exe'
+          if ($manifest.version -ne '1.4.1' -or $manifest.platforms.'windows-x86_64'.url -ne $expected) {
+            throw 'Le manifeste public ne pointe plus vers la version 1.4.1 attendue.'
+          }
+          $null = Invoke-WebRequest $expected -Method Head -TimeoutSec 30
+          Write-Host 'Manifeste 1.4.1 et lien de téléchargement joignables depuis Windows.'
+          $file = Join-Path $env:RUNNER_TEMP 'Installer-Wafari.exe'
+          Invoke-WebRequest 'https://github.com/Gmo657/wafari/releases/download/v1.4.1/Installer-Wafari.exe' -OutFile $file -TimeoutSec 60
+          $hash = (Get-FileHash $file -Algorithm SHA256).Hash
+          if ($hash -ne '8dcc631bb1465eadf5886f514047ba4d3cad17c7389d4a2f938d88952da55db6') { throw 'Empreinte incorrecte.' }
+          Write-Host "Binaire officiel confirmé (SHA256 : $hash)."
+      - name: Lancer le vrai installeur en mode silencieux
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Wafari'
+          $default = Join-Path $env:LOCALAPPDATA 'Wafari\wafari.exe'
+          if ((Test-Path $key) -or (Test-Path $default)) { throw 'Wafari était déjà installé sur le runner.' }
+          $file = Join-Path $env:RUNNER_TEMP 'Installer-Wafari.exe'
+          $p = Start-Process -FilePath $file -ArgumentList '/S' -PassThru
+          if (-not $p.WaitForExit(370000)) {
+            $p.Kill()
+            throw 'Délai dépassé : l’installeur n’a pas terminé en six minutes.'
+          }
+          Write-Host "Code de sortie : $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw 'L’installeur a signalé un échec.' }
+          $entry = Get-ItemProperty $key -ErrorAction SilentlyContinue
+          $exe = if ($entry.InstallLocation) { Join-Path ($entry.InstallLocation.Trim('"')) 'wafari.exe' } else { $default }
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'wafari.exe absent après installation.' }
+          if ($entry.DisplayVersion -ne '1.4.1') { throw "Version installée inattendue : $($entry.DisplayVersion)" }
+          Write-Host "Installation Wafari $($entry.DisplayVersion) vérifiée."
+          'Wafari 1.4.1 installé et vérifié sur Windows. Test silencieux : aucune mesure de la barre de progression.' >> $env:GITHUB_STEP_SUMMARY
