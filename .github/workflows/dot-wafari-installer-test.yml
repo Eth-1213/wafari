@@ -39,7 +39,17 @@ jobs:
           $p = Start-Process -FilePath $file -PassThru
           $watch = [Diagnostics.Stopwatch]::StartNew()
           $dir = $null
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class WafariUiTest {
+            [DllImport("user32.dll", SetLastError = true)]
+            public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+          }
+          '@
           $clicked = $false
+          $checkedUi = $false
+          $lastKey = -10
           $previous = ''
           try {
             while ($watch.Elapsed.TotalSeconds -lt 170) {
@@ -57,7 +67,7 @@ jobs:
                   }
                 ) -join ' '
                 if ($trace -ne $previous) { Write-Host "[$([int]$watch.Elapsed.TotalSeconds)s] $trace"; $previous = $trace }
-                if (-not $clicked -and $trace -match '\bweb:ok') {
+                if (-not $checkedUi -and $trace -match '\bweb:ok') {
                   $ui = Join-Path $dir.FullName 'wafari-ui.exe'
                   $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
                   $dumpbin = & $vswhere -latest -products '*' -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
@@ -69,12 +79,27 @@ jobs:
                   Write-Host "Imports du vrai helper graphique : $($dlls -join ', ')"
                   if ($dlls -match '^(vcruntime|msvcp|msvcr|msvcp_win|concrt|vcomp|vcamp)\d') { throw 'Runtime Visual C++ trouvé dans les imports du helper.' }
                   Write-Host 'La fenêtre a confirmé son premier rendu; aucune DLL Visual C++ redistribuable dans ses imports.'
-                  Write-Host 'Simulation du bouton Télécharger via le signal émis normalement par la fenêtre.'
-                  Set-Content -LiteralPath (Join-Path $dir.FullName 'act_telecharger') -Value '1' -NoNewline -Encoding ascii
-                  $clicked = $true
+                  $checkedUi = $true
+                }
+                if ($checkedUi -and -not $clicked) {
+                  if (Test-Path (Join-Path $dir.FullName 'act_telecharger')) {
+                    Write-Host 'Le vrai bouton Télécharger a réagi à Entrée.'
+                    $clicked = $true
+                  } elseif ($watch.Elapsed.TotalSeconds -ge 12 -and ($watch.Elapsed.TotalSeconds - $lastKey) -ge 2) {
+                    $lastKey = $watch.Elapsed.TotalSeconds
+                    foreach ($windowProc in @(Get-Process -Name wafari-ui -ErrorAction SilentlyContinue)) {
+                      if ($windowProc.MainWindowHandle -ne 0) {
+                        $h = $windowProc.MainWindowHandle
+                        Write-Host "Envoi de la touche Entrée à la fenêtre $($windowProc.Id)."
+                        [void][WafariUiTest]::PostMessage($h, 0x100, [IntPtr]13, [IntPtr]0x001c0001)
+                        [void][WafariUiTest]::PostMessage($h, 0x101, [IntPtr]13, [IntPtr]3223060481)
+                      }
+                    }
+                  }
                 }
               }
               if ($p.HasExited) { break }
+              if (-not $clicked -and $watch.Elapsed.TotalSeconds -gt 35) { throw 'Le bouton ne répond pas aux touches sur ce runner.' }
               Start-Sleep -Milliseconds 400
             }
             if (-not $clicked) { throw 'Le démarrage de la fenêtre n''a pas pu être confirmé.' }
