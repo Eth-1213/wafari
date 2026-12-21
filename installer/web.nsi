@@ -56,9 +56,40 @@ Function Telecharger
   InitPluginsDir
   Delete "$PLUGINSDIR\pct"
   Delete "$PLUGINSDIR\fin"
+  Delete "$PLUGINSDIR\erreur"
   Delete "$PLUGINSDIR\setup.exe"
-  System::Call 'kernel32::SetEnvironmentVariable(t "MAJ_DIR", t "$PLUGINSDIR")'
-  ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -WindowStyle Hidden -Command "$$ErrorActionPreference='Stop'; $$d=$$env:MAJ_DIR; try { [Net.ServicePointManager]::SecurityProtocol=3072; $$g='${REPO}/releases'; $$p='windows-x86_64'; try{ if([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64'){ $$p='windows-aarch64' } }catch{}; $$j=(New-Object Net.WebClient).DownloadString('${LATEST}') | ConvertFrom-Json; $$u=$$j.platforms.$$p.url; if(-not $$u){ $$u=$$j.platforms.'windows-x86_64'.url }; if($$u -notlike ($$g+'/download/*')){throw 'adresse'}; $$r=[Net.WebRequest]::Create($$u).GetResponse(); $$t=$$r.ContentLength; $$s=$$r.GetResponseStream(); $$f=[IO.File]::Create($$d+'\setup.exe'); $$b=New-Object byte[] 32768; $$n=0; while(($$k=$$s.Read($$b,0,$$b.Length)) -gt 0){ $$f.Write($$b,0,$$k); $$n+=$$k; try{[IO.File]::WriteAllText($$d+'\pct',[string][int][math]::Floor(100*$$n/$$t))}catch{} }; $$f.Close(); if($$n -ne $$t){throw 'incomplet'}; $$v='ok' } catch { $$v='ko' }; [IO.File]::WriteAllText($$d+'\fin',$$v)"` SW_HIDE
+  ; Le script PowerShell est dans un fichier (pas dans la ligne de commande) : pas de guillemets ni de « $ » à échapper.
+  File "/oname=$PLUGINSDIR\telecharger.ps1" "telecharger.ps1"
+  Push $0
+  Push $1
+  Push $2
+  Push $R7
+  Push $R8
+  Push $R9
+  StrCpy $R9 `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\telecharger.ps1" -Dir "$PLUGINSDIR" -Latest "${LATEST}" -Repo "${REPO}"`
+  ; Lancé directement (CreateProcess, sans fenêtre, sans attendre).
+  System::Alloc 68
+  Pop $R7
+  System::Call '*$R7(i 68)'
+  System::Alloc 32
+  Pop $R8
+  System::Call 'kernel32::CreateProcessW(p 0, t R9, p 0, p 0, i 0, i 0x08000000, p 0, p 0, p R7, p R8) i .r0'
+  ${If} $0 != 0
+    System::Call '*$R8(p .r1, p .r2)'
+    System::Call 'kernel32::CloseHandle(p r1)'
+    System::Call 'kernel32::CloseHandle(p r2)'
+  ${Else}
+    ; Repli : si PowerShell ne peut pas être lancé ainsi, on essaie par le shell.
+    ExecShell "" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" `-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\telecharger.ps1" -Dir "$PLUGINSDIR" -Latest "${LATEST}" -Repo "${REPO}"` SW_HIDE
+  ${EndIf}
+  System::Free $R7
+  System::Free $R8
+  Pop $R9
+  Pop $R8
+  Pop $R7
+  Pop $2
+  Pop $1
+  Pop $0
 FunctionEnd
 
 Function Lire
