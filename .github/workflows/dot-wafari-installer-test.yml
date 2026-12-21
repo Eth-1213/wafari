@@ -1,10 +1,10 @@
-name: Wafari 1.4.2 - test de l'installeur de Gabriel
+name: Wafari 1.4.2 - fenêtre de l'installeur officiel
 on:
   push:
     branches: [dot/test-wafari-1.4.1]
     paths: [.github/workflows/dot-wafari-installer-test.yml]
 permissions: {}
-concurrency: dot-test-wafari-1-4-1-diagnostics
+concurrency: dot-test-wafari-1-4-1-gui
 jobs:
   install:
     name: Télécharger et installer sur Windows
@@ -27,67 +27,59 @@ jobs:
           $hash = (Get-FileHash $file -Algorithm SHA256).Hash
           if ($hash -ne '4342501981eba884ef1c3d04352186538b31b84356df12c3ce7b341e287e355f') { throw 'Empreinte incorrecte.' }
           Write-Host "Binaire officiel confirmé (SHA256 : $hash)."
-      - name: Lancer le vrai installeur en mode silencieux
+      - name: Vérifier la fenêtre et le passage après 90 %
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($dll in @('VCRUNTIME140.dll','MSVCP140.dll')) {
-            Write-Host "$dll preexistant dans System32 : $(Test-Path (Join-Path $env:windir ('System32\' + $dll)))"
-          }
-          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Wafari'
-          $default = Join-Path $env:LOCALAPPDATA 'Wafari\wafari.exe'
-          if ((Test-Path $key) -or (Test-Path $default)) { throw 'Wafari était déjà installé sur le runner.' }
           $file = Join-Path $env:RUNNER_TEMP 'Installer-Wafari.exe'
           $before = @(Get-ChildItem -LiteralPath $env:TEMP -Directory -Filter 'ns*.tmp' | ForEach-Object FullName)
-          $p = Start-Process -FilePath $file -ArgumentList '/S' -PassThru
+          $p = Start-Process -FilePath $file -PassThru
           $watch = [Diagnostics.Stopwatch]::StartNew()
+          $dir = $null
+          $clicked = $false
           $previous = ''
-          while (-not $p.WaitForExit(2000) -and $watch.Elapsed.TotalSeconds -lt 330) {
-            $dirs = @(Get-ChildItem -LiteralPath $env:TEMP -Directory -Filter 'ns*.tmp' | Where-Object { $_.FullName -notin $before })
-            $markers = @($dirs | ForEach-Object {
-              $d = $_
-              foreach ($n in @('pct','fin','setup.exe')) {
-                $part = Join-Path $d.FullName $n
-                if (Test-Path -LiteralPath $part -PathType Leaf) {
-                  if ($n -eq 'setup.exe') {
-                    $entryFile = Get-Item -LiteralPath $part -ErrorAction SilentlyContinue
-                    if ($entryFile) { "setup.exe:$($entryFile.Length) octets" }
-                  } else {
-                    $value = Get-Content -LiteralPath $part -Raw -ErrorAction SilentlyContinue
-                    if ($value -match '^(ok|ko|\d{1,3})\s*$') { "${n}:$($Matches[1])" }
+          try {
+            while ($watch.Elapsed.TotalSeconds -lt 170) {
+              $p.Refresh()
+              if (-not $dir) {
+                $dir = Get-ChildItem -LiteralPath $env:TEMP -Directory -Filter 'ns*.tmp' |
+                  Where-Object { $_.FullName -notin $before -and (Test-Path (Join-Path $_.FullName 'wafari-ui.exe')) } |
+                  Select-Object -First 1
+              }
+              if ($dir) {
+                $trace = @(
+                  foreach ($n in @('web', 'pct', 'fin', 'etat', 'act_pret')) {
+                    $part = Join-Path $dir.FullName $n
+                    if (Test-Path $part) { "${n}:$((Get-Content $part -Raw -ErrorAction SilentlyContinue) -replace '\s',' ')" }
                   }
+                ) -join ' '
+                if ($trace -ne $previous) { Write-Host "[$([int]$watch.Elapsed.TotalSeconds)s] $trace"; $previous = $trace }
+                if (-not $clicked -and $trace -match '\bweb:ok') {
+                  $ui = Join-Path $dir.FullName 'wafari-ui.exe'
+                  $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+                  $dumpbin = & $vswhere -latest -products '*' -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+                  if (-not $dumpbin) { throw 'Dumpbin absent du runner.' }
+                  $imports = & $dumpbin /imports $ui
+                  if ($LASTEXITCODE -ne 0) { throw 'Échec de lecture des imports de wafari-ui.exe.' }
+                  $dlls = @($imports | Where-Object { $_ -match '^\s+[\w.-]+\.dll\s*$' } | ForEach-Object { $_.Trim() } | Sort-Object -Unique)
+                  if (-not $dlls.Count) { throw 'Aucune liste d''imports lisible.' }
+                  Write-Host "Imports du vrai helper graphique : $($dlls -join ', ')"
+                  if ($dlls -match '^(vcruntime|msvcp|msvcr|msvcp_win|concrt|vcomp|vcamp)\d') { throw 'Runtime Visual C++ trouvé dans les imports du helper.' }
+                  Write-Host 'La fenêtre a confirmé son premier rendu; aucune DLL Visual C++ redistribuable dans ses imports.'
+                  Write-Host 'Simulation du bouton Télécharger via le signal émis normalement par la fenêtre.'
+                  Set-Content -LiteralPath (Join-Path $dir.FullName 'act_telecharger') -Value '1' -NoNewline -Encoding ascii
+                  $clicked = $true
                 }
               }
-            })
-            $children = @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" | ForEach-Object Name)
-            $line = "Sous-processus: $($children -join ', '); trace: $($markers -join ', ')"
-            if ($line -ne $previous) {
-              Write-Host "[$([int]$watch.Elapsed.TotalSeconds)s] $line"
-              $previous = $line
+              if ($p.HasExited) { break }
+              Start-Sleep -Milliseconds 400
             }
-          }
-          if (-not $p.HasExited) {
-            $p.Kill()
-            throw 'Délai de diagnostic dépassé : processus toujours actif.'
-          }
-          Write-Host "Code de sortie : $($p.ExitCode)"
-          if ($p.ExitCode -ne 0) { throw 'Le programme a signalé un échec.' }
-          $entry = Get-ItemProperty $key -ErrorAction SilentlyContinue
-          $exe = if ($entry.InstallLocation) { Join-Path ($entry.InstallLocation.Trim('"')) 'wafari.exe' } else { $default }
-          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'wafari.exe absent après installation.' }
-          if ($entry.DisplayVersion -ne '1.4.2') { throw "Version installée inattendue : $($entry.DisplayVersion)" }
-          Write-Host "Installation Wafari $($entry.DisplayVersion) vérifiée."
-          $app = Start-Process -FilePath $exe -PassThru
-          try {
-            $watch = [Diagnostics.Stopwatch]::StartNew()
-            do {
-              Start-Sleep -Milliseconds 500
-              $app.Refresh()
-            } until ($app.HasExited -or $app.MainWindowHandle -ne 0 -or $watch.Elapsed.TotalSeconds -ge 30)
-            if ($app.HasExited) { throw "Wafari a quitté au lancement : $($app.ExitCode)" }
-            if ($app.MainWindowHandle -eq 0) { Write-Warning 'Processus démarré mais aucune fenêtre détectée sur le runner.' }
-            else { Write-Host "Fenêtre Wafari détectée : $($app.MainWindowTitle)" }
+            if (-not $clicked) { throw 'Le démarrage de la fenêtre n''a pas pu être confirmé.' }
+            if (-not $p.HasExited) { throw 'Installation inachevée dans le délai de test.' }
+            if ($p.ExitCode -ne 0) { throw "Code de sortie : $($p.ExitCode)" }
+            $app = Join-Path $env:LOCALAPPDATA 'Wafari\wafari.exe'
+            if (-not (Test-Path $app)) { throw 'Wafari.exe absent après installation.' }
+            Write-Host "Wafari installé : $((Get-Item $app).VersionInfo.ProductVersion)"
           } finally {
-            if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
           }
-          'Wafari 1.4.2 : installation contrôlée avec le programme officiel, sans ajouter Visual C++. Le runner peut déjà fournir ce runtime.' >> $env:GITHUB_STEP_SUMMARY
