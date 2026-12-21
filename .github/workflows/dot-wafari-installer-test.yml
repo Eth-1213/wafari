@@ -1,4 +1,4 @@
-name: Wafari 1.4.2 - fenêtre de l'installeur officiel
+name: Wafari 1.4.3 - fenêtre de l'installeur officiel
 on:
   push:
     branches: [dot/test-wafari-1.4.1]
@@ -11,27 +11,30 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 10
     steps:
-      - name: Vérifier les liens de la version 1.4.2
+      - name: Vérifier les liens de la version 1.4.3
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $manifest = Invoke-RestMethod 'https://raw.githubusercontent.com/Gmo657/wafari/main/latest.json' -TimeoutSec 30
-          $expected = 'https://github.com/Gmo657/wafari/releases/download/mises-a-jour/Wafari_1.4.2_x64-setup.exe'
-          if ($manifest.version -ne '1.4.2' -or $manifest.platforms.'windows-x86_64'.url -ne $expected) {
-            throw 'Le manifeste public ne pointe plus vers la version 1.4.2 attendue.'
+          $expected = 'https://github.com/Gmo657/wafari/releases/download/mises-a-jour/Wafari_1.4.3_x64-setup.exe'
+          if ($manifest.version -ne '1.4.3' -or $manifest.platforms.'windows-x86_64'.url -ne $expected) {
+            throw 'Le manifeste public ne pointe plus vers la version 1.4.3 attendue.'
           }
           $null = Invoke-WebRequest $expected -Method Head -TimeoutSec 30
-          Write-Host 'Manifeste 1.4.2 et lien de téléchargement joignables depuis Windows.'
+          Write-Host 'Manifeste 1.4.3 et lien de téléchargement joignables depuis Windows.'
           $file = Join-Path $env:RUNNER_TEMP 'Installer-Wafari.exe'
-          Invoke-WebRequest 'https://github.com/Gmo657/wafari/releases/download/v1.4.2/Installer-Wafari.exe' -OutFile $file -TimeoutSec 60
+          Invoke-WebRequest 'https://github.com/Gmo657/wafari/releases/download/v1.4.3/Installer-Wafari.exe' -OutFile $file -TimeoutSec 60
           $hash = (Get-FileHash $file -Algorithm SHA256).Hash
-          if ($hash -ne '4342501981eba884ef1c3d04352186538b31b84356df12c3ce7b341e287e355f') { throw 'Empreinte incorrecte.' }
+          if ($hash -ne 'f784f52aa27df19a4c63beb3ca821ced28868c0e5f0c860376c1a43d29626c1c') { throw 'Empreinte incorrecte.' }
           Write-Host "Binaire officiel confirmé (SHA256 : $hash)."
       - name: Vérifier la fenêtre et le passage après 90 %
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $file = Join-Path $env:RUNNER_TEMP 'Installer-Wafari.exe'
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Wafari'
+          $default = Join-Path $env:LOCALAPPDATA 'Wafari\wafari.exe'
+          if ((Test-Path $key) -or (Test-Path $default)) { throw 'Wafari est déjà installé sur ce runner.' }
           $before = @(Get-ChildItem -LiteralPath $env:TEMP -Directory -Filter 'ns*.tmp' | ForEach-Object FullName)
           $p = Start-Process -FilePath $file -PassThru
           $watch = [Diagnostics.Stopwatch]::StartNew()
@@ -77,9 +80,25 @@ jobs:
             if (-not $clicked) { throw 'Le démarrage de la fenêtre n''a pas pu être confirmé.' }
             if (-not $p.HasExited) { throw 'Installation inachevée dans le délai de test.' }
             if ($p.ExitCode -ne 0) { throw "Code de sortie : $($p.ExitCode)" }
-            $app = Join-Path $env:LOCALAPPDATA 'Wafari\wafari.exe'
-            if (-not (Test-Path $app)) { throw 'Wafari.exe absent après installation.' }
-            Write-Host "Wafari installé : $((Get-Item $app).VersionInfo.ProductVersion)"
+            $entry = Get-ItemProperty $key -ErrorAction SilentlyContinue
+            $app = if ($entry.InstallLocation) { Join-Path ($entry.InstallLocation.Trim('"')) 'wafari.exe' } else { $default }
+            if (-not (Test-Path -LiteralPath $app)) { throw 'Wafari.exe absent après installation.' }
+            $version = (Get-Item -LiteralPath $app).VersionInfo.ProductVersion
+            Write-Host "Wafari installé : fichier=$version registre=$($entry.DisplayVersion)"
+            if ($entry.DisplayVersion -ne '1.4.3' -and $version -notmatch '^1\.4\.3(?:\.0)?
+          } finally {
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+          }
+) { throw 'Version installée inattendue.' }
+            $launched = Get-Process -Name wafari -ErrorAction SilentlyContinue
+            if ($launched) {
+              Write-Host "Wafari lancé automatiquement : $($launched.Id -join ', ')."
+            } else {
+              Write-Warning 'Installation réussie mais lancement automatique non observé; vérification du démarrage manuel.'
+              $appProcess = Start-Process -FilePath $app -PassThru
+              if ($appProcess.WaitForExit(8000)) { throw "Wafari a quitté au démarrage : $($appProcess.ExitCode)" }
+              Write-Host 'Wafari a démarré manuellement et est resté ouvert.'
+            }
           } finally {
             if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
           }
