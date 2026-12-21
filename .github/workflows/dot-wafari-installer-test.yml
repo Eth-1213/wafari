@@ -85,11 +85,7 @@ jobs:
             if (-not (Test-Path -LiteralPath $app)) { throw 'Wafari.exe absent après installation.' }
             $version = (Get-Item -LiteralPath $app).VersionInfo.ProductVersion
             Write-Host "Wafari installé : fichier=$version registre=$($entry.DisplayVersion)"
-            if ($entry.DisplayVersion -ne '1.4.3' -and $version -notmatch '^1\.4\.3(?:\.0)?
-          } finally {
-            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
-          }
-) { throw 'Version installée inattendue.' }
+            if ($entry.DisplayVersion -ne '1.4.3' -and $version -notin @('1.4.3','1.4.3.0')) { throw 'Version installée inattendue.' }
             $launched = Get-Process -Name wafari -ErrorAction SilentlyContinue
             if ($launched) {
               Write-Host "Wafari lancé automatiquement : $($launched.Id -join ', ')."
