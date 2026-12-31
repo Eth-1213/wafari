@@ -22,9 +22,9 @@
 - [x] Page de depart avec Favoris et Frequemment visites
 - [x] Icones vectorielles fines et effets de verre
 - [x] Menu de page aA (zoom par site, copier, ouvrir ailleurs)
-- [x] Mode lecture (extraction cote Rust, typographie reglable)
+- [x] Mode lecture (page telechargee cote Rust, extraction et typographie reglable dans l interface)
 - [x] Recherche rapide (Ctrl+K) : onglets, signets, historique
-- [x] Gestion des telechargements
+- [x] Liste des telechargements (dossier Telechargements)
 - [x] Suggestions de saisie dans la barre d adresse
 - [x] Recherche dans la page
 - [x] Raccourcis clavier complets
@@ -34,14 +34,14 @@
 - [ ] Apercus de pages
 - [x] Mode nuit par site (inversion des couleurs reversible)
 - [x] Liste des onglets dans la barre laterale (ouverture, fermeture)
-- [x] Panneau Reglages du site (zoom, mode nuit, fenetres, oubli)
+- [x] Panneau Reglages du site (zoom, mode nuit, bloqueur, oubli)
 - [x] Onglets epingles compacts (icone seule dans la barre)
-- [x] Raccourcis Ctrl+F (recherche rapide)
+- [x] Raccourcis Ctrl+F (recherche dans la page ; recherche rapide si aucune page n est ouverte)
 - [x] Vue d ensemble : vignettes colorees et fermeture directe
 - [x] Page d erreur facon Safari avec bouton Reessayer
 - [x] Rapport de confidentialite par site dans le panneau Protections
 - [x] Finition graphique : centrage des icones, ellipses, plus aucun chevauchement
-- [x] Tuiles A decouvrir sur la page de depart
+- [ ] Tuiles A decouvrir sur la page de depart
 - [x] Finition 2 : panneaux et palette sans debordement
 - [x] Correctif : bloc d erreur masque et tuiles fantomes
 - [x] Onglets a largeur plafonnee facon Safari
@@ -70,3 +70,7 @@
 - [x] Ecran de reglages complet
 - [x] Onglets restaures au demarrage
 - [x] Historique complet avec recherche
+- [x] Coffre de mots de passe local
+- [x] Listes EasyList, EasyPrivacy et Liste FR
+- [x] Mises a jour proposees (bandeau, rien sans clic)
+- [x] Installateur en ligne Installer-Wafari.exe
