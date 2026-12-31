@@ -2,15 +2,19 @@
 
 Un seul fichier suffit, toujours le même : **Installer-Wafari.exe**.
 
-Lien de téléchargement, qui donne toujours la dernière version : <https://github.com/Gmo657/wafari/releases/latest/download/Installer-Wafari.exe>
+Ce dépôt est un fork de [Gmo657/wafari](https://github.com/Gmo657/wafari). L'installateur en ligne et les mises à jour du code actuel lisent le projet d'origine.
+
+Lien de téléchargement, qui donne toujours la dernière version publiée là-bas : <https://github.com/Gmo657/wafari/releases/latest/download/Installer-Wafari.exe>
+
+Les versions publiées sur ce fork : <https://github.com/Eth-1213/wafari/releases/latest>. Elles peuvent être en retard sur le code de `main` (version 1.4.3 dans les sources).
 
 Ce petit installateur télécharge la dernière version de Wafari (avec une barre d'avancement), puis l'installe pour l'utilisateur courant, sans droits administrateur. Il utilise Microsoft Edge WebView2, déjà présent sur Windows 10 et 11.
 
 ## Mises à jour
 
-Wafari cherche tout seul les nouvelles versions au lancement, puis toutes les heures. Quand une version est disponible, un bandeau s'affiche sous la barre d'outils : rien ne s'installe sans un clic sur **Mettre à jour**. On peut aussi lancer la recherche dans **Réglages › Avancées › Mises à jour**, où figure le numéro de version.
+Wafari cherche tout seul les nouvelles versions au lancement, puis toutes les heures, et aussi au retour sur la fenêtre si la dernière recherche date d'au moins quinze minutes. Quand une version est disponible, un bandeau s'affiche sous la barre d'outils : rien ne s'installe sans un clic sur **Mettre à jour**. On peut aussi lancer la recherche dans **Réglages › Avancées › Mises à jour**, où figure le numéro de version.
 
-Pour les mises à jour, `latest.json` (dans la dernière version) pointe vers le setup signé, rangé dans la release à part « mises-a-jour » : la page de la dernière version ne montre que `Installer-Wafari.exe`.
+Pour les mises à jour, `latest.json` (à la racine du dépôt d'origine, branche `main`) pointe vers le setup signé, rangé dans la release à part « mises-a-jour » : la page de la dernière version du projet d'origine ne montre que `Installer-Wafari.exe`.
 
 Les mises à jour sont signées : Wafari refuse tout fichier qui ne l'est pas avec la clé de Wafari.
 
@@ -34,9 +38,11 @@ Aucune modification du programme ne fait passer un binaire non signé devant ce 
 
 ## Vérifier le fichier
 
-La release ne publie plus de fichier de sommes. Pour comparer deux téléchargements, ou noter l'empreinte du fichier, dans PowerShell :
+La dernière release du projet d'origine ne publie plus de fichier de sommes. Pour comparer deux téléchargements, ou noter l'empreinte du fichier, dans PowerShell :
 
     Get-FileHash .\Installer-Wafari.exe -Algorithm SHA256
+
+La release v1.4.0 encore publiée sur ce fork contient encore `SHA256SUMS.txt`.
 
 ## Rendre l'installeur conforme
 
